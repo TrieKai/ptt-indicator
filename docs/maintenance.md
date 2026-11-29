@@ -100,6 +100,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 - 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。
 - 畢業／虧損文的標題規則在 `scripts/loss_rules.py`，每篇保留或排除的原因列在 `data/loss_audit.csv`。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
+- 過熱研究（PTT 樂觀文、借錢文、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。2026/11/29 的結論：沒有一類能抓到高點，網站不採用。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。
 
 ### 早期研究：創作文爆量 vs 加權指數（`scripts/backtest.py`）
