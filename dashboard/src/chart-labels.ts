@@ -1,0 +1,53 @@
+import type { Selection } from 'd3';
+
+type Point = { x: number; y: number };
+type Marker = Point & { radius: number };
+type Label = Point & { day: number; text: string; priority: number; manual: boolean };
+type Box = { left: number; top: number; right: number; bottom: number };
+
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+function crossesPriceLine(box: Box, points: readonly Point[]) {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (b.x < box.left) continue;
+    if (a.x > box.right) break;
+    // Check only the part of the segment within the label's horizontal bounds.
+    const slope = a.x === b.x ? 0 : (b.y - a.y) / (b.x - a.x);
+    const leftY = a.y + (Math.max(a.x, box.left) - a.x) * slope;
+    const rightY = b.y - (b.x - Math.min(b.x, box.right)) * slope;
+    if (Math.min(leftY, rightY) <= box.bottom && Math.max(leftY, rightY) >= box.top) return true;
+  }
+  return false;
+}
+
+export function drawChartLabels(svg: Selection<SVGSVGElement, unknown, null, undefined>, labels: Label[],
+  markers: readonly Marker[], bounds: Box, priceLine: readonly Point[]) {
+  const markerBoxes = markers.map(({ x, y, radius }) => ({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius }));
+  const placed: { label: Label; box: Box }[] = [];
+  const candidates = labels.filter(({ text }) => text).sort((a, b) => a.priority - b.priority || a.day - b.day);
+  svg.append('g').attr('aria-hidden', 'true').selectAll<SVGTextElement, unknown>('text').data(candidates).join('text')
+    .attr('class', 'lb-chart-label').attr('text-anchor', 'middle')
+    .attr('data-manual', ({ manual }) => manual ? '' : null).text(({ text }) => text)
+    .each(function (label) {
+      const ink = this.getBBox(), padding = 3;
+      const minX = bounds.left - ink.x + padding, maxX = bounds.right - ink.x - ink.width - padding;
+      const redundant = placed.some(({ label: other }) => other.day === label.day || (other.text === label.text &&
+        (Math.abs(other.day - label.day) <= 20 || Math.abs(other.x - label.x) < ink.width + 8)));
+      if (!ink.width || minX > maxX || redundant) { this.remove(); return; }
+      const x = Math.min(Math.max(label.x, minX), maxX);
+      for (const offset of [-14, 20, -28, 34, -42, 48]) {
+        const y = label.y + offset;
+        const box = { left: x + ink.x - padding, right: x + ink.x + ink.width + padding,
+          top: y + ink.y - padding, bottom: y + ink.y + ink.height + padding };
+        if (box.top < bounds.top || box.bottom > bounds.bottom) continue;
+        if (placed.some((other) => overlaps(box, other.box)) || markerBoxes.some((marker) => overlaps(box, marker))) continue;
+        if (crossesPriceLine(box, priceLine)) continue;
+        this.setAttribute('x', String(x));
+        this.setAttribute('y', String(y));
+        placed.push({ label, box });
+        return;
+      }
+      this.remove();
+    });
+}

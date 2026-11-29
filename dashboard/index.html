@@ -267,6 +267,7 @@
   .lb-chart-events { min-width: 0; }
   .lb-chart-events select { max-width: 100%; }
   .lb-chart-event { margin: 8px 0 0; }
+  .lb-chart-event-actions { margin-top: 8px; }
   .lb-chart-dates form, .lb-day-controls { margin-top: 8px; }
   .lb-chart-dates output, .lb-day-date-status { margin-top: 4px; }
   .lb-chart-dates output { display: block; }
@@ -289,6 +290,7 @@
   .lb-day-posts li a { overflow-wrap: anywhere; }
   .lb-day-when, .lb-day-rec { font-size: var(--fs-cap); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 560px) {
+    .lb-chart-event-actions .lb-btn { min-height: 44px; }
     .lb-day-controls input, .lb-day-controls button { min-height: 44px; font-size: 1rem; }
     .lb-day-share button, .lb-day-share input { min-height: 44px; }
     .lb-day-share input { font-size: 1rem; }
@@ -300,6 +302,8 @@
   .lb-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   .lb-chart text { font-size: 12px; fill: var(--ink-3); font-family: var(--font); }
   .lb-chart text.lb-chart-track { fill: var(--ink-2); font-weight: 700; }
+  .lb-chart text.lb-chart-label { font-size: 11px; fill: var(--ink-2); paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round; }
+  .lb-chart text.lb-chart-label[data-manual] { fill: var(--ink); font-weight: 500; }
   .lb-chart .lb-axis path, .lb-chart .lb-axis line { stroke: var(--cds-chart-axis); }
   .lb-chart .lb-grid line { stroke: var(--cds-chart-grid); }
   .lb-tip { position: absolute; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); box-shadow: var(--shadow-tip); border-radius: 4px;
@@ -608,7 +612,7 @@
       <div class="lb-legend">
         <span><i class="lamp lamp--bottom" data-s="on"></i>溫度首次 ≥95</span>
         <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.5 11.5 6 6 11.5 0.5 6Z" fill="var(--ink)"/></svg><a href="#lb-dual-conditions">雙重確認</a></span>
-        <span><i class="lamp" data-s="on" style="--c:var(--ink-3)"></i>人工註記，未達 95</span>
+        <span><i class="lamp" data-s="on" style="--c:var(--ink-3)"></i>人工註記</span>
       </div>
       <div class="lb-chart dash-skeleton" data-draw="thermo-chart" data-source="daily events"></div>
       <details class="lb-more lb-chart-events" hidden>
@@ -624,7 +628,7 @@
       </details>
       <details class="lb-more">
         <summary>圖表說明</summary>
-        <p>上圖是加權指數，下圖是恐慌溫度，虛線是 90 與 95。雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。事件標記在 10 個交易日內不重複，文字來自人工註記或當時文章的常見主題。灰點是溫度未達 95 的人工註記事件，例如 2022/10。</p>
+        <p>上圖是加權指數，下圖是恐慌溫度，虛線是 90 與 95。雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。圖上的文字取自人工註記或當時文章的常見主題。各訊號的事件至少相隔 10 個交易日，可從「查看圖上事件」逐筆查閱。</p>
         <p>點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂起訖日期。「重設範圍」會回到上次選的期間。</p>
       </details>
     </section>
@@ -663,6 +667,7 @@
         <span><i class="lamp lamp--bottom" data-s="recent"></i>恐慌溫度 ≥90</span>
         <span><i class="lamp lamp--bottom" data-s="on"></i>恐慌溫度 ≥95</span>
         <span><i class="lamp lamp--bottom lb-ring" data-s="on"></i><a href="#lb-dual-conditions">雙重確認</a></span>
+        <span><i class="lamp" data-s="on" style="--c:var(--ink-3)"></i>人工註記</span>
       </div>
       <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events"></div>
       <details class="lb-more lb-chart-events" hidden>
@@ -678,7 +683,7 @@
       </details>
       <details class="lb-more">
         <summary>圖表說明</summary>
-        <p>價格軸採對數刻度。標記顯示溫度首次達 90、95 和雙重確認的日期，10 個交易日內不重複。雙重確認要同時達到畢業文、創作文與大盤跌幅的門檻。灰點是溫度未達 90 的人工註記事件。「查看圖上事件」可讀取標記說明。</p>
+        <p>價格軸採對數刻度。藍色標記顯示溫度首次達 90、95 和雙重確認的日期。雙重確認要同時達到畢業文、創作文與大盤跌幅的門檻。各訊號的事件至少相隔 10 個交易日，可從「查看圖上事件」逐筆查閱。</p>
         <p>下方各列是該訊號的亮燈日。溫度從 80 開始上色，越深代表溫度越高。點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂日期。</p>
       </details>
     </section>
