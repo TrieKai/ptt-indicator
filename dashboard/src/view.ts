@@ -108,17 +108,46 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const dualDetails = byId('lb-dual-conditions', HTMLDetailsElement);
   const mobileLayout = matchMedia('(max-width: 720px)');
   let pendingEventReveal: 'scroll' | 'focus' | null = null;
-  let postArrival: AbortController | null = null;
-  const preparePostArrival = () => {
-    postArrival?.abort();
+  const arrivalDraws = { 'lb-lamps': 'matrix', 'lb-posts': 'post-body' } as const;
+  type ArrivalSection = keyof typeof arrivalDraws;
+  let sectionArrival: { id: ArrivalSection; controller: AbortController } | null = null;
+  const prepareSectionArrival = (id: ArrivalSection) => {
+    sectionArrival?.controller.abort();
     const arrival = new AbortController();
-    postArrival = arrival;
+    sectionArrival = { id, controller: arrival };
     const cancel = () => arrival.abort();
     for (const type of ['pointerdown', 'wheel', 'keydown']) {
       window.addEventListener(type, cancel, { once: true, passive: true, signal: arrival.signal });
     }
   };
-  if (location.hash === '#lb-posts') preparePostArrival();
+  const prepareLinkedSection = () => {
+    const id = location.hash.slice(1);
+    if (!isOption(['lb-lamps', 'lb-posts'], id)) return;
+    prepareSectionArrival(id);
+    dash.draw(arrivalDraws[id]);
+  };
+  const revealLinkedSection = (element: HTMLElement) => {
+    const section = element.closest('section');
+    if (!sectionArrival || sectionArrival.id !== section?.id) return;
+    const { controller: arrival } = sectionArrival;
+    sectionArrival = null;
+    if (arrival.signal.aborted) return;
+    const reveal = () => {
+      if (arrival.signal.aborted) return;
+      if (location.hash === '#' + section.id) section.scrollIntoView();
+      else arrival.abort();
+    };
+    // Sections above an incoming link can grow as their data arrives.
+    const observer = new ResizeObserver(() => {
+      const top = section.getBoundingClientRect().top;
+      if (top < 0 || top >= window.innerHeight - 48) reveal();
+    });
+    observer.observe(section.parentElement ?? section);
+    const timeout = window.setTimeout(() => arrival.abort(), 8000);
+    arrival.signal.addEventListener('abort', () => { observer.disconnect(); clearTimeout(timeout); }, { once: true });
+    requestAnimationFrame(reveal);
+  };
+  prepareLinkedSection();
   const selectedOption = <T extends string>(select: HTMLSelectElement, options: readonly T[], value: string | null, fallback: T) =>
     isOption(options, value) && [...select.options].some((o) => o.value === value) ? value : fallback;
   const isPostWindow = (date: string | null) => date === 'window-latest' || date?.startsWith('window-') && validDate(date.slice(7));
@@ -179,7 +208,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   }
   const goPosts = (sig: PostSignal, date: string, params: UrlParams = {}) => {
     jumpToSection('lb-posts', sectionUrl('lb-posts', { ...params, post: sig, date }), () => {
-      preparePostArrival();
+      prepareSectionArrival('lb-posts');
       setPosts(sig, date);
     });
   };
@@ -192,10 +221,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   window.addEventListener('popstate', syncSectionUrl);
   window.addEventListener('hashchange', () => {
     openDisclosures();
-    if (location.hash === '#lb-posts') {
-      preparePostArrival();
-      dash.draw('post-body');
-    }
+    prepareLinkedSection();
   });
 
   document.querySelectorAll<HTMLSelectElement>('select[data-ix]').forEach((s) => {
@@ -547,27 +573,59 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   };
   let matrixCell: HTMLTableCellElement | undefined;
   let matrixFocus: ((event: Event) => void) | undefined;
+  const matrixDays = 20, mobileMatrixDays = 5;
+  const pager = byId('lb-matrix-pager', HTMLElement);
+  const olderDays = byId('lb-matrix-older', HTMLButtonElement), newerDays = byId('lb-matrix-newer', HTMLButtonElement);
+  const matrixRange = byId('lb-matrix-range', HTMLElement);
+  const lastMatrixPage = (length: number) => Math.ceil(Math.min(length, matrixDays) / mobileMatrixDays) - 1;
+  let matrixPage = 0;
+  const pageMatrix = (offset: number) => {
+    const daily = dash.data('daily'), next = matrixPage + offset;
+    if (daily.status !== 'ok' || next < 0 || next > lastMatrixPage(daily.data.length)) return false;
+    matrixPage = next;
+    dash.draw('matrix');
+    return true;
+  };
+  olderDays.addEventListener('click', () => pageMatrix(1));
+  newerDays.addEventListener('click', () => pageMatrix(-1));
+  mobileLayout.addEventListener('change', () => dash.draw('matrix'));
   dash.draw('matrix', (element) => {
     const el = requireElement(element, HTMLTableElement);
     const d = dash.data('daily'), st = dash.data('status');
+    pager.hidden = true;
+    const existingTip = document.getElementById('lb-mtip');
+    if (existingTip) existingTip.hidden = true;
     el.replaceChildren();
+    revealLinkedSection(el);
     if (d.status !== 'ok' || st.status !== 'ok') {
       if (d.status === 'error' || st.status === 'error') { const c = el.createTBody().insertRow().insertCell(); c.className = 'lb-err'; c.textContent = '燈號資料載入失敗。'; }
       return;
     }
-    const N = 20, days = d.data.slice(-N), last = days.length - 1;
+    const newest = d.data[d.data.length - 1].date;
+    const mobile = mobileLayout.matches, lastPage = lastMatrixPage(d.data.length);
+    matrixPage = Math.min(matrixPage, lastPage);
+    const end = d.data.length - (mobile ? matrixPage * mobileMatrixDays : 0);
+    const start = Math.max(0, end - (mobile ? mobileMatrixDays : matrixDays));
+    const days = d.data.slice(start, end), last = days.length - 1;
+    if (mobile && lastPage > 0) {
+      pager.hidden = false;
+      const firstDate = displayDate(days[0].date), lastDate = displayDate(days[last].date);
+      const sameYear = firstDate.slice(0, 4) === lastDate.slice(0, 4);
+      matrixRange.textContent = sameYear ? firstDate.slice(5) + '–' + lastDate.slice(5) : firstDate + '–' + lastDate;
+      olderDays.setAttribute('aria-disabled', String(matrixPage === lastPage));
+      newerDays.setAttribute('aria-disabled', String(matrixPage === 0));
+    }
     const head = el.createTHead(), r1 = head.insertRow(), r2 = head.insertRow();
-    const KEEP = 8, old = (i: number) => (i < days.length - KEEP ? ' lb-old' : '');  // 手機只顯示最近 KEEP 天
     const h0 = document.createElement('th'); h0.className = 'lb-name'; h0.rowSpan = 2; h0.textContent = '訊號'; h0.style.verticalAlign = 'bottom'; h0.style.paddingBottom = '4px'; r1.append(h0);
-    let run: { m: string; start: number; th: HTMLTableCellElement; cont: boolean } | null = null;
-    days.forEach((r, i) => {
+    let run: { m: string; th: HTMLTableCellElement } | null = null;
+    days.forEach((r) => {
       const m = r.date.slice(5, 7);
-      if (!run || run.m !== m || (i === days.length - KEEP && run.start < days.length - KEEP)) {
-        run = { m, start: i, th: document.createElement('th'), cont: !!run && run.m === m }; run.th.className = 'lb-d' + old(i); run.th.style.textAlign = 'left';
-        if (run.cont) { const sp = document.createElement('span'); sp.className = 'lb-sm-only'; sp.textContent = (+m) + ' 月'; run.th.append(sp); } else run.th.textContent = (+m) + ' 月';
+      if (run?.m !== m) {
+        run = { m, th: document.createElement('th') }; run.th.className = 'lb-d'; run.th.style.textAlign = 'left';
+        run.th.textContent = (+m) + ' 月';
         run.th.colSpan = 1; r1.append(run.th);
       } else run.th.colSpan += 1;
-      const th = document.createElement('th'); th.className = 'lb-d' + old(i) + (i === last ? ' is-today' : ''); th.textContent = String(+r.date.slice(8)); th.scope = 'col'; r2.append(th);
+      const th = document.createElement('th'); th.className = 'lb-d' + (r.date === newest ? ' is-today' : ''); th.textContent = String(+r.date.slice(8)); th.scope = 'col'; r2.append(th);
     });
     r1.querySelectorAll<HTMLTableCellElement>('th.lb-d').forEach((th) => { if (th.colSpan < 3) th.replaceChildren(); });   // 太窄的月份不標，免得擠成兩行
     [['最新值', ''], ['亮燈門檻', ' lb-hide-sm'], ['上次亮燈', ' lb-hide-sm']].forEach(([t, c]) => { const th = document.createElement('th'); th.className = 'lb-v' + c; th.rowSpan = 2; th.textContent = t; th.style.verticalAlign = 'bottom'; th.style.paddingBottom = '4px'; r1.append(th); });
@@ -601,12 +659,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const sl = document.createElement('span'); sl.className = 'lb-short'; sl.textContent = label || (sig === 'thermo' ? r.name : LB.SHORT[sig]);
         b.append(fl, sl);
         b.title = (EXPLAIN[sig] ? EXPLAIN[sig] + '\n' : '') + '點一下看「' + (label || r.name) + '」歷史上每一次亮燈'; b.addEventListener('click', () => goEvents(event));
-        const sm = document.createElement('small'); sm.textContent = '門檻 ' + signalThreshold(r, sig);
+        const sm = document.createElement('small'); sm.textContent = '最新門檻 ' + signalThreshold(r, sig);
         nh.append(b, sm); tr.append(nh);
         days.forEach((dr, i) => {
-          const td = tr.insertCell(); td.className = 'lb-d' + old(i) + (i === last ? ' is-today' : '');
+          const td = tr.insertCell(); td.className = 'lb-d' + (dr.date === newest ? ' is-today' : '');
           const rec = recent.get(dr.date);
-          const missing = (rec && (rec[1] == null || rec[2] == null)) || (sig === 'thermo' && dr.fear == null) || (r.asof && dr.date > r.asof);
+          const missing = (rec && (rec[1] == null || rec[2] == null)) || (sig === 'thermo' && dr.fear == null) ||
+            (sig === 'dual' && dr.cheat == null) || (r.asof && dr.date > r.asof);
           const on = flag(dr) === 1;
           const state = missing ? 'missing' : on ? 'on' : 'off';
           const lamp = document.createElement('i'); lamp.className = 'lamp lamp--' + fam; lamp.dataset.s = state;
@@ -616,17 +675,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           td.append(lamp);
         });
         const v = tr.insertCell(); v.className = 'lb-v'; v.textContent = r.value == null ? '—' : UNIT[sig](r.value);
-        if (r.value != null && sourceDate(r) && (r.asof !== days[last].date || sourceDate(r) !== r.asof)) {
+        if (r.value != null && sourceDate(r) && (r.asof !== newest || sourceDate(r) !== r.asof)) {
           const date = document.createElement('small'); date.className = 'lb-cell-note';
-          const fullDate = displayDate(sourceDate(r)); date.textContent = fullDate.slice(0, 4) === days[last].date.slice(0, 4) ? fullDate.slice(5) : fullDate;
+          const fullDate = displayDate(sourceDate(r)); date.textContent = fullDate.slice(0, 4) === newest.slice(0, 4) ? fullDate.slice(5) : fullDate;
           v.append(date);
         }
         const t = tr.insertCell(); t.className = 'lb-v lb-hide-sm'; t.textContent = signalThreshold(r, sig);
         const l = tr.insertCell(); l.className = 'lb-v lb-hide-sm'; l.textContent = r.last_lit ? LB.date(LB.parse(r.last_lit)) : '—';
       });
     });
-    // 提示：指向、聚焦或點一格，顯示那天的燈號與這個訊號目前的數值
-    const existingTip = document.getElementById('lb-mtip');
+    // 指向、聚焦或點一格即可核對當天的燈號、數值與門檻。
     const tip = existingTip ?? document.createElement('div');
     const place = () => {
       const td = matrixCell;
@@ -634,7 +692,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const c = td.getBoundingClientRect(); if (c.bottom < 0 || c.top > window.innerHeight) { tip.hidden = true; return; }
       const w = tip.offsetWidth, h = tip.offsetHeight;
       let x = c.left + c.width / 2 - w / 2; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
-      let y = c.top - h - 8; if (y < 72) y = c.bottom + 8;
+      const above = c.top - h - 8;
+      const y = above >= 72 ? above : Math.max(8, Math.min(c.bottom + 8, window.innerHeight - h - 8));
       tip.style.left = x + 'px'; tip.style.top = y + 'px';
     };
     if (!existingTip) {
@@ -644,6 +703,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       el.closest('.lb-tablewrap')?.addEventListener('scroll', re, { passive: true });
       el.addEventListener('focusin', (event) => matrixFocus?.(event));
       el.addEventListener('focusout', () => { tip.hidden = true; });
+      document.addEventListener('click', (event) => { if (event.target instanceof Node && !el.contains(event.target)) tip.hidden = true; });
     }
     const show = (td: HTMLTableCellElement) => {
       const tr = td.parentElement;
@@ -651,16 +711,30 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const i = Number(td.dataset.i), dr = days[i];
       if (!tr || !dr || !isOption(statusSignals, sig)) return;
       const r = statusRow(sig); if (!r) return;
-      const state = td.dataset.s, isToday = i === last;
+      const state = td.dataset.s, isToday = dr.date === newest;
       tip.replaceChildren();
-      const b = document.createElement('b'); b.textContent = LB.dateW(LB.parse(dr.date)) + (isToday ? '・最新一天' : ''); tip.append(b);
-      const lines = [tr.dataset.label + '・' + (state === 'missing' ? '當日待資料' : state === 'on' ? '亮燈' : '未亮')];
-      if (sig === 'thermo') lines.push('那天溫度 ' + (dr.fear == null ? '—' : dr.fear.toFixed(1)));
-      if (sig === 'dual') lines.push('那天畢業文 5 日 ' + dr.l5 + ' 篇・創作文熱度 ' + dr.cheat);
-      const rec = Array.isArray(r.recent) ? r.recent.find((x) => x[0] === dr.date) : null;
-      if (rec) lines.push('那天數值 ' + (rec[1] == null ? '—' : UNIT[sig](rec[1])) + (rec[2] == null ? '' : '（門檻 ' + r.rule + ' ' + UNIT[sig](rec[2]) + '）'));
-      lines.push('最新值 ' + (r.value == null ? '—' : UNIT[sig](r.value) + '（' + displayDate(sourceDate(r)) + '）') + '・門檻 ' + signalThreshold(r, sig));
-      lines.push('上次亮燈 ' + (r.last_lit ? LB.date(LB.parse(r.last_lit)) : '—'));
+      const b = document.createElement('b'); b.textContent = LB.dateW(LB.parse(dr.date)) + (isToday ? '・最新交易日' : ''); tip.append(b);
+      const lines = [tr.dataset.label + '・' + (state === 'missing' ? '資料未齊' : state === 'on' ? '亮燈' : '未亮')];
+      if (sig === 'thermo') {
+        lines.push('當日溫度 ' + (dr.fear?.toFixed(1) ?? '—') + '・門檻 ' + signalThreshold(r, sig));
+      } else if (sig === 'dual') {
+        // Match the signal's 60 prior closes plus the selected close.
+        const day = start + i;
+        const high = day >= 60 ? Math.max(...d.data.slice(day - 60, day + 1).map((row) => row.taiex)) : null;
+        const drawdown = high ? (dr.taiex / high - 1) * 100 : null;
+        lines.push('近 5 日畢業／虧損文 ' + dr.l5 + ' 篇・門檻 ≥ 3 篇',
+          '創作文熱度 ' + (dr.cheat?.toFixed(1) ?? '—') + '・門檻 ≥ 90',
+          '加權距 60 日高點 ' + LB.pct(drawdown) + '・門檻 ≤ -5%');
+      } else {
+        const rec = r.recent?.find((entry) => entry[0] === dr.date);
+        const sameDay = r.asof === dr.date;
+        const value = rec ? rec[1] : sameDay ? r.value : null;
+        const threshold = rec ? rec[2] : sameDay ? r.threshold : null;
+        lines.push('當日數值 ' + (value == null ? '—' : UNIT[sig](value)) +
+          '・門檻 ' + (threshold == null ? '—' : r.rule + ' ' + UNIT[sig](threshold)));
+        if (sameDay && sourceDate(r) !== dr.date) lines.push('數值資料日 ' + displayDate(sourceDate(r)));
+      }
+      lines.push('最近一次亮燈 ' + displayDate(r.last_lit));
       lines.forEach((t) => { const dv = document.createElement('div'); dv.textContent = t; tip.append(dv); });
       tip.hidden = false; matrixCell = td; place();
     };
@@ -672,10 +746,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     el.onkeydown = (e) => {
       const td = cell(e); if (!td) return;
       if (e.key === 'Escape') { tip.hidden = true; return; }
-      const rowCells = (row: Element) => [...row.querySelectorAll<HTMLTableCellElement>('td.lb-d')].filter((cell) => cell.offsetParent !== null);
       const tr = td.parentElement;
       if (!tr) return;
-      const cells = rowCells(tr), k = cells.indexOf(td);
+      const cells = [...tr.querySelectorAll<HTMLTableCellElement>('td.lb-d')], k = cells.indexOf(td);
       let next: HTMLTableCellElement | null | undefined;
       if (e.key === 'ArrowLeft') next = cells[k - 1];
       else if (e.key === 'ArrowRight') next = cells[k + 1];
@@ -685,8 +758,19 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         let o: Element | null = tr; do { o = e.key === 'ArrowUp' ? o.previousElementSibling : o.nextElementSibling; } while (o && o.classList.contains('lb-grp'));
         if (o) next = o.querySelector<HTMLTableCellElement>('td.lb-d[data-i="' + td.dataset.i + '"]');
       }
+      if (!next && mobile && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const offset = e.key === 'ArrowLeft' ? 1 : -1;
+        if (pageMatrix(offset)) {
+          const row = [...el.querySelectorAll('tr[data-sig]')].find((row) => row.getAttribute('data-sig') === tr.dataset.sig);
+          const dayCells = row?.querySelectorAll<HTMLTableCellElement>('td.lb-d');
+          if (dayCells?.length) next = dayCells[offset > 0 ? dayCells.length - 1 : 0];
+        }
+      }
       if (!next) return;
-      e.preventDefault(); td.tabIndex = -1; next.tabIndex = 0; next.focus();
+      e.preventDefault();
+      const previous = next.parentElement?.querySelector<HTMLTableCellElement>('td.lb-d[tabindex="0"]');
+      if (previous) previous.tabIndex = -1;
+      next.tabIndex = 0; next.focus();
     };
   });
 
@@ -1441,25 +1525,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   dash.draw('post-body', (el) => {
     const p = dash.data('posts'); el.replaceChildren();
-    const arrival = postArrival;
-    postArrival = null;
-    const section = el.closest('section');
-    if (arrival && !arrival.signal.aborted && section) {
-      const reveal = () => {
-        if (arrival.signal.aborted) return;
-        if (location.hash === '#lb-posts') section.scrollIntoView();
-        else arrival.abort();
-      };
-      // Sections above an incoming link can grow as their data arrives.
-      const observer = new ResizeObserver(() => {
-        const top = section.getBoundingClientRect().top;
-        if (top < 0 || top >= window.innerHeight - 48) reveal();
-      });
-      observer.observe(section.parentElement ?? section);
-      const timeout = window.setTimeout(() => arrival.abort(), 8000);
-      arrival.signal.addEventListener('abort', () => { observer.disconnect(); clearTimeout(timeout); }, { once: true });
-      requestAnimationFrame(reveal);
-    }
+    revealLinkedSection(el);
     if (p.status !== 'ok') return; // 載入錯誤與重試由區塊狀態顯示。
     const ev = LB.pevent || 'latest';
     const rows = p.data.filter((r) => r.signal === LB.psig && r.event === ev).sort((a, b) => b.posted.localeCompare(a.posted));

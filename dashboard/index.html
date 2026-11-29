@@ -241,6 +241,7 @@
   .lb-pend { display: block; font-size: 0.75rem; color: var(--warn); }
 
   /* 燈號明細 */
+  .lb-matrix-pager { display: none; }
   .lb-matrix { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
   .lb-matrix th, .lb-matrix td { padding: 0; height: 30px; border-bottom: 1px solid var(--rule-2); }
   .lb-matrix thead th { font-size: 0.75rem; font-weight: 500; color: var(--ink-3); border-bottom: 1px solid var(--rule-ink); height: 22px; vertical-align: bottom; padding-bottom: 4px; }
@@ -254,7 +255,7 @@
   .lb-matrix .lb-name button:hover { color: var(--lamp-blue); text-decoration: underline; text-underline-offset: 3px; }
   .lb-matrix .lb-name button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
   .lb-matrix .lb-name small { display: none; font-size: 0.75rem; color: var(--ink-3); font-weight: 400; }
-  .lb-matrix .lb-short, .lb-sm-only, .lb-stamp-m { display: none; }
+  .lb-matrix .lb-short, .lb-stamp-m { display: none; }
   .lb-matrix .lb-v { text-align: right; padding: 0 0 0 16px; white-space: nowrap; }
   .lb-matrix td.lb-v:nth-last-child(3) { font-weight: 700; }
   .lb-matrix td.lb-v { color: var(--ink-2); }
@@ -387,7 +388,10 @@
     .lb-main { gap: 12px; padding-top: 12px; }
     .lb-sec { padding: 18px 14px 16px; margin: 0 -8px; }
     .lb-notes { margin: 0 -8px; padding: 16px 14px; }
-    .lb-matrix .lb-old { display: none; }
+    .lb-matrix-pager:not([hidden]) { display: flex; justify-content: space-between; }
+    .lb-matrix-pager .lb-btn { min-height: 44px; }
+    .lb-matrix-pager .lb-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+    .lb-matrix-pager .lb-cap { font-variant-numeric: tabular-nums; }
     .lb-matrix .lb-hide-sm { display: none; }
     .lb-matrix .lb-name { min-width: 7em; padding-right: 6px; }
     .lb-matrix .lb-name small { display: block; }
@@ -400,17 +404,21 @@
     [data-backtest-summary].lb-compact th:first-child { width: 38%; }
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
-    .lb-matrix .lb-short, .lb-sm-only { display: inline; }
+    .lb-matrix .lb-short { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
     .lb-top .lb-stamp { display: none; }
     .lb-stamp-m { display: block; text-align: left; white-space: normal; max-width: none; margin: 0 0 6px; }
-    .lb-matrix .lb-d { width: 20px; min-width: 20px; }
+    .lb-matrix .lb-d { width: 36px; min-width: 26px; }
+    .lb-matrix td.lb-d { height: 44px; }
     .lb-matrix .lb-v { padding-left: 6px; font-size: 0.8125rem; }
     .lb-matrix .lb-name { min-width: 6.5em; }
     .site-foot { padding: 4px 16px 32px; }
   }
   @media (max-width: 360px) {
     .lb-reading-num b { font-size: 3.25rem; }
+    .lb-matrix .lb-d { width: 22px; min-width: 22px; }
+    .lb-matrix .lb-name { min-width: 6em; }
+    .lb-matrix .lb-v { padding-left: 3px; font-size: 0.75rem; }
     .lb-level { margin-left: 0; padding-inline: 6px; }
   }
   @media print { .lb-top { position: static; } .lb-bar select { display: none; } }
@@ -695,9 +703,14 @@
 
     <section class="lb-sec" id="lb-lamps">
       <h2>燈號明細</h2>
-      <p>每列是一個訊號，最右一格是最新交易日。實心代表亮燈，淺灰點代表未亮，虛線代表當日資料未齊。偏空警示統計近 5 個交易日曾亮燈的項目數。點一格可查看日期、數值與門檻，點訊號名稱可查看歷史事件。</p>
+      <p>近 20 個交易日的燈號從左到右按日期排列。實心代表亮燈，灰點代表未亮，虛線代表資料未齊。點一格查看當日數值與門檻，點訊號名稱查看歷史事件。</p>
+      <div class="lb-bar lb-matrix-pager" id="lb-matrix-pager" hidden>
+        <button type="button" class="lb-btn" id="lb-matrix-older" aria-label="看較早交易日" aria-controls="lb-lamp-table">較早</button>
+        <span class="lb-cap" id="lb-matrix-range" role="status"></span>
+        <button type="button" class="lb-btn" id="lb-matrix-newer" aria-label="看較新交易日" aria-controls="lb-lamp-table">較新</button>
+      </div>
       <div class="lb-tablewrap">
-        <table class="lb-matrix" data-draw="matrix" data-source="daily status"></table>
+        <table class="lb-matrix" id="lb-lamp-table" data-draw="matrix" data-source="daily status" aria-label="近 20 個交易日燈號"></table>
       </div>
     </section>
 
