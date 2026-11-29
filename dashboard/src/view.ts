@@ -108,6 +108,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const dualDetails = byId('lb-dual-conditions', HTMLDetailsElement);
   const mobileLayout = matchMedia('(max-width: 720px)');
   let pendingEventReveal: 'scroll' | 'focus' | null = null;
+  let postArrival: AbortController | null = null;
+  const preparePostArrival = () => {
+    postArrival?.abort();
+    const arrival = new AbortController();
+    postArrival = arrival;
+    const cancel = () => arrival.abort();
+    for (const type of ['pointerdown', 'wheel', 'keydown']) {
+      window.addEventListener(type, cancel, { once: true, passive: true, signal: arrival.signal });
+    }
+  };
+  if (location.hash === '#lb-posts') preparePostArrival();
   const selectedOption = <T extends string>(select: HTMLSelectElement, options: readonly T[], value: string | null, fallback: T) =>
     isOption(options, value) && [...select.options].some((o) => o.value === value) ? value : fallback;
   const isPostWindow = (date: string | null) => date === 'window-latest' || date?.startsWith('window-') && validDate(date.slice(7));
@@ -149,7 +160,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     setEvents(selectedOption(eventSelect, backtestSignals, query.get('signal'), 'thermo95'), event, index);
     const date = query.get('date');
     const post = selectedOption(postSelect, postSignals, query.get('post'), 'creative');
-    setPosts(post, validDate(date) || (post !== 'hot_ptt' && isPostWindow(date)) ? date : null);
+    setPosts(post, date === 'latest' || validDate(date) || (post !== 'hot_ptt' && isPostWindow(date)) ? date : null);
     openDisclosures();
   };
   const jumpToSection = (id: string, url: URL, prepare: () => void) => {
@@ -167,7 +178,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     });
   }
   const goPosts = (sig: PostSignal, date: string, params: UrlParams = {}) => {
-    jumpToSection('lb-posts', sectionUrl('lb-posts', { ...params, post: sig, date }), () => setPosts(sig, date));
+    jumpToSection('lb-posts', sectionUrl('lb-posts', { ...params, post: sig, date }), () => {
+      preparePostArrival();
+      setPosts(sig, date);
+    });
   };
   document.querySelectorAll<HTMLAnchorElement>('[data-post-window]').forEach((link) => link.addEventListener('click', (event) => {
     if (nativeClick(event)) return;
@@ -176,7 +190,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   }));
   syncSectionUrl();
   window.addEventListener('popstate', syncSectionUrl);
-  window.addEventListener('hashchange', openDisclosures);
+  window.addEventListener('hashchange', () => {
+    openDisclosures();
+    if (location.hash === '#lb-posts') {
+      preparePostArrival();
+      dash.draw('post-body');
+    }
+  });
 
   document.querySelectorAll<HTMLSelectElement>('select[data-ix]').forEach((s) => {
     s.value = LB.ix;
@@ -681,7 +701,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const dayPick: Record<ChartKey, string | null> = { chart: null, 'thermo-chart': null };
   const articleLabels = { loss: '畢業／虧損文', creative: '創作文' };
   const dayKind: Record<ChartKey, ArticleKind> = { chart: 'loss', 'thermo-chart': 'loss' };
-  const judgeLabel = (judge: PostRow['judge']) => judge ? { title: '待 AI 讀內文・暫依標題計入', ref: '歷史內文判定', ai: 'AI 已讀內文' }[judge] : '';
   let lastZoom = 0;
   let indexedPosts: PostRow[] | undefined;
   const postsByDay = new Map<string, PostRow[]>();
@@ -721,9 +740,37 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const loadHoverPosts = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && dash.data('post_days').status === 'idle') void dash.reload?.('post_days');
   };
-  const postedW = (posted: string) => {
-    const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(posted);
-    return m && validDate(m[1]) ? LB.dateW(LB.parse(m[1])).slice(5) + ' ' + m[2] : posted;
+  const articleList = (rows: readonly PostRow[], showYear = false) => {
+    const list = document.createElement('ol');
+    list.className = 'lb-article-list';
+    list.setAttribute('role', 'list');
+    for (const row of rows) {
+      const item = document.createElement('li');
+      const time = document.createElement('time'); time.className = 'lb-article-time';
+      const posted = /^(\d{4}-\d{2}-\d{2}) ((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(row.posted);
+      if (posted && validDate(posted[1])) {
+        const label = LB.dateW(LB.parse(posted[1]));
+        time.dateTime = posted[1] + 'T' + posted[2] + '+08:00';
+        time.textContent = (showYear ? label : label.slice(5)) + ' ' + posted[2];
+      } else time.textContent = row.posted;
+      const title = document.createElement('div'); title.className = 'lb-article-title';
+      title.append(articleLink(row) || row.title);
+      if (row.judge) {
+        const judge = document.createElement('small');
+        judge.className = row.judge === 'title' ? 'lb-pend' : 'lb-cell-note';
+        judge.textContent = { title: row.pending ? '待確認內文' : '待確認內文・暫按標題計入',
+          ref: '已按內文判定', ai: 'AI 已讀內文' }[row.judge];
+        title.append(judge);
+      }
+      item.append(time, title);
+      if (row.nrec) {
+        const replies = document.createElement('span'); replies.className = 'lb-article-replies';
+        replies.textContent = '推文 ' + row.nrec;
+        item.append(replies);
+      }
+      list.append(item);
+    }
+    return list;
   };
   const dayPicker = (sectionId: string) => {
     const section = byId(sectionId, HTMLElement);
@@ -858,20 +905,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           : '這段期間沒有計入溫度的' + articleLabels[kind] + '。';
         result.append(cap);
       }
-      if (!rows.length) return;
-      const list = document.createElement('ol');
-      rows.forEach((r) => {
-        const li = document.createElement('li');
-        const when = document.createElement('span'); when.className = 'lb-day-when'; when.textContent = postedW(r.posted);
-        const title = document.createElement('span'); title.append(articleLink(r) || r.title);
-        if (r.judge) {
-          const judge = document.createElement('small'); judge.className = r.judge === 'title' ? 'lb-pend' : 'lb-cell-note';
-          judge.textContent = judgeLabel(r.judge); title.append(judge);
-        }
-        const rec = document.createElement('span'); rec.className = 'lb-day-rec'; rec.textContent = r.nrec ? '推文 ' + r.nrec : '';
-        li.append(when, title, rec); list.append(li);
-      });
-      result.append(list);
+      if (rows.length) result.append(articleList(rows));
     };
     filter.onchange = () => {
       if (!isOption(articleKinds, filter.value)) return;
@@ -1369,7 +1403,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const sel = requireElement(element, HTMLSelectElement);
     const p = dash.data('posts');
     const evs = p.status === 'ok' ? [...new Set(p.data.filter((r) => r.signal === LB.psig && validDate(r.event)).map((r) => r.event))].sort().reverse() : [];
-    const opts = [new Option(LB.psig === 'creative' ? '最新一天（09:00 分界）' : '最新 5 日（含待計入文章）', 'latest')];
+    const opts = [new Option(LB.psig === 'creative' ? '最新交易日與待收盤' : '近 5 個交易日與待收盤', 'latest')];
     if (LB.psig !== 'hot_ptt' && ((p.status === 'ok' && p.windows?.['window-latest']) || LB.pevent === 'window-latest')) {
       opts.unshift(new Option('本次恐慌溫度的 5 日文章', 'window-latest'));
     }
@@ -1393,45 +1427,47 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!range) return;
     el.hidden = false;
     const count = posts.data.filter((r) => r.signal === LB.psig && r.event === key).length;
-    el.textContent = '列出計入恐慌溫度的 ' + count + ' 篇。台灣時間 ' + displayDate(range.start) +
-      ' 09:00 至 ' + displayDate(range.end) + ' 09:00' + (range.end_estimated ? '（結束日暫按下一個平日估計）' : '') + '。';
+    el.textContent = '已計入恐慌溫度 ' + count + ' 篇。台灣時間 ' + displayDate(range.start) +
+      ' 09:00 至 ' + displayDate(range.end) + ' 09:00' + (range.end_estimated ? '（結束日暫以平日估計）' : '') + '。';
   });
 
-  dash.draw('post-body', (element) => {
-    const el = requireElement(element, HTMLTableSectionElement);
+  dash.draw('post-body', (el) => {
     const p = dash.data('posts'); el.replaceChildren();
-    if (p.status !== 'ok') { if (p.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 3; td.className = 'lb-err'; td.textContent = '文章資料載入失敗。'; } return; }
+    const arrival = postArrival;
+    postArrival = null;
+    const section = el.closest('section');
+    if (arrival && !arrival.signal.aborted && section) {
+      const reveal = () => {
+        if (arrival.signal.aborted) return;
+        if (location.hash === '#lb-posts') section.scrollIntoView();
+        else arrival.abort();
+      };
+      // Sections above an incoming link can grow as their data arrives.
+      const observer = new ResizeObserver(() => {
+        const top = section.getBoundingClientRect().top;
+        if (top < 0 || top >= window.innerHeight - 48) reveal();
+      });
+      observer.observe(section.parentElement ?? section);
+      const timeout = window.setTimeout(() => arrival.abort(), 8000);
+      arrival.signal.addEventListener('abort', () => { observer.disconnect(); clearTimeout(timeout); }, { once: true });
+      requestAnimationFrame(reveal);
+    }
+    if (p.status !== 'ok') return; // 載入錯誤與重試由區塊狀態顯示。
     const ev = LB.pevent || 'latest';
-    const rows = p.data.filter((r) => r.signal === LB.psig && r.event === ev);
+    const rows = p.data.filter((r) => r.signal === LB.psig && r.event === ev).sort((a, b) => b.posted.localeCompare(a.posted));
     if (!rows.length) {
-      const td = el.insertRow().insertCell(); td.colSpan = 3; td.className = 'lb-l';
-      td.textContent = isPostWindow(ev) && !p.windows?.[ev] ? '這個回測區間沒有留存文章明細。' : '這段期間沒有符合的文章。';
+      el.textContent = isPostWindow(ev) && !p.windows?.[ev] ? '這個回測區間沒有留存文章明細。' : '這段期間沒有符合的文章。';
       return;
     }
-    rows.slice().reverse().forEach((r) => {
-      const tr = el.insertRow(); tr.dataset.key = r.url;
-      const t0 = tr.insertCell(); t0.textContent = r.posted;
-      if (r.pending) {
-        // 文章算在「最後一個 09:00 已經過了的交易日」：09:00 前算前一天，週末算到星期五（國定假日沒有排除）
-        const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(r.posted || '');
-        let day = '下一個交易日';
-        if (m) {
-          const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-          if (+m[4] < 9) d.setUTCDate(d.getUTCDate() - 1);
-          while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
-          day = (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
-        }
-        const s = document.createElement('span'); s.className = 'lb-pend'; s.textContent = '算 ' + day + '・那天的收盤資料更新後才計分'; t0.append(s);
-      }
-      if (r.judge) {
-        const s = document.createElement('span'); s.className = r.judge === 'title' ? 'lb-pend' : 'lb-cell-note';
-        s.textContent = judgeLabel(r.judge);
-        t0.append(s);
-      }
-      const td = tr.insertCell(); td.className = 'lb-l';
-      td.append(articleLink(r) || r.title);
-      tr.insertCell().textContent = r.nrec || '—';
-    });
+    if (ev !== 'latest') { el.append(articleList(rows, true)); return; }
+    const pending = rows.filter((row) => row.pending);
+    const counted = rows.filter((row) => !row.pending);
+    const groups = pending.length ? [['等待收盤資料', pending], ['已計入', counted]] as const : [['已計入', counted]] as const;
+    for (const [label, posts] of groups) {
+      const heading = document.createElement('h3'); heading.textContent = label + '（' + posts.length + ' 篇）';
+      el.append(heading);
+      if (posts.length) el.append(articleList(posts, true));
+    }
   });
 
   // 鄉民恐慌溫度

@@ -236,9 +236,6 @@
   #lb-ev-table tr.lb-has-sub td { border-bottom: 0; padding-bottom: 2px; }
   #lb-ev-table tr.lb-evsub td { position: static; text-align: left; white-space: normal; font-size: var(--fs-cap); color: var(--ink-3); padding-top: 0; padding-bottom: 9px; line-height: 1.55; }
   #lb-ev-table tr.lb-evsub td span + span::before { content: '｜'; margin: 0 4px; color: var(--rule); }
-  .lb-posts td:first-child { white-space: nowrap; }
-  .lb-posts td:nth-child(2) { text-align: left; white-space: normal; width: 100%; }
-  .lb-posts th:nth-child(2) { text-align: left; }
   .lb-pend { display: block; font-size: 0.75rem; color: var(--warn); }
 
   /* 燈號明細 */
@@ -287,18 +284,23 @@
   .lb-day-share input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; }
   .lb-day-evidence select { max-width: 100%; margin-block: 3px 6px; }
   .lb-day-posts { margin: 4px 0 0; }
-  .lb-day-posts ol { list-style: none; margin: 6px 0 0; padding: 0; }
-  .lb-day-posts li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
-  .lb-day-posts li a { overflow-wrap: anywhere; }
-  .lb-day-when, .lb-day-rec { font-size: var(--fs-cap); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lb-article-list { list-style: none; margin: 6px 0 0; padding: 0; }
+  .lb-article-list li { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
+  .lb-day-posts .lb-article-list li { grid-template-columns: 9.5em minmax(0, 1fr) auto; }
+  .lb-article-title { overflow-wrap: anywhere; }
+  .lb-article-time, .lb-article-replies { font-size: var(--fs-cap); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .lb-article-replies { text-align: right; }
+  #lb-posts select { max-width: 100%; }
   @media (max-width: 560px) {
     .lb-chart-event-actions .lb-btn { min-height: 44px; }
     .lb-day-controls input, .lb-day-controls button { min-height: 44px; font-size: 1rem; }
     .lb-day-share button, .lb-day-share input { min-height: 44px; }
     .lb-day-share input { font-size: 1rem; }
     .lb-day-controls .lb-date { flex-basis: 100%; }
-    .lb-day-posts li { grid-template-columns: minmax(0, 1fr) auto; }
-    .lb-day-when { grid-column: 1 / -1; }
+    .lb-article-list li, .lb-day-posts .lb-article-list li { grid-template-columns: minmax(0, 1fr) auto; }
+    .lb-article-time { grid-column: 1; grid-row: 1; }
+    .lb-article-replies { grid-column: 2; grid-row: 1; }
+    .lb-article-title { grid-column: 1 / -1; grid-row: 2; }
   }
   .lb-chart.dash-skeleton { min-height: 260px; }
   .lb-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -918,22 +920,21 @@
 
     <section class="lb-sec" id="lb-posts">
       <h2 tabindex="-1">PTT 文章</h2>
-      <p>創作文、畢業／虧損文與過熱文的篇數，都來自下面這些文章。創作文與過熱文只比對標題；畢業文還要經過 AI 讀內文確認。被刪的文章不在裡面。</p>
       <div class="lb-bar">
         <select id="lb-psig" aria-label="文章類別">
           <option value="creative">PTT 創作文</option>
           <option value="loss">PTT 畢業／虧損文</option>
           <option value="hot_ptt">PTT 過熱文</option>
         </select>
-        <select data-draw="pevent" aria-label="哪一次" data-source="posts"></select>
+        <select data-draw="pevent" aria-label="文章期間" data-source="posts"></select>
       </div>
       <p class="lb-cap" data-draw="post-window" data-source="posts" role="status" hidden></p>
-      <div class="lb-tablewrap">
-        <table class="lb-table lb-posts" data-source="posts" data-row-key="url">
-          <thead><tr><th data-field="posted">發文時間</th><th data-field="title">標題</th><th data-field="nrec">推文數</th></tr></thead>
-          <tbody data-draw="post-body" data-source="posts"></tbody>
-        </table>
-      </div>
+      <details class="lb-more">
+        <summary>文章怎麼計入</summary>
+        <p>創作文與過熱文依標題辨識。畢業／虧損文另由 AI 讀內文，尚待判定時會標示。</p>
+        <p>文章時間以台灣時間 09:00 為分界。已收錄的文章會等對應的收盤資料更新後再計算。</p>
+      </details>
+      <div data-draw="post-body" data-source="posts"></div>
     </section>
 
     <details class="lb-notes" id="lb-notes">
