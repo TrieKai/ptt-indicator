@@ -223,8 +223,10 @@
   .lb-table tr.lb-click:hover td, .lb-table tr.lb-click:focus-visible td { background: var(--panel-2); }
   .lb-table tr.lb-now td { background: var(--wash-blue); font-weight: 700; }
   .lb-cell-note { display: block; color: var(--ink-3); font-size: 0.75rem; font-weight: 400; }
-  #lb-levels .lb-levels-sample .lb-cell-note { white-space: nowrap; }
-  #lb-levels th span { white-space: nowrap; }
+  .lb-backtest-sample .lb-cell-note, [data-backtest-summary] th span { white-space: nowrap; }
+  [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
+  [data-backtest-controls] .lb-colbtn { display: inline-flex; }
+  [data-backtest-summary].lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
   .lb-row-link { display: block; width: fit-content; font-size: var(--fs-cap); color: var(--lamp-blue); }
   .lb-table tr.lb-event-match td { background: var(--wash-blue); }
   .lb-table tr.lb-event-match:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -391,7 +393,7 @@
     .lb-table.lb-compact th, .lb-table.lb-compact td { padding-inline: 4px; }
     .lb-table.lb-compact th { min-width: 0; }
     .lb-table.lb-compact th:first-child, .lb-table.lb-compact td:first-child { min-width: 0; white-space: normal; }
-    #lb-levels.lb-compact th:first-child { width: 40%; }
+    [data-backtest-summary].lb-compact th:first-child { width: 38%; }
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
     #lb-ev-table.lb-compact td:nth-child(2) { white-space: normal; }
@@ -699,53 +701,60 @@
     <section class="lb-sec" id="lb-levels-sec">
       <h2>恐慌溫度回測</h2>
       <nav class="lb-sub" aria-label="回測分類"><a href="#lb-levels-sec">恐慌溫度</a><a href="#lb-bottom">落底訊號</a><a href="#lb-top">過熱訊號</a><a href="#lb-warn">偏空警示</a></nav>
-      <div class="lb-bar" id="lb-levels-controls">
+      <div class="lb-bar" data-backtest-controls>
         <select id="lb-tix" aria-label="分級回測指數">
           <option value="TAIEX">加權指數</option>
           <option value="TPEx">櫃買指數</option>
         </select>
       </div>
+      <p class="lb-cap">樣本是算得出 20 日報酬的事件。樣本少，請保守看待。超額和同年、前 5 日漲跌相近的日子比。</p>
       <div class="lb-tablewrap">
-        <table class="lb-table" id="lb-levels" data-compact data-source="summary" data-row-key="signal,index">
+        <table class="lb-table" id="lb-levels" data-compact aria-label="恐慌溫度回測結果" data-backtest-summary data-source="summary" data-row-key="signal,index">
           <thead><tr>
-            <th data-field="name">訊號／等級</th><th data-field="ret20">20 日 <span>平均報酬</span></th><th data-field="n">20 日 <span>有效樣本</span></th><th data-field="win20" class="lb-minor">上漲比例</th>
-            <th data-field="excess20" class="lb-minor">20 日超額</th><th data-field="beat20" class="lb-minor">贏過配對</th><th data-field="ext_within5" class="lb-minor">低點在 ±5 個交易日內</th>
+            <th data-field="name">訊號／等級</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="win20" class="lb-minor">上漲比例</th>
+            <th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">贏過配對</th><th data-field="ext_within5" class="lb-minor">低點在 ±5 個交易日內</th>
             <th data-field="further_mean" class="lb-minor">20 日平均最低收盤報酬</th><th data-field="ret60" class="lb-minor">後 60 日</th>
           </tr></thead>
           <tbody data-draw="thermo-levels" data-source="summary status"></tbody>
         </table>
       </div>
-      <p class="lb-cap">有效樣本只計已滿 20 個交易日且有完整報酬的事件。樣本少，請保守看待。</p>
       <details class="lb-more">
-        <summary>回測口徑與欄位說明</summary>
-        <p>溫度各級統計首次達門檻的事件，10 個交易日內不重複，並以隔天開盤價作為進場價。低點與最低收盤報酬各用該欄可計算的事件。</p>
-        <p>最低收盤報酬以進場價為基準，取後 20 個交易日的最低收盤價。「超額」與「贏過配對」是跟同一年、前 5 天漲跌最接近的日子比。</p>
+        <summary>樣本與比較怎麼看</summary>
+        <p>每個溫度門檻的事件至少相隔 10 個交易日，以隔天開盤價為進場價。可算出報酬的事件至少 3 筆才列報酬與比較。樣本少，請保守看待。</p>
+        <p>每筆事件都跟同年、前 5 日漲跌相近的交易日比。「超額」是平均相差幾個百分點，「贏過配對」是表現比對照日好的事件比例。</p>
+        <p>最低收盤報酬以進場價為基準，取後 20 個交易日的最低收盤價。低點和最低收盤報酬各用該欄可計算的事件。</p>
       </details>
     </section>
 
     <section class="lb-sec" id="lb-bottom">
       <h2>回測：落底訊號亮燈後的報酬</h2>
       <nav class="lb-sub" aria-label="回測分類"><a href="#lb-levels-sec">恐慌溫度</a><a href="#lb-bottom">落底訊號</a><a href="#lb-top">過熱訊號</a><a href="#lb-warn">偏空警示</a></nav>
-      <div class="lb-bar">
+      <div class="lb-bar" data-backtest-controls>
         <select data-ix aria-label="回測指數">
           <option value="TAIEX">加權指數</option>
           <option value="TPEx">櫃買指數</option>
         </select>
       </div>
-      <p>「超額」比較同一年、前 5 天漲跌幅最接近的 10 個交易日。「贏過配對」是超額為正的事件比例。p 值是同年度隨機抽樣中，平均報酬至少和亮燈事件一樣高的比例。本頁比較多組訊號與期間，請搭配樣本數解讀。</p>
+      <p class="lb-cap">樣本是算得出 20 日報酬的事件。樣本少，請保守看待。超額和同年、前 5 日漲跌相近的日子比。</p>
       <div class="lb-tablewrap">
-        <table class="lb-table" data-compact data-source="summary" data-row-key="signal,index">
-          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後的報酬</th><th colspan="7">扣掉跌深反彈後的超額（跟同一年漲跌相近的日子比）</th></tr><tr>
-            <th data-field="name">訊號</th><th data-field="n">事件數</th><th data-field="entry" class="lb-minor">進場</th>
-            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20">後 20 日</th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額</th><th data-field="excess20" class="lb-hl">20 日超額</th><th data-field="beat20">20 日贏過配對</th><th data-field="p20">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額</th><th data-field="beat60" class="lb-minor">60 日贏過配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+        <table class="lb-table" data-compact aria-label="落底訊號回測結果" data-backtest-summary data-source="summary" data-row-key="signal,index">
+          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
+            <th data-field="name">訊號</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
+            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日贏過配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日贏過配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="bottom" data-source="summary"></tbody>
         </table>
       </div>
+      <details class="lb-more">
+        <summary>樣本與比較怎麼看</summary>
+        <p>可算出報酬的事件至少 3 筆才列報酬與比較。樣本少，請保守看待。</p>
+        <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「贏過配對」是表現比對照日好的事件比例。</p>
+        <p>p 值是同年度隨機抽樣中，平均報酬不低於亮燈事件的比例。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
+      </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="bottom" data-source="summary"></div>
-      <p class="lb-cap">每個訊號扣掉跌深反彈後的超額報酬：每組三條由淺到深是後 5、20、60 日；紅色是正、綠色是負。</p>
+      <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。紅色為正、綠色為負。</p>
       <h3>離真正的低點多近</h3>
       <p class="lb-p">每個點是一次事件：以亮燈日為 0，標出前後 20 個交易日內收盤最低的那一天。點在左邊代表低點已經過了，在右邊代表之後還會再跌。黑色短線是中位數。</p>
       <div class="lb-chart dash-skeleton" data-draw="timing" data-side="bottom" data-source="events summary"></div>
@@ -762,20 +771,32 @@
 
     <section class="lb-sec" id="lb-top">
       <h2>回測：過熱訊號亮燈後的報酬</h2>
-      <p>「跑輸配對」是超額為負的事件比例。p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例。本頁比較多組訊號與期間，請搭配樣本數解讀。</p>
+      <div class="lb-bar" data-backtest-controls>
+        <select data-ix aria-label="回測指數">
+          <option value="TAIEX">加權指數</option>
+          <option value="TPEx">櫃買指數</option>
+        </select>
+      </div>
+      <p class="lb-cap">樣本是算得出 20 日報酬的事件。樣本少，請保守看待。超額和同年、前 5 日漲跌相近的日子比。</p>
       <div class="lb-tablewrap">
-        <table class="lb-table" data-compact data-source="summary" data-row-key="signal,index">
-          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後的報酬</th><th colspan="7">扣掉跌深反彈後的超額（跟同一年漲跌相近的日子比）</th></tr><tr>
-            <th data-field="name">訊號</th><th data-field="n">事件數</th><th data-field="entry" class="lb-minor">進場</th>
-            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20">後 20 日</th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額</th><th data-field="excess20" class="lb-hl">20 日超額</th><th data-field="beat20">20 日跑輸配對</th><th data-field="p20">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額</th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+        <table class="lb-table" data-compact aria-label="過熱訊號回測結果" data-backtest-summary data-source="summary" data-row-key="signal,index">
+          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
+            <th data-field="name">訊號</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
+            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="top" data-source="summary"></tbody>
         </table>
       </div>
+      <details class="lb-more">
+        <summary>樣本與比較怎麼看</summary>
+        <p>可算出報酬的事件至少 3 筆才列報酬與比較。樣本少，請保守看待。</p>
+        <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「跑輸配對」是表現比對照日差的事件比例。</p>
+        <p>p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
+      </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="top" data-source="summary"></div>
-      <p class="lb-cap">過熱訊號扣掉價格因素後的超額報酬：每組三條由淺到深是後 5、20、60 日；綠色代表亮燈後表現比配對差。過熱訊號通常要看較長的期間。</p>
+      <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。綠色表示表現比對照日差。</p>
       <h3>離真正的高點多近</h3>
       <p class="lb-p">以亮燈日為 0，標出前後 20 個交易日內收盤最高的那一天。點在右邊代表之後還會再漲一段才見頂。</p>
       <div class="lb-chart dash-skeleton" data-draw="timing" data-side="top" data-source="events summary"></div>
@@ -792,20 +813,32 @@
 
     <section class="lb-sec" id="lb-warn">
       <h2>回測：偏空警示亮燈後的報酬</h2>
-      <p>這三個項目都是外資臺股期貨部位：淨空單口數、淨部位佔全市場未平倉的比例、5 日內淨部位的變化，各自低於過去 250 個交易日的第 5 百分位就亮燈。看的是之後會不會比較差，「跑輸配對」與 p 值的意思跟過熱訊號一樣。</p>
+      <div class="lb-bar" data-backtest-controls>
+        <select data-ix aria-label="回測指數">
+          <option value="TAIEX">加權指數</option>
+          <option value="TPEx">櫃買指數</option>
+        </select>
+      </div>
+      <p class="lb-cap">樣本是算得出 20 日報酬的事件。樣本少，請保守看待。超額和同年、前 5 日漲跌相近的日子比。</p>
       <div class="lb-tablewrap">
-        <table class="lb-table" data-compact data-source="summary" data-row-key="signal,index">
-          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後的報酬</th><th colspan="7">扣掉跌深反彈後的超額（跟同一年漲跌相近的日子比）</th></tr><tr>
-            <th data-field="name">項目</th><th data-field="n">事件數</th><th data-field="entry" class="lb-minor">進場</th>
-            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20">後 20 日</th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額</th><th data-field="excess20" class="lb-hl">20 日超額</th><th data-field="beat20">20 日跑輸配對</th><th data-field="p20">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額</th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+        <table class="lb-table" data-compact aria-label="偏空警示回測結果" data-backtest-summary data-source="summary" data-row-key="signal,index">
+          <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
+            <th data-field="name">項目</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
+            <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="warn" data-source="summary"></tbody>
         </table>
       </div>
+      <details class="lb-more">
+        <summary>亮燈條件與欄位怎麼看</summary>
+        <p>三個項目都看外資臺股期貨部位。淨空單、淨空單佔全市場未平倉的比例，以及 5 日內淨部位的變化，各項低於或等於過去 250 筆資料的第 5 百分位時亮燈。</p>
+        <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「跑輸配對」是表現比對照日差的事件比例。</p>
+        <p>可算出報酬的事件至少 3 筆才列報酬與比較。p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例。請搭配樣本數解讀。</p>
+      </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="warn" data-source="summary"></div>
-      <p class="lb-cap">扣掉價格因素後的超額報酬：每組三條由淺到深是後 5、20、60 日；綠色代表亮燈後表現比配對差。</p>
+      <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。綠色表示表現比對照日差。</p>
       <h3>亮燈後離低點多遠</h3>
       <div class="lb-chart dash-skeleton" data-draw="timing" data-side="warn" data-source="events summary"></div>
       <div class="lb-tablewrap">

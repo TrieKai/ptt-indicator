@@ -17,6 +17,9 @@ type SignalLabels = [LampSignal, string][];
 const ranges = ['all', '3y', '1y', '6m'] as const;
 type Range = typeof ranges[number];
 
+const signedReturn = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2);
+const excessPoints = (value: MaybeNumber, showUnit = false) => value == null ? '—' : signedReturn(value) + (showUnit ? ' 個百分點' : '');
+
 function present<T>(value: T): value is NonNullable<T> {
   return value != null;
 }
@@ -79,7 +82,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const d3 = charts(), year = d3.utcFormat('%Y'), month = d3.utcFormat('%-m月'), day = d3.utcFormat('%m/%d');
       return (date: Date) => date.getUTCDate() !== 1 ? day(date) : date.getUTCMonth() === 0 ? year(date) : month(date);
     },
-    pct: (x: MaybeNumber) => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(2) + '%',
+    pct: (x: MaybeNumber) => x == null ? '—' : signedReturn(x) + '%',
     pct0: (x: MaybeNumber) => x == null ? '—' : Math.round(x) + '%',
     within5: (r: SummaryRow): string => r.ext_within5 == null ? '—' :
       (r.ext_n ? r.ext_within5_n + '/' + r.ext_n + ' 次（' + LB.pct0(r.ext_within5) + '）' : LB.pct0(r.ext_within5)),
@@ -330,7 +333,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const count = r.n20 == null ? '' : '，20 日有效 ' + r.n20 + ' 次';
     const result = r.signal === 'combo4' ? '。加權 20 日平均報酬 ' + LB.pct(r.ret20) + '、超額 ' : '。加權 20 日超額 ';
     el.textContent = (r.signal === 'combo4' ? '7 個訊號中至少 4 個在近 5 個交易日曾亮' : '外資期貨淨空單極端') +
-      '，共 ' + r.n + ' 次' + count + result + LB.pct(r.excess20) + '。';
+      '，共 ' + r.n + ' 次' + count + result + excessPoints(r.excess20, true) + '。';
   });
 
   const UNIT: Record<StatusSignal, (value: number) => string> = { foreign: LB.pct, foreign_buy: LB.pct, margin: LB.pct, margin_up: LB.pct, turnover: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + '%',
@@ -1103,14 +1106,30 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 回測表、超額長條、極值距離
   const orderOf = (side: string | undefined): readonly BacktestSignal[] => (side === 'top' ? LB.TORDER : side === 'warn' ? LB.WORDER : LB.BORDER);
   document.querySelectorAll('table[data-compact]').forEach((t) => {
+    const isBacktestSummary = t.hasAttribute('data-backtest-summary');
     t.classList.add('lb-compact');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-btn lb-colbtn'; b.textContent = '顯示全部欄位'; b.setAttribute('aria-expanded', 'false');
     const wrap = t.closest<HTMLElement>('.lb-tablewrap');
     if (!wrap) return;
     wrap.id = (t.id || t.closest('section')?.id || 'lb-table') + '-columns';
     b.setAttribute('aria-controls', wrap.id);
-    b.addEventListener('click', () => { const on = t.classList.toggle('lb-compact'); b.textContent = on ? '顯示全部欄位' : '只看重點欄位'; b.setAttribute('aria-expanded', String(!on)); });
-    const controls = t.id === 'lb-levels' ? document.getElementById('lb-levels-controls') : null;
+    b.addEventListener('click', () => {
+      const compact = t.classList.toggle('lb-compact');
+      b.textContent = compact ? '顯示全部欄位' : '只看重點欄位';
+      b.setAttribute('aria-expanded', String(!compact));
+      if (!isBacktestSummary) return;
+      if (compact) {
+        wrap.removeAttribute('tabindex');
+        wrap.removeAttribute('role');
+        wrap.removeAttribute('aria-label');
+        wrap.scrollLeft = 0;
+      } else {
+        wrap.tabIndex = 0;
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', '完整回測表');
+      }
+    });
+    const controls = isBacktestSummary ? t.closest('section')?.querySelector('[data-backtest-controls]') : null;
     if (controls) controls.append(b);
     else wrap.before(b);
   });
@@ -1126,19 +1145,22 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     }
   });
   const sampleNote = (n: MaybeNumber) => n == null ? '' : n + ' 筆';
-  const sample20Note = (r: SummaryRow) => r.n20 == null ? '' : '20 日有效 ' + r.n20;
-  const eventListLink = (row: SummaryRow, text: string) => {
+  const backtestSampleCell = (r: SummaryRow): Cell => [sampleNote(r.n20) || '—', null, '共 ' + r.n + ' 次'];
+  const linkTotalEvents = (cell: HTMLTableCellElement, row: SummaryRow) => {
+    cell.classList.add('lb-backtest-sample');
+    const note = cell.querySelector('small');
+    if (!note || !row.n) return;
     const link = document.createElement('a');
     const { signal, index, name, n } = row;
-    link.textContent = text;
-    link.setAttribute('aria-label', text + '，查看' + name + '的 ' + n + ' 次事件');
+    link.textContent = '共 ' + n + ' 次';
+    link.setAttribute('aria-label', link.textContent + '，查看' + name + '的事件明細');
     link.href = sectionUrl('lb-events', { signal, event: null, index }).href;
     link.addEventListener('click', (event) => {
       if (nativeClick(event)) return;
       event.preventDefault();
       goEvents(signal, null, index);
     });
-    return link;
+    note.replaceChildren(link);
   };
   dash.draw('sum-body', (element) => {
     const el = requireElement(element, HTMLTableSectionElement);
@@ -1148,10 +1170,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     orderOf(el.dataset.side).forEach((k) => {
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
-      writeCells(tr, headers, [[r.name], [String(r.n), null, sample20Note(r)], [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
-        [LB.pct(r.excess5), r.excess5], [LB.pct(r.excess20), r.excess20], [LB.pct0(r.beat20)], [r.p20 == null ? '—' : r.p20.toFixed(3)],
-        [LB.pct(r.excess60), r.excess60], [LB.pct0(r.beat60)], [r.p60 == null ? '—' : r.p60.toFixed(3)]]);
-      if (r.n > 0) tr.cells[1].firstChild?.replaceWith(eventListLink(r, String(r.n)));
+      writeCells(tr, headers, [[r.name], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
+        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [r.p20 == null ? '—' : r.p20.toFixed(3)],
+        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [r.p60 == null ? '—' : r.p60.toFixed(3)]]);
+      linkTotalEvents(tr.cells[1], r);
     });
   });
 
@@ -1164,7 +1186,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const rows = orderOf(el.dataset.side).map((k) => s.data.find((r) => r.signal === k && r.index === LB.ix)).filter(present);
     if (!rows.length) return;
     const W = Math.max(280, el.clientWidth), bandH = W < 560 ? 40 : 44, H = rows.length * bandH + 28;
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '各訊號扣掉價格因素後的 5 日、20 日與 60 日超額報酬');
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '各訊號的 5 日、20 日與 60 日超額報酬，單位為百分點');
     const lab = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(rows).join('text').text((r) => LB.SHORT[r.signal]);
     const m = { l: Math.ceil(Math.max(...lab.nodes().map((n) => n.getComputedTextLength()))) + 12, r: 56 };
     const lim = Math.max(1, d3.max(rows.flatMap((r) => [r.excess5, r.excess20, r.excess60]).filter(present), Math.abs) ?? 0);
@@ -1173,7 +1195,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     lab.attr('x', m.l - 8).attr('y', (r) => (yb(r.signal) ?? 0) + yb.bandwidth() / 2 + 4).attr('text-anchor', 'end')
       .style('fill', (r) => (r.signal.includes('combo') || r.signal === 'dual' ? 'var(--ink)' : 'var(--ink-3)')).style('font-weight', (r) => (r.signal.includes('combo') ? 700 : 400));
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data(x.ticks(5)).join('line').attr('x1', x).attr('x2', x).attr('y1', 4).attr('y2', H - 22);
-    svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => v + '%').tickSizeOuter(0));
+    svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(5).tickSizeOuter(0));
     svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 4).attr('y2', H - 22).style('stroke', 'var(--ink-3)');
     const h2 = yb.bandwidth() / 3;
     ([['excess5', 0, 0.3], ['excess20', 1, 0.6], ['excess60', 2, 1]] as const).forEach(([f, j, op]) => {
@@ -1181,7 +1203,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       g.selectAll('rect').data(rr).join('rect').attr('x', (r) => Math.min(x(0), x(r.value))).attr('width', (r) => Math.abs(x(r.value) - x(0)))
         .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2).attr('height', h2 - 1).style('fill', (r) => (r.value >= 0 ? 'var(--up)' : 'var(--down)')).attr('opacity', op);
       g.selectAll<SVGTextElement, unknown>('text').data(rr).join('text').attr('x', (r) => (r.value >= 0 ? x(r.value) + 4 : x(r.value) - 4)).attr('text-anchor', (r) => (r.value >= 0 ? 'start' : 'end'))
-        .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2 + h2 / 2 + 3.5).style('font-size', '11px').text((r) => (W < 560 && f !== 'excess20' ? '' : LB.pct(r.value)));
+        .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2 + h2 / 2 + 3.5).style('font-size', '11px').text((r) => (W < 560 && f !== 'excess20' ? '' : excessPoints(r.value)));
     });
   });
 
@@ -1466,7 +1488,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度首次達 95';
     const count = (n: MaybeNumber) => n == null ? '' : '（' + n + ' 筆）';
     el.replaceChildren(h, ' 共 ' + r.n + ' 次。加權 20 日平均報酬 ' + LB.pct(r.ret20) + count(r.n20) +
-      (dual ? '，同期超額 ' + LB.pct(r.excess20) + count(r.n20) : '，20 日平均最低收盤報酬 ' + LB.pct(r.further_mean) + count(r.further_n)) +
+      (dual ? '，同期超額 ' + excessPoints(r.excess20, true) + count(r.n20) : '，20 日平均最低收盤報酬 ' + LB.pct(r.further_mean) + count(r.further_n)) +
       '。低點在亮燈前後 5 個交易日內 ' + LB.within5(r) + '。');
   });
 
@@ -1483,13 +1505,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.tix; if (now_) tr.className = 'lb-now';
       writeCells(tr, headers, [
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
-        [LB.pct(r.ret20), r.ret20], [sampleNote(r.n20) || '—', null, '共 ' + r.n + ' 次事件'],
-        [LB.pct0(r.win20)], [LB.pct(r.excess20), r.excess20],
+        backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
+        [LB.pct0(r.win20)], [excessPoints(r.excess20), r.excess20],
         [LB.pct0(r.beat20)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
         [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
       ]);
-      tr.cells[2].classList.add('lb-levels-sample');
-      if (r.n > 0) tr.cells[2].querySelector('small')?.replaceChildren(eventListLink(r, '共 ' + r.n + ' 次事件'));
+      linkTotalEvents(tr.cells[1], r);
       if (k === 'dual') {
         const link = document.createElement('a');
         link.href = '#lb-dual-conditions'; link.textContent = label;
