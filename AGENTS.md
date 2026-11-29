@@ -26,6 +26,7 @@
 | `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
+| `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
 | `dashboard/src/data.ts` | valibot 資料格式；建置與瀏覽器都用它驗證 |
 | `dashboard/src/signals.ts` | 共用標籤（`dualTitle`、燈號簡稱、溫度等級） |

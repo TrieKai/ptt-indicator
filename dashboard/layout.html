@@ -330,6 +330,11 @@
   }
   .lb-chart.dash-skeleton { min-height: 260px; }
   .lb-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* 走勢圖：上下滑照常捲動頁面，雙指與左右拖動交給圖表（chart-touch.ts） */
+  #lb-main-chart { touch-action: pan-y; }
+  #lb-main-chart svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .lb-touch-hint { display: none; }
+  @media (pointer: coarse) { .lb-touch-hint { display: block; } }
   .lb-chart text { font-size: 12px; fill: var(--ink-3); font-family: var(--font); }
   .lb-chart text.lb-chart-track { fill: var(--ink-2); font-weight: 700; }
   .lb-chart text.lb-chart-label { font-size: 11px; fill: var(--ink-2); paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round; }

@@ -354,6 +354,7 @@ Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, m
 - Distance-to-low dots: family colour, 4px, combos at 0.95 opacity, singles at 0.5, panel-colour stroke.
 - Thermometer: blue line over a wash-blue area, dashed (4 3) reference lines: 90 in ink-3, 95 in lamp-blue (only the signal threshold takes the family colour).
 - Grid rule-2, axis #8c929b, hover rule and drag-select band in chart-muted at 0.3.
+- Touch (main chart): two fingers zoom around their midpoint (down to about a month), one finger drags sideways when the window is shorter than all data, a tap picks the trading day, and vertical swipes scroll the page (`touch-action: pan-y`). Touch shows no hover tooltip. A one-line caption above the chart explains the gestures on coarse pointers only.
 
 ## Do's and Don'ts
 

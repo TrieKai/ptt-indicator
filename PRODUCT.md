@@ -33,7 +33,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
 - Interactive charts:
   - main price chart with signal markers and event labels
   - thermometer chart
-  - drag-to-zoom and date-range inputs
+  - drag-to-zoom with a mouse, pinch-to-zoom and sideways drag on touch screens, and date-range inputs
   - index switch (加權／櫃買)
   - signal-row selection that drives the event table
 - Sections that must keep their function:

@@ -170,8 +170,8 @@
           <option value="TPEx">櫃買指數</option>
         </select>
         <select id="lb-range" aria-label="期間">
-          <option value="1y" selected>近 1 年</option>
           <option value="6m">近 6 個月</option>
+          <option value="1y" selected>近 1 年</option>
           <option value="3y">近 3 年</option>
           <option value="all">2019 年至今</option>
           <option value="custom" disabled hidden>自訂期間</option>
@@ -199,7 +199,8 @@
         <span><i class="lamp lamp--bottom lb-ring" data-s="on"></i><a href="#lb-dual-conditions">雙重確認</a></span>
         <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
       </div>
-      <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events"></div>
+      <p class="lb-cap lb-touch-hint" id="lb-chart-touch">雙指在圖上可縮放，放大後左右拖動可移動時段；點一下查那個交易日。</p>
+      <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events" aria-describedby="lb-chart-touch"></div>
       <details class="lb-more lb-chart-events" hidden>
         <summary>查看圖上事件</summary>
         <div class="lb-chart-event"></div>
@@ -214,7 +215,7 @@
       <details class="lb-more">
         <summary>圖表說明</summary>
         <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度首次達 90、95 和雙重確認的日期；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標跌幅；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。各訊號的事件至少相隔 10 個交易日。</p>
-        <p>下方燈號列預設不顯示，可選落底、過熱或偏空警示，每一列是該訊號的亮燈日。點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂日期。「重設範圍」會回到上次選的期間。</p>
+        <p>下方燈號列預設不顯示，可選落底、過熱或偏空警示，每一列是該訊號的亮燈日。點圖可查交易日。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能自訂日期。「重設範圍」會回到上次選的期間。</p>
       </details>
     </section>
 

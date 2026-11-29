@@ -5,6 +5,8 @@ import type { Dashboard } from './runtime.ts';
 import { articleKinds, chartLinkUrl, chartSections, readChartLink } from './chart-link.ts';
 import type { ArticleKind, ChartKey } from './chart-link.ts';
 import { drawChartLabels } from './chart-labels.ts';
+import { registerChartTouch } from './chart-touch.ts';
+import type { ChartWindow } from './chart-touch.ts';
 import { registerReadingComparison } from './reading-comparison.ts';
 import { registerReportStatus } from './report-status.ts';
 import { registerBacktestTabs } from './backtest-tabs.ts';
@@ -1072,7 +1074,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     render();
   };
 
-  // 主圖
+  // 主圖：手機用雙指縮放、單指左右拖動（chart-touch.ts），電腦用滑鼠框選（下方的 pointerdown／pointerup）
+  let chartWindow: ChartWindow | null = null;
+  const mainChart = document.getElementById('lb-main-chart');
+  if (mainChart && indexRange) {
+    registerChartTouch(mainChart, () => chartWindow, (start, end) => indexRange.setZoom([new Date(start), new Date(end)]),
+      () => { lastZoom = Date.now(); });
+  }
   dash.draw('chart', (el) => {
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
@@ -1089,6 +1097,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const price = r[key];
       return price == null ? [] : [{ ...r, t: LB.parse(r.date), price }];
     });
+    const full = rows;
     const shared = restoreSharedRange('chart', rows, indexRange);
     const last = rows.at(-1)?.t;
     const back = last ? { all: null, '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1), '6m': d3.utcMonth.offset(last, -6) }[LB.range] : null;
@@ -1120,6 +1129,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const m = { l: Math.ceil(labW) + 10, r: 8 };
     lab.selectAll<SVGTextElement, unknown>('text').attr('x', m.l - 6).attr('text-anchor', 'end');
     const x = d3.scaleUtc().domain([rows[0].t, rows[rows.length - 1].t]).range([m.l, W - m.r]);
+    chartWindow = { start: +rows[0].t, end: +rows[rows.length - 1].t, min: +full[0].t, max: +full[full.length - 1].t, left: m.l, width: W - m.l - m.r, viewWidth: W };
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
     svg.append('g').selectAll<SVGTextElement, unknown>('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => LB.num(v));
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
@@ -1224,6 +1234,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       })
       .on('pointercancel', () => { dragX = null; selR.attr('width', 0); })
       .on('pointermove', (evt: PointerEvent) => {
+        if (evt.pointerType === 'touch') return;   // 手指在圖上是縮放與拖動；點一下看交易日
         const [px] = d3.pointer(evt);
         if (dragX != null) { selR.attr('x', Math.min(px, dragX)).attr('width', Math.abs(px - dragX)); tip.hidden = true; return; }
         const r = rows[bis(rows, x.invert(px))];
