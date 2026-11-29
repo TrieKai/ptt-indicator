@@ -32,7 +32,7 @@ FIRST VIEWPORT:
 - Sticky top bar: title, section nav, 資料日 and PTT time.
 - Today band, left: 鄉民恐慌溫度 numeral 98.0 at about 88px, a level chip, a horizontal 0–100 scale with stops at 80/85/90/95, a context line, and the 雙重確認 lamp.
 - Today band, right: three lamp rows (落底 7, 過熱 8, 偏空 3), each with its score and a 「≥3 亮燈」 note.
-- Below the today band (order changed at the user's request, 2026-11-26): 恐慌溫度走勢 starts at the fold, then 指數走勢與亮燈日, then the lamp matrix (signals × last 20 trading days), then the backtests (溫度分級 first).
+- Below the today band (order changed at the user's request, 2026-11-26): 恐慌溫度與指數走勢 starts at the fold (the two charts merged into one at the user's request, 2026-11-29: index on top, fear temperature below, lamp rows optional and off by default), then the lamp matrix (signals × last 20 trading days), then the backtests (溫度分級 first).
 - The lamp legend (「燈號怎麼看」) sits above the three lamp rows, at the user's request.
 - No primary CTA: the action is reading. The nav is the action.
 

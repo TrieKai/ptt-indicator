@@ -268,6 +268,7 @@
 
   /* 圖表 */
   .lb-chart { position: relative; width: 100%; }
+  .lb-anchor { display: block; height: 0; }
   .lb-chart-events { min-width: 0; }
   .lb-chart-events select { max-width: 100%; }
   .lb-chart-event { margin: 8px 0 0; }
@@ -434,14 +435,14 @@
   <div class="lb-wrap lb-top-in">
     <h1 class="lb-brand"><a href="#lb-today"><span class="lb-mark" aria-hidden="true"><i style="background:var(--lamp-blue)"></i><i style="background:linear-gradient(135deg,var(--lamp-amber) 50%,var(--lamp-blue) 50%)"></i><i style="background:var(--lamp-green)"></i><i style="background:var(--lamp-yr)"></i><i style="background:var(--lamp-red)"></i></span>台股落底訊號回測</a></h1>
     <nav class="lb-nav lb-nav-desktop" aria-label="頁面章節">
-      <a href="#lb-today">今天</a><a href="#lb-thermo">恐慌溫度</a><a href="#lb-chart-sec">指數走勢</a><a href="#lb-lamps">燈號明細</a><a href="#lb-levels-sec">回測</a><a href="#lb-events">事件明細</a><a href="#lb-posts">PTT 文章</a><a href="#lb-notes">定義與來源</a>
+      <a href="#lb-today">今天</a><a href="#lb-thermo">走勢圖</a><a href="#lb-lamps">燈號明細</a><a href="#lb-levels-sec">回測</a><a href="#lb-events">事件明細</a><a href="#lb-posts">PTT 文章</a><a href="#lb-notes">定義與來源</a>
     </nav>
     <nav class="lb-nav lb-nav-mobile" aria-label="頁面章節">
-      <a href="#lb-today">今天</a><a href="#lb-thermo">溫度</a><a href="#lb-lamps">燈號</a><a href="#lb-levels-sec">回測</a>
+      <a href="#lb-today">今天</a><a href="#lb-thermo">走勢</a><a href="#lb-lamps">燈號</a><a href="#lb-levels-sec">回測</a>
       <details class="lb-nav-menu">
         <summary>更多章節</summary>
         <div>
-          <a href="#lb-chart-sec">指數走勢</a><a href="#lb-events">事件明細</a><a href="#lb-posts">PTT 文章</a><a href="#lb-notes">定義與來源</a>
+          <a href="#lb-events">事件明細</a><a href="#lb-posts">PTT 文章</a><a href="#lb-notes">定義與來源</a>
         </div>
       </details>
     </nav>
@@ -613,64 +614,22 @@
       </div>
     </template>
     <section class="lb-sec" id="lb-thermo">
-      <h2>恐慌溫度走勢</h2>
-      <div class="lb-bar">
-        <select id="lb-trange" aria-label="溫度期間">
-          <option value="1y">近 1 年</option>
-          <option value="3y">近 3 年</option>
-          <option value="all">2019 年至今</option>
-          <option value="custom" disabled hidden>自訂期間</option>
-        </select>
-        <button type="button" class="lb-btn" id="lb-treset">重設範圍</button>
-      </div>
-      <details class="lb-more lb-chart-dates">
-        <summary>自訂日期範圍</summary>
-        <form class="lb-bar" id="lb-thermo-range-form" novalidate>
-          <label class="lb-date">開始 <input type="date" id="lb-tfrom" aria-describedby="lb-tdate-error" required></label>
-          <label class="lb-date">結束 <input type="date" id="lb-tto" aria-describedby="lb-tdate-error" required></label>
-          <button type="submit" class="lb-btn">套用範圍</button>
-        </form>
-        <output id="lb-tdate-error" class="lb-err" for="lb-tfrom lb-tto"></output>
-      </details>
-      <div class="lb-legend">
-        <span><i class="lamp lamp--bottom" data-s="on"></i>溫度首次 ≥95</span>
-        <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.5 11.5 6 6 11.5 0.5 6Z" fill="var(--ink)"/></svg><a href="#lb-dual-conditions">雙重確認</a></span>
-        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
-      </div>
-      <div class="lb-chart dash-skeleton" data-draw="thermo-chart" data-source="daily events"></div>
-      <details class="lb-more lb-chart-events" hidden>
-        <summary>查看圖上事件</summary>
-        <div class="lb-chart-event"></div>
-      </details>
-      <details class="lb-more lb-day-picker" hidden>
-        <summary>查交易日與文章</summary>
-        <details class="lb-day-evidence">
-          <summary>看計入溫度的 5 日文章</summary>
-          <div class="lb-day-posts" data-draw="day-posts" data-chart="thermo-chart" data-source="daily post_days"></div>
-        </details>
-      </details>
-      <details class="lb-more">
-        <summary>圖表說明</summary>
-        <p>上圖是加權指數，下圖是恐慌溫度，虛線是 90 與 95。雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標跌幅；有人工整理的事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。各訊號的事件至少相隔 10 個交易日，可從「查看圖上事件」逐筆查閱。</p>
-        <p>點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂起訖日期。「重設範圍」會回到上次選的期間。</p>
-      </details>
-    </section>
-
-    <section class="lb-sec" id="lb-chart-sec">
-      <h2>指數走勢與亮燈日</h2>
+      <span id="lb-chart-sec" class="lb-anchor" aria-hidden="true"></span>
+      <h2>恐慌溫度與指數走勢</h2>
       <div class="lb-bar">
         <select data-ix aria-label="指數">
           <option value="TAIEX">加權指數</option>
           <option value="TPEx">櫃買指數</option>
         </select>
         <select id="lb-range" aria-label="期間">
-          <option value="all">2019 年至今</option>
-          <option value="3y">近 3 年</option>
-          <option value="1y">近 1 年</option>
+          <option value="1y" selected>近 1 年</option>
           <option value="6m">近 6 個月</option>
+          <option value="3y">近 3 年</option>
+          <option value="all">2019 年至今</option>
           <option value="custom" disabled hidden>自訂期間</option>
         </select>
         <select id="lb-strip" aria-label="下方燈號列">
+          <option value="none">燈號列：不顯示</option>
           <option value="bottom">燈號列：落底訊號</option>
           <option value="top">燈號列：過熱訊號</option>
           <option value="warn">燈號列：偏空警示</option>
@@ -687,8 +646,8 @@
         <output id="lb-date-error" class="lb-err" for="lb-from lb-to"></output>
       </details>
       <div class="lb-legend">
-        <span><i class="lamp lamp--bottom" data-s="recent"></i>恐慌溫度 ≥90</span>
-        <span><i class="lamp lamp--bottom" data-s="on"></i>恐慌溫度 ≥95</span>
+        <span><i class="lamp lamp--bottom" data-s="recent"></i>溫度首次 ≥90</span>
+        <span><i class="lamp lamp--bottom" data-s="on"></i>溫度首次 ≥95</span>
         <span><i class="lamp lamp--bottom lb-ring" data-s="on"></i><a href="#lb-dual-conditions">雙重確認</a></span>
         <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
       </div>
@@ -706,8 +665,8 @@
       </details>
       <details class="lb-more">
         <summary>圖表說明</summary>
-        <p>價格軸採對數刻度。藍色標記顯示溫度首次達 90、95 和雙重確認的日期。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次，從高點畫到最低收盤並標出跌幅。雙重確認要同時達到畢業文、創作文與大盤跌幅的門檻。各訊號的事件至少相隔 10 個交易日，可從「查看圖上事件」逐筆查閱。</p>
-        <p>下方各列是該訊號的亮燈日。溫度從 80 開始上色，越深代表溫度越高。點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂日期。</p>
+        <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度首次達 90、95 和雙重確認的日期；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標跌幅；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。各訊號的事件至少相隔 10 個交易日。</p>
+        <p>下方燈號列預設不顯示，可選落底、過熱或偏空警示，每一列是該訊號的亮燈日。點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂日期。「重設範圍」會回到上次選的期間。</p>
       </details>
     </section>
 
@@ -915,7 +874,7 @@
             <option value="stretch">加權乖離 120 日線</option>
           </optgroup>
           <optgroup label="偏空警示">
-            <option value="fut_short">外資期貨淨空單極端</option>
+            <option value="fut_short">外資淨空單比 60 日平均大增</option>
             <option value="fut_ratio_short">外資淨空單佔全市場未平倉（極端）</option>
             <option value="fut_chg_short">外資 5 日大增空單</option>
           </optgroup>
@@ -980,7 +939,7 @@
         <li>成交金額爆量：5 日平均成交金額比前 120 日平均的增幅高於第 95 百分位。乖離：加權收盤 ÷ 120 日均線 − 1 高於第 95 百分位。</li>
         <li>美國 VIX：CBOE VIX 收盤高於第 95 百分位（恐慌）／低於第 5 百分位（安逸）。美股收盤在台灣隔天開盤前，所以用隔天開盤進場。資料：CBOE VIX History。</li>
         <li>選擇權 P/C 成交量比：臺指選擇權賣權成交量 ÷ 買權成交量，高於第 95 百分位（大家搶買保護）／低於第 5 百分位。資料：期交所 Put/Call Ratio。台灣市場常看的「未平倉量比」習慣解讀方向相反（未平倉比高常被當成支撐），所以這裡用成交量比，未平倉比只在回測紀錄中參考。</li>
-        <li>偏空警示：外資臺股期貨（大台）淨未平倉口數、淨部位 ÷ 全市場未平倉、5 日淨部位變化，任一項低於第 5 百分位就亮燈。外資空單會隨指數變高而增加（2018–2026 相關係數約 −0.85，多半是現貨避險與套利），而且歷史上空單極端之後通常繼續偏弱，所以不算進落底分數。多單極端（高於第 95 百分位）仍放在過熱訊號。資料：期交所三大法人期貨（經 FinMind 整理，與期交所官方 701 天比對一致）。</li>
+        <li>偏空警示：外資臺股期貨（大台）三項，任一項落在過去 250 個交易日最空的 5% 就亮燈：淨空單比自己前 60 日平均多出的口數、淨空單佔全市場未平倉的比例比前 60 日平均高出的幅度、5 日內淨部位的變化。前兩項 2026/11/29 起改成跟自己前 60 日平均比：外資空單會隨指數變高而增加（2018–2026 相關係數約 −0.85，多半是現貨避險與套利），直接比水位的話門檻會跟著一路下移，2019 年淨多單 2.5 萬口也算極端，近年約兩成交易日都亮。亮燈後 20 日平均報酬比同年其他日子差，但多數時候指數仍上漲，所以只當警示、不算進落底分數。多單極端（高於第 95 百分位）仍放在過熱訊號。資料：期交所三大法人期貨（經 FinMind 整理，與期交所官方 701 天比對一致）。</li>
         <li>臺指 VIX：期交所網站只提供最近 3 個月，完整歷史要到期貨智慧資訊商店付費申購，所以沒有放進回測。</li>
         <li>雙重確認須同時符合三項條件：PTT 兩項、大盤一項，兩邊互相確認。畢業／虧損文 5 日累計 ≥3 篇，創作文 5 日篇數的熱度 ≥90（比過去 250 個交易日中 90% 的日子多），加權指數距 60 日高點至少跌 5%。大盤條件是看到 2020/7/20 合一重挫的反例後加上的，門檻用 5% 或 8% 結果相同。隔天開盤進場。檢查過前後兩段（2019–2022、2023–2026）與相鄰門檻（畢業文 2–4 篇 × 創作文熱度 80–95），結果都一致。</li>
         <li>事件說明：PTT 訊號的事件，會從當時 5 日內畢業文與創作文的標題，用關鍵字計算最常出現的主題（例如合一、航運、關稅／川普、被動元件、輝達／AI），並列出畢業文標題。大跌段（加權比 60 日高點跌 10% 以上）一律照規則自動標出，不挑事件；其中 2020/3、2021/5、2022、2024/7–8、2025/4、2026/3、2026/7、2026/10–11 附有事件說明，是依公開報導整理，請自行查證。</li>

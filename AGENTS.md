@@ -59,7 +59,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - `main` 會一直收到機器人的 commit（「PTT 文章更新」每 30 分鐘一次，還有 Actions 的資料更新）。推之前先 `git pull --rebase`。
 - 推到 `main` 而且改到 `dashboard/**` 或 `update.yml` 裡列出的腳本，就會觸發重算並部署正式網站。
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。
-- 兩張圖各自用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。
+- 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
 - 改了 `card.ts` 的文字，記得字型預載的字集（`glyphs`）也要涵蓋新的字。
 
 ## 檢查

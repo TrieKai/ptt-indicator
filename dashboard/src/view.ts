@@ -37,7 +37,6 @@ type ViewState = {
   ix: Market;
   tix: Market;
   range: Range;
-  trange: Range;
   strip: Family;
   evsig: BacktestSignal;
   eventIndex: Market;
@@ -45,12 +44,11 @@ type ViewState = {
   psig: PostSignal;
   pevent: string | null;
   zMain: Zoom;
-  zTherm: Zoom;
 };
 
 const strips: Record<Family, SignalLabels> = {
   bottom: [['vix_high', '美國VIX高'], ['pc_high', 'P/C偏高'], ['foreign', '外資大賣'], ['margin', '融資大減'], ['default', '違約爆量'], ['loss', '畢業文'], ['creative', '創作文'], ['bigdrop', '單日跌3%']],
-  warn: [['fut_short', '淨空單極端'], ['fut_ratio_short', '空單佔比極端'], ['fut_chg_short', '5日大增空單']],
+  warn: [['fut_short', '淨空單大增'], ['fut_ratio_short', '空單佔比升高'], ['fut_chg_short', '5日大增空單']],
   top: [['vix_low', '美國VIX低'], ['pc_low', 'P/C偏低'], ['fut_long', '外資多單'], ['foreign_buy', '外資大買'], ['margin_up', '融資大增'], ['turnover', '量能爆量'], ['hot_ptt', '過熱文'], ['stretch', '乖離過大']],
 };
 
@@ -59,9 +57,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   registerReportStatus(dash.today);
   let sharedDay = readChartLink(new URL(location.href));
   const state: ViewState = {
-    ix: sharedDay?.market ?? 'TAIEX', tix: 'TAIEX', range: 'all', trange: '1y', strip: sharedDay?.strip ?? 'bottom',
+    ix: sharedDay?.market ?? 'TAIEX', tix: 'TAIEX', range: '1y', strip: sharedDay?.strip ?? 'bottom',
     evsig: 'thermo95', eventIndex: 'TAIEX', eventDate: null, psig: 'creative', pevent: null,
-    zMain: null, zTherm: null,
+    zMain: null,
   };
   const LB = {
     ...state,
@@ -71,7 +69,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     STRIP: strips,
     FAM,
     FAMC: { bottom: 'var(--lamp-blue)', top: 'var(--lamp-red)', warn: 'var(--lamp-amber)' },
-    SHORT: { dual: '雙重確認', thermo95: '溫度≥95', thermo90: '溫度≥90', thermo85: '溫度≥85', thermo80: '溫度≥80', combo4: '落底≥4', combo3: '落底≥3', combo5_3: '原5訊號≥3', vix_high: '美國VIX高', pc_high: 'P/C偏高', fut_short: '淨空單極端', fut_ratio_short: '空單佔比極端', fut_chg_short: '5日大增空單', foreign: '外資大賣', margin: '融資大減', default: '違約爆量', loss: '畢業文', creative: '創作文', bigdrop: '單日跌3%',
+    SHORT: { dual: '雙重確認', thermo95: '溫度≥95', thermo90: '溫度≥90', thermo85: '溫度≥85', thermo80: '溫度≥80', combo4: '落底≥4', combo3: '落底≥3', combo5_3: '原5訊號≥3', vix_high: '美國VIX高', pc_high: 'P/C偏高', fut_short: '淨空單大增', fut_ratio_short: '空單佔比升高', fut_chg_short: '5日大增空單', foreign: '外資大賣', margin: '融資大減', default: '違約爆量', loss: '畢業文', creative: '創作文', bigdrop: '單日跌3%',
       gcombo4: '過熱≥4', gcombo3: '過熱≥3', vix_low: '美國VIX低', pc_low: 'P/C偏低', fut_long: '外資多單', foreign_buy: '外資大買', margin_up: '融資大增', turnover: '量能爆量', hot_ptt: '過熱文', stretch: '乖離過大' } satisfies Record<BacktestSignal, string>,
     parse: (date: string) => new Date(date + 'T00:00:00Z'),
     iso: (date: Date) => date.toISOString().slice(0, 10),
@@ -232,7 +230,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       ['chart', 'sum-body', 'excess-bars', 'timing', 'timing-body'].forEach((n) => dash.draw(n));
     });
   });
-  const chartRange = (formId: string, fromId: string, toId: string, rangeId: string, resetId: string, errorId: string, key: 'zMain' | 'zTherm', name: ChartKey, rangeKey: 'range' | 'trange') => {
+  const chartRange = (formId: string, fromId: string, toId: string, rangeId: string, resetId: string, errorId: string, key: 'zMain', name: ChartKey, rangeKey: 'range') => {
     const form = byId(formId, HTMLFormElement);
     const from = byId(fromId, HTMLInputElement), to = byId(toId, HTMLInputElement);
     const range = byId(rangeId, HTMLSelectElement), error = byId(errorId, HTMLElement);
@@ -257,7 +255,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const price = LB.ix === 'TAIEX' ? 'taiex' : 'tpex';
       if (daily.status !== 'ok') { showError('交易日資料尚未載入。'); return; }
       const count = daily.data.filter((row) => row.date >= from.value && row.date <= to.value &&
-        (name === 'thermo-chart' ? row.fear != null : row[price] != null)).length;
+        row[price] != null).length;
       if (count < 2) { showError('這段期間少於 2 個有資料的交易日，請加大範圍。'); return; }
       setZoom([LB.parse(from.value), LB.parse(to.value)]);
     });
@@ -274,7 +272,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
   };
   const indexRange = chartRange('lb-index-range-form', 'lb-from', 'lb-to', 'lb-range', 'lb-zreset', 'lb-date-error', 'zMain', 'chart', 'range');
-  const thermoRange = chartRange('lb-thermo-range-form', 'lb-tfrom', 'lb-tto', 'lb-trange', 'lb-treset', 'lb-tdate-error', 'zTherm', 'thermo-chart', 'trange');
   const restoreSharedRange = (key: ChartKey, rows: readonly { date: string; t: Date }[], range: typeof indexRange) => {
     if (sharedDay?.key !== key) return null;
     const link = sharedDay;
@@ -288,9 +285,15 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return link;
   };
   document.querySelectorAll<HTMLSelectElement>('#lb-tix').forEach((s) => s.addEventListener('change', () => { if (isOption(markets, s.value)) { LB.tix = s.value; dash.draw('thermo-levels'); } }));
+  // 下方燈號列預設不顯示；選了某一類才畫（分享的連結帶 strip 時照連結）
+  let stripsOn = !!sharedDay?.strip;
   const stripSelect = byId('lb-strip', HTMLSelectElement);
-  stripSelect.value = LB.strip;
-  stripSelect.addEventListener('change', () => { if (isOption(families, stripSelect.value)) { LB.strip = stripSelect.value; dash.draw('chart'); } });
+  stripSelect.value = stripsOn ? LB.strip : 'none';
+  stripSelect.addEventListener('change', () => {
+    stripsOn = isOption(families, stripSelect.value);
+    if (isOption(families, stripSelect.value)) LB.strip = stripSelect.value;
+    dash.draw('chart');
+  });
   eventSelect.addEventListener('change', () => {
     pendingEventReveal = null;
     setEvents(selectedOption(eventSelect, backtestSignals, eventSelect.value, LB.evsig), null, LB.eventIndex);
@@ -338,7 +341,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 頂部導覽：標出目前所在的章節
   (() => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.lb-nav a')];
-    const ids = ['lb-today', 'lb-thermo', 'lb-chart-sec', 'lb-lamps', 'lb-levels-sec', 'lb-bottom', 'lb-top', 'lb-warn', 'lb-events', 'lb-posts', 'lb-notes'];
+    const ids = ['lb-today', 'lb-thermo', 'lb-lamps', 'lb-levels-sec', 'lb-bottom', 'lb-top', 'lb-warn', 'lb-events', 'lb-posts', 'lb-notes'];
     const els = ids.map((i) => document.getElementById(i)).filter(present);
     if (!('IntersectionObserver' in window) || !els.length) return;
     const vis = new Set();
@@ -378,7 +381,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!r) { el.textContent = '回測資料暫時無法顯示。'; return; }
     const count = r.n20 == null ? '' : '，20 日有效 ' + r.n20 + ' 次';
     const result = r.signal === 'combo4' ? '。加權 20 日平均報酬 ' + LB.pct(r.ret20) + '、超額 ' : '。加權 20 日超額 ';
-    el.textContent = (r.signal === 'combo4' ? '7 個訊號中至少 4 個在近 5 個交易日曾亮' : '外資期貨淨空單極端') +
+    el.textContent = (r.signal === 'combo4' ? '7 個訊號中至少 4 個在近 5 個交易日曾亮' : '外資淨空單比 60 日平均大增') +
       '，共 ' + r.n + ' 次' + count + result + excessPoints(r.excess20, true) + '。';
   });
 
@@ -386,7 +389,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     stretch: LB.pct, bigdrop: LB.pct, default: (v) => '萬分之 ' + v.toFixed(3), loss: (v) => v + ' 篇', creative: (v) => v + ' 篇', hot_ptt: (v) => v + ' 篇',
     pc_high: (v) => v.toFixed(2) + '%', pc_low: (v) => v.toFixed(2) + '%', fut_short: (v) => (v > 0 ? '+' : '') + LB.num(v) + ' 口', fut_long: (v) => (v > 0 ? '+' : '') + LB.num(v) + ' 口',
     vix_high: (v) => v.toFixed(2), vix_low: (v) => v.toFixed(2), score: (v) => String(v), gscore: (v) => String(v), wscore: (v) => String(v),
-    fut_ratio_short: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + '%', fut_chg_short: (v) => (v > 0 ? '+' : '') + LB.num(v) + ' 口',
+    fut_ratio_short: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' 個百分點', fut_chg_short: (v) => (v > 0 ? '+' : '') + LB.num(v) + ' 口',
     thermo: (v) => v.toFixed(1), dual: (v) => (v === 1 ? '成立' : '未成立') };
   const sourceDate = (r: StatusRow) => r.source_asof || r.asof;
   const displayDate = (date: string | null | undefined) => date ? LB.date(LB.parse(date)) : '—';
@@ -415,8 +418,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     turnover: '最近 5 天平均成交金額比前 120 天平均放大，放大幅度是過去一年最大的 5%。',
     hot_ptt: 'PTT 股票版標題有財富自由、歐印、噴、翻倍、創新高、賺爛、上車這類字的文章，5 天內 5 篇以上，而且是平常的 3 倍以上。',
     stretch: '加權指數比 120 日均線高出的幅度（乖離），大到過去一年最大的 5%，代表短期漲太快。',
-    fut_short: '外資在台指期貨的淨空單口數，多到過去一年最多的 5%。只當警示。',
-    fut_ratio_short: '外資淨空單佔全市場台指期未平倉的比例，高到過去一年最高的 5%。只當警示。',
+    fut_short: '外資在台指期貨的淨空單，比自己前 60 天的平均多出的口數，大到過去一年最大的 5%。看的是最近突然變空，不受外資避險部位逐年變大影響。只當警示。',
+    fut_ratio_short: '外資淨空單佔全市場台指期未平倉的比例，比自己前 60 天的平均高出的幅度，大到過去一年最大的 5%。只當警示。',
     fut_chg_short: '外資 5 天內增加的台指期空單，多到過去一年最多的 5%。只當警示。',
   };
   const lampTip = (() => {
@@ -782,9 +785,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   };
   const DUAL_LIT = '雙重確認：畢業文、創作文與大盤跌幅都達標';
   const PICK_HINT = '點圖可查這個交易日與文章';
-  const dayPick: Record<ChartKey, string | null> = { chart: null, 'thermo-chart': null };
+  const dayPick: Record<ChartKey, string | null> = { chart: null };
   const articleLabels = { loss: '畢業／虧損文', creative: '創作文' };
-  const dayKind: Record<ChartKey, ArticleKind> = { chart: 'loss', 'thermo-chart': 'loss' };
+  const dayKind: Record<ChartKey, ArticleKind> = { chart: 'loss' };
   let lastZoom = 0;
   let indexedPosts: PostRow[] | undefined;
   const postsByDay = new Map<string, PostRow[]>();
@@ -874,7 +877,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     input.setAttribute('aria-describedby', message.id);
     return { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus };
   };
-  const dayPickers = { chart: dayPicker('lb-chart-sec'), 'thermo-chart': dayPicker('lb-thermo') };
+  const dayPickers = { chart: dayPicker('lb-thermo') };
   const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
     const { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus } = dayPickers[key];
@@ -934,7 +937,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     prev.onclick = () => { if (selected > 0) select(selected - 1); };
     next.onclick = () => { if (selected < rows.length - 1) select(selected + 1); };
     const shareUrl = () => chartLinkUrl(new URL(location.href), {
-      key, day: rows[selected].date, market, strip: LB.strip,
+      key, day: rows[selected].date, market, strip: stripsOn ? LB.strip : null,
       range: [rows[0].date, rows[rows.length - 1].date],
       articles: evidence.open ? dayKind[key] : null,
     });
@@ -963,7 +966,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
   };
   dash.draw('day-posts', (el) => {
-    const key: ChartKey = el.dataset.chart === 'chart' ? 'chart' : 'thermo-chart', date = dayPick[key];
+    const key: ChartKey = 'chart', date = dayPick[key];
     el.replaceChildren();
     if (!date) return;
     const posts = dash.data('post_days');
@@ -1125,21 +1128,24 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (zoom) rows = rows.filter((r) => r.t >= zoom[0] && r.t <= zoom[1]);
     if (rows.length < 2) { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '這段期間沒有資料，請按「重設範圍」。'; el.append(p); return; }
     indexRange.sync(rows);
-    const strip = LB.STRIP[LB.strip], stripC = LB.FAMC[LB.strip];
+    // 上：指數；中：鄉民恐慌溫度；下：燈號列（選了才畫）
+    const strip = stripsOn ? LB.STRIP[LB.strip] : [], stripC = LB.FAMC[LB.strip];
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
-    const priceH = narrow ? 220 : 300, rowH = 14, stripTop = priceH + 16;
-    const labels = strip.map((s) => s[1]).concat(['恐慌溫度', '雙重確認', '偏空警示']);
-    const H = stripTop + labels.length * rowH + 24;
+    const priceH = narrow ? 200 : 270, gap = 18, fearTop = priceH + gap, fearBottom = fearTop + (narrow ? 100 : 130);
+    const rowH = 14, stripTop = fearBottom + 16;
+    const labels = stripsOn ? strip.map((s) => s[1]).concat(['雙重確認', '偏空警示']) : [];
+    const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
+    const ixName = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', (LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數') + '走勢，標出恐慌溫度 90、95 以上與雙重確認的日子，以及各訊號亮燈日');
+      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度首次達 90、95 與雙重確認的日子、大跌段' + (stripsOn ? '，以及各訊號亮燈日' : ''));
     const lab = svg.append('g');
     labels.forEach((t, i) => lab.append('text').attr('y', stripTop + i * rowH + rowH - 3).style('font-size', '11px').text(t));
     const [lo, hi] = d3.extent(rows, (r) => r.price);
     if (lo == null || hi == null) return;
-    const y = d3.scaleLog().domain([lo * 0.97, hi * 1.03]).range([priceH - 4, 8]);
+    const y = d3.scaleLog().domain([lo * 0.97, hi * 1.03]).range([priceH - 4, 22]);
     let ticks = y.ticks(6).filter((v) => v >= lo * 0.97 && v <= hi * 1.03);
     while (ticks.length > 6) ticks = ticks.filter((v, i) => i % 2 === 0);
-    const probe = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(ticks).join('text').text((v) => LB.num(v));
+    const probe = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(ticks.map((v) => LB.num(v)).concat(['100'])).join('text').text((t) => t);
     const labW = Math.max(...lab.selectAll<SVGTextElement, unknown>('text').nodes().concat(probe.nodes()).map((n) => n.getComputedTextLength()));
     probe.remove();
     const m = { l: Math.ceil(labW) + 10, r: 8 };
@@ -1150,9 +1156,21 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
       .call(d3.axisBottom<Date>(x).ticks(narrow ? 4 : 8).tickSizeOuter(0).tickFormat(LB.axisFormat()));
     const drops = dropsIn(e.data, rows[0].t, rows[rows.length - 1].t);
-    drawDrops(svg, drops, x, m.l, W - m.r, 0, priceH);
+    drawDrops(svg, drops, x, m.l, W - m.r, 0, fearBottom);   // 灰色區塊一路畫到溫度區，看得出大跌時溫度有沒有衝上去
+    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(ixName + '（點）');
+    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
       .attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => y(r.price)));
+    const yT = d3.scaleLinear().domain([0, 100]).range([fearBottom, fearTop]);
+    const fearRows = rows.filter((r): r is typeof r & { fear: number } => r.fear != null);
+    svg.append('g').attr('class', 'lb-grid').selectAll('line').data([0, 50, 100]).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yT).attr('y2', yT);
+    svg.append('g').selectAll<SVGTextElement, unknown>('text').data([0, 50, 90, 100]).join('text').attr('x', m.l - 6).attr('y', (v) => yT(v) + 4).attr('text-anchor', 'end').text((v) => v);
+    svg.append('path').datum(fearRows).style('fill', 'var(--wash-blue)')
+      .attr('d', d3.area<typeof fearRows[number]>().x((r) => x(r.t)).y0(yT(0)).y1((r) => yT(r.fear)));
+    svg.append('path').datum(fearRows).attr('fill', 'none').attr('stroke-width', 1.3).style('stroke', 'var(--lamp-blue)')
+      .attr('d', d3.line<typeof fearRows[number]>().x((r) => x(r.t)).y((r) => yT(r.fear)));
+    ([[90, 'var(--ink-3)'], [95, 'var(--lamp-blue)']] as const).forEach(([v, c]) => svg.append('line').attr('x1', m.l).attr('x2', W - m.r)
+      .attr('y1', yT(v)).attr('y2', yT(v)).style('stroke', c).attr('stroke-dasharray', '4 3'));
     const idxOf = new Map(rows.map((r, i) => [r.date, i]));
     const ORD = { thermo90: 0, thermo95: 1, dual: 2 };   // 後畫的蓋在上面：雙重確認最上層
     const ev = e.data.flatMap((r) => {
@@ -1175,10 +1193,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     });
     mk.selectAll<SVGCircleElement, unknown>('circle.lb-drop-low').data(lows).join('circle').attr('class', 'lb-drop-low')
       .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 2.5);
+    ev.forEach((q) => {   // 溫度區也標出溫度首次達 95 的那天
+      const fear = rows[q.day].fear;
+      if (q.signal === 'thermo95' && fear != null) LB.lampSvg(mk, x(LB.parse(q.date)), yT(fear), 5, 'var(--lamp-blue)', 'on');
+    });
     drawChartLabels(svg, [
       ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
       ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
-    ], [...signalMarkers, ...lows], { left: m.l, right: W - m.r, top: 3, bottom: priceH - 2 },
+    ], [...signalMarkers, ...lows], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
     const step = Math.max(1.5, (W - m.l - m.r) / rows.length);
     strip.forEach(([k], i) => {
@@ -1186,9 +1208,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       svg.append('g').selectAll('rect').data(rows.filter((r) => r[`f_${k}`] === 1)).join('rect')
         .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', stripTop + i * rowH + 2).attr('height', rowH - 4).style('fill', stripC);
     });
-    const extra: [field: 'fear' | 'f_dual' | 'wscore', color: string, lit: (value: number) => boolean, opacity: (value: number) => number][] = [['fear', 'var(--lamp-blue)', (v) => v >= 80, (v) => (v >= 95 ? 1 : v >= 90 ? 0.75 : v >= 85 ? 0.45 : 0.22)],
+    const extra: [field: 'f_dual' | 'wscore', color: string, lit: (value: number) => boolean, opacity: (value: number) => number][] = stripsOn ? [
      ['f_dual', 'var(--lamp-blue)', (v) => v === 1, () => 1],
-     ['wscore', 'var(--lamp-amber)', (v) => v > 0, (v) => 0.4 + 0.2 * v]];
+     ['wscore', 'var(--lamp-amber)', (v) => v > 0, (v) => 0.4 + 0.2 * v]] : [];
     extra.forEach(([f, c, lit, op], j) => {
       const sy = stripTop + (strip.length + j) * rowH + 2;
       svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', sy + 1).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
@@ -1242,8 +1264,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
         const titles = lossTitles(r.date, r.l5);
         [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2), (r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —') + '・偏空警示 ' + r.wscore + ' / 3',
-          r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : '當天沒有已確認的亮燈',
-          r.l5 ? '畢業文 5 日 ' + r.l5 + ' 篇' + (titles ? '：' + titles : '') : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
+          '創作文 5 日 ' + r.c5 + ' 篇' + (r.cheat != null ? '（熱度 ' + r.cheat + '）' : '') + '・畢業文 5 日 ' + r.l5 + ' 篇',
+          titles ? '畢業文：' + titles : '', r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         const ri = rows.indexOf(r), near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];
         const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
         if (drop) dropLines(drop).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
@@ -1669,139 +1691,4 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     });
   });
 
-  dash.draw('thermo-chart', (el) => {
-    const d3 = charts();
-    const d = dash.data('daily'), e = dash.data('events');
-    dayPickers['thermo-chart'].details.hidden = true;
-    const disclosure = el.nextElementSibling;
-    if (disclosure instanceof HTMLElement) disclosure.hidden = true;
-    if (d.status === 'loading' || e.status === 'loading') { el.replaceChildren(); el.textContent = '—'; return; }
-    LB.done(el); el.replaceChildren();
-    if (d.status !== 'ok' || e.status !== 'ok') { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '溫度資料載入失敗。'; el.append(p); return; }
-    let rows = d.data.filter((r): r is DailyRow & { fear: number } => r.fear != null).map((r) => ({ ...r, t: LB.parse(r.date) }));
-    const shared = restoreSharedRange('thermo-chart', rows, thermoRange);
-    const last = rows.at(-1)?.t;
-    const back = last ? { all: null, '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1), '6m': d3.utcMonth.offset(last, -6) }[LB.trange] : null;
-    if (back && !LB.zTherm) rows = rows.filter((r) => r.t >= back);
-    const zoom = LB.zTherm;
-    if (zoom) rows = rows.filter((r) => r.t >= zoom[0] && r.t <= zoom[1]);
-    if (rows.length < 2) { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '這段期間沒有溫度資料，請按「重設範圍」。'; el.append(p); return; }
-    thermoRange.sync(rows);
-    const W = Math.max(280, el.clientWidth), narrow = W < 560, topH = narrow ? 136 : 176, gap = 26, botH = narrow ? 130 : 170, H = topH + gap + botH + 24;
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '加權指數與鄉民恐慌溫度走勢');
-    const [lo, hi] = d3.extent(rows, (r) => r.taiex);
-    if (lo == null || hi == null) return;
-    const yP = d3.scaleLog().domain([lo * 0.97, hi * 1.03]).range([topH - 4, 28]);
-    let pt = yP.ticks(4).filter((v) => v >= lo * 0.97 && v <= hi * 1.03); while (pt.length > 4) pt = pt.filter((v, i) => i % 2 === 0);
-    const probe = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(pt.map((v) => LB.num(v)).concat(['100'])).join('text').text((t) => t);
-    const m = { l: Math.ceil(Math.max(...probe.nodes().map((n) => n.getComputedTextLength()))) + 10, r: 8 };
-    probe.remove();
-    const x = d3.scaleUtc().domain([rows[0].t, rows[rows.length - 1].t]).range([m.l, W - m.r]);
-    const drops = dropsIn(e.data, rows[0].t, rows[rows.length - 1].t);
-    drawDrops(svg, drops, x, m.l, W - m.r, 0, topH + gap + botH);   // 先畫，壓在標題、價格線與溫度底下
-    const yT = d3.scaleLinear().domain([0, 100]).range([topH + gap + botH, topH + gap]);
-    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text('加權指數（點）');
-    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', topH + 15).text('鄉民恐慌溫度（0–100）');
-    svg.append('g').attr('class', 'lb-grid').selectAll('line').data(pt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yP).attr('y2', yP);
-    svg.append('g').selectAll<SVGTextElement, unknown>('text').data(pt).join('text').attr('x', m.l - 6).attr('y', (v) => yP(v) + 4).attr('text-anchor', 'end').text((v) => LB.num(v));
-    svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)').attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => yP(r.taiex)));
-    svg.append('g').attr('class', 'lb-grid').selectAll('line').data([0, 50, 100]).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yT).attr('y2', yT);
-    svg.append('g').selectAll<SVGTextElement, unknown>('text').data([0, 50, 90, 100]).join('text').attr('x', m.l - 6).attr('y', (v) => yT(v) + 4).attr('text-anchor', 'end').text((v) => v);
-    svg.append('path').datum(rows).style('fill', 'var(--wash-blue)')
-      .attr('d', d3.area<typeof rows[number]>().x((r) => x(r.t)).y0(yT(0)).y1((r) => yT(r.fear)));
-    svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.3).style('stroke', 'var(--lamp-blue)').attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => yT(r.fear)));
-    ([[90, 'var(--ink-3)'], [95, 'var(--lamp-blue)']] as const).forEach(([v, c]) => svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yT(v)).attr('y2', yT(v))
-      .style('stroke', c).attr('stroke-dasharray', '4 3'));
-    svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 22})`)
-      .call(d3.axisBottom<Date>(x).ticks(narrow ? 4 : 8).tickSizeOuter(0).tickFormat(LB.axisFormat()));
-    const byDate = new Map(rows.map((row, i) => [row.date, { row, i }]));
-    const marks = e.data.flatMap((event) => {
-      const position = byDate.get(event.date);
-      return position ? [{ event, ...position }] : [];
-    });
-    const ev = marks.filter(({ event }) => event.signal === 'thermo95');
-    const mk = svg.append('g');
-    ev.forEach(({ row }) => {
-      LB.lampSvg(mk, x(row.t), yT(row.fear), 6, 'var(--lamp-blue)', 'on');
-      LB.lampSvg(mk, x(row.t), yP(row.taiex), 5.5, 'var(--lamp-blue)', 'on');
-    });
-    const dev = marks.filter(({ event }) => event.signal === 'dual');
-    const dia = d3.symbol().type(d3.symbolDiamond).size(110);
-    for (const yPosition of [(row: typeof rows[number]) => yT(row.fear), (row: typeof rows[number]) => yP(row.taiex)]) {
-      svg.append('g').selectAll('path').data(dev).join('path')
-        .attr('d', () => dia()).attr('transform', ({ row }) => `translate(${x(row.t)},${yPosition(row) - 14})`)
-        .style('fill', 'var(--ink)').style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
-    }
-    const evAll = dev.concat(ev);
-    const lows = marks.flatMap(({ event, row, i }) => {
-      if (event.signal !== 'drop') return [];
-      const mid = rows[Math.round(((byDate.get(event.start)?.i ?? 0) + i) / 2)];   // 最低點旁放不下時，改標在這段的中間
-      return [{ event, day: i, x: x(row.t), y: yP(row.taiex), radius: 4, alternates: [{ x: x(mid.t), y: yP(mid.taiex) }] }];
-    });
-    svg.append('g').selectAll('circle').data(lows).join('circle').attr('class', 'lb-drop-low')
-      .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 2.5);
-    drawChartLabels(svg, [
-      ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
-      ...evAll.map(({ event, row, i }) => ({ x: x(row.t), y: yP(row.taiex), day: i, text: LB.evLabel(event),
-        priority: 3 + (event.signal === 'dual' ? 0 : 1), manual: false })),
-    ], [
-      ...ev.map(({ row }) => ({ x: x(row.t), y: yP(row.taiex), radius: 7 })),
-      ...dev.map(({ row }) => ({ x: x(row.t), y: yP(row.taiex) - 14, radius: 11 })),
-      ...lows,
-    ], { left: m.l, right: W - m.r, top: 20, bottom: topH - 2 }, rows.map((row) => ({ x: x(row.t), y: yP(row.taiex) })));
-    const tip = document.createElement('div'); tip.className = 'lb-tip'; tip.hidden = true; el.append(tip);
-    const rule = svg.append('line').attr('y1', 4).attr('y2', H - 22).style('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
-    const bis = d3.bisector((r: typeof rows[number]) => r.t).center;
-    const selR = svg.append('rect').attr('y', 0).attr('height', H - 22).attr('width', 0).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.3);
-    const pick = svg.append('line').attr('class', 'lb-pick').attr('y1', 4).attr('y2', H - 22);
-    const showPick = (date: string | null) => {
-      const t = date ? LB.parse(date) : null;
-      pick.attr('opacity', t && t >= rows[0].t && t <= rows[rows.length - 1].t ? 1 : 0).attr('x1', t ? x(t) : 0).attr('x2', t ? x(t) : 0);
-    };
-    const selectDay = connectDayPicker('thermo-chart', rows, 'TAIEX', showPick, shared);
-    chartEvents(el, [...evAll.map(({ event }) => event), ...drops], 'TAIEX', (date) => {
-      const position = byDate.get(date);
-      if (position) selectDay(position.i, true);
-    });
-    let dragX: number | null = null;
-    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - 22).attr('fill', 'transparent').style('cursor', 'crosshair')
-      .on('click', (evt: MouseEvent) => {
-        if (Date.now() - lastZoom < 400) return;
-        selectDay(bis(rows, x.invert(d3.pointer(evt)[0])));
-      })
-      .on('pointerenter', loadHoverPosts)
-      .on('pointerdown', function (evt: PointerEvent) {
-        if (evt.pointerType !== 'mouse' || evt.button !== 0) return;
-        dragX = d3.pointer(evt)[0]; selR.attr('x', dragX).attr('width', 0); this.setPointerCapture(evt.pointerId); evt.preventDefault();
-      })
-      .on('pointerup', (evt: PointerEvent) => {
-        if (dragX == null) return;
-        const px = d3.pointer(evt)[0], a = Math.min(px, dragX), b = Math.max(px, dragX); dragX = null; selR.attr('width', 0);
-        if (b - a > 8) {
-          lastZoom = Date.now();
-          const start = bis(rows, x.invert(a)), end = bis(rows, x.invert(b));
-          if (start < end) thermoRange.setZoom([rows[start].t, rows[end].t]);
-        }
-      })
-      .on('pointercancel', () => { dragX = null; selR.attr('width', 0); })
-      .on('pointermove', (evt: PointerEvent) => {
-        const [px] = d3.pointer(evt);
-        if (dragX != null) { selR.attr('x', Math.min(px, dragX)).attr('width', Math.abs(px - dragX)); tip.hidden = true; return; }
-        const r = rows[bis(rows, x.invert(px))];
-        rule.attr('x1', x(r.t)).attr('x2', x(r.t)).attr('opacity', 1);
-        tip.replaceChildren();
-        const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
-        const ri = rows.indexOf(r), near = evAll.find((mark) => Math.abs(mark.i - ri) <= 2)?.event, titles = lossTitles(r.date, r.l5);
-        const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
-        ['恐慌溫度 ' + r.fear.toFixed(1), '創作文 5 日 ' + r.c5 + ' 篇（熱度 ' + r.cheat + '）・畢業文 5 日 ' + r.l5 + ' 篇'].concat(titles ? ['畢業文：' + titles] : [], ['加權 ' + LB.num(r.taiex, 2)])
-          .concat(r.f_dual ? [DUAL_LIT] : []).concat(near ? LB.evLines(near, !titles).filter((t) => !(drop?.note && t.startsWith('事件：'))) : [])
-          .concat(drop ? dropLines(drop) : [])
-          .forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
-        if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
-        tip.hidden = false;
-        const sx = x(r.t) / W * el.clientWidth;
-        tip.style.left = Math.min(Math.max(0, sx + 12), el.clientWidth - tip.offsetWidth) + 'px'; tip.style.top = '8px';
-      })
-      .on('pointerleave', () => { tip.hidden = true; rule.attr('opacity', 0); });
-  });
 }

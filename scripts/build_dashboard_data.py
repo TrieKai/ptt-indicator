@@ -27,7 +27,8 @@
   vix_high / vix_low   美國 CBOE VIX >= 第 95 ／ <= 第 5 百分位（美股收盤在台灣隔天開盤前）
 對照：bigdrop 加權單日跌 >= 3%
 合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天開盤進場）
-偏空警示（不算進分數）：fut_short、fut_ratio_short（淨空單 ÷ 全市場未平倉）、fut_chg_short（5 日淨部位變化）<= 第 5 百分位
+偏空警示（不算進分數）：fut_short（淨部位 − 自己前 60 日平均）、fut_ratio_short（淨部位 ÷ 全市場未平倉，再減前 60 日平均）、fut_chg_short（5 日淨部位變化）<= 第 5 百分位
+  （2026/11/29 起前兩項改成跟自己前 60 日平均比：外資淨空單隨現貨避險逐年變大，直接比水位會一直亮，2019 年淨多 2.5 萬口也算極端）
 事件去重：距上一個事件不到 10 個交易日略過。回測期間 2019/1 起（之前的資料只用來算門檻）。
 另印出外資、違約「未正規化」版本的結果，方便比較。
 """
@@ -144,7 +145,7 @@ for r in csv.DictReader(open(f"{D}/cboe_vix.csv")):
         usvix_dates[i] = t.isoformat()
 
 BOT = ["creative", "loss", "margin", "default", "foreign", "pc_high", "vix_high"]
-WARN = ["fut_short", "fut_ratio_short", "fut_chg_short"]   # 偏空警示：外資期貨空單極端之後通常續弱，不算進落底分數
+WARN = ["fut_short", "fut_ratio_short", "fut_chg_short"]   # 偏空警示：外資期貨空單突然變多之後，平均報酬比同年其他日子差；不算進落底分數
 TOP = ["hot_ptt", "turnover", "margin_up", "foreign_buy", "stretch", "pc_low", "fut_long", "vix_low"]
 txoi = {dt.date.fromisoformat(r["date"]): int(r["total_oi"]) for r in csv.DictReader(open(f"{D}/tx_total_oi.csv"))}
 fx = {dt.date.fromisoformat(r["date"]): float(r["usdtwd"]) for r in csv.DictReader(open(f"{D}/usdtwd.csv"))}
@@ -154,6 +155,10 @@ flag = {k: [False] * N for k in ALL + ["bigdrop"]}
 val = {k: [None] * N for k in ALL}
 thr = {k: [None] * N for k in ALL}
 hist = collections.defaultdict(list)
+fnv, rov = [None] * N, [None] * N          # 外資淨未平倉（口）、佔全市場未平倉比例，偏空警示要跟自己前 60 日平均比
+def dev60(arr, i):
+    if arr[i] is None or i < 60 or None in arr[i - 60:i]: return None
+    return arr[i] - sum(arr[i - 60:i]) / 60
 def pct_rule(k, i, x, low):
     if x is None: return
     if len(hist[k]) >= 250:
@@ -196,11 +201,12 @@ for i in range(N):
     pc = pcv.get(d)
     pct_rule("pc_high", i, pc[0] if pc else None, False); pct_rule("pc_low", i, pc[0] if pc else None, True)
     pct_rule("pc_oi_high", i, pc[1] if pc else None, False); pct_rule("pc_oi_low", i, pc[1] if pc else None, True)
-    fn = futn.get(d)
-    pct_rule("fut_short", i, fn, True); pct_rule("fut_long", i, fn, False)
+    fn = futn.get(d); fnv[i] = fn
+    pct_rule("fut_short", i, dev60(fnv, i), True); pct_rule("fut_long", i, fn, False)   # 偏空看「比前 60 日平均空多少」；過熱的多單極端仍看水位
     pct_rule("vix_high", i, usvix[i], False); pct_rule("vix_low", i, usvix[i], True)
     ratio_oi = fn / txoi[d] if fn is not None and txoi.get(d) else None          # 外資淨未平倉 ÷ 全市場未平倉
-    pct_rule("fut_ratio_short", i, ratio_oi, True); pct_rule("fut_ratio_long", i, ratio_oi, False)
+    rov[i] = ratio_oi
+    pct_rule("fut_ratio_short", i, dev60(rov, i), True); pct_rule("fut_ratio_long", i, ratio_oi, False)
     f5 = futn.get(days[i - 5]) if i >= 5 else None                               # 5 日內淨未平倉變化（口）
     chg = fn - f5 if fn is not None and f5 is not None else None
     pct_rule("fut_chg_short", i, chg, True); pct_rule("fut_chg_long", i, chg, False)
@@ -230,8 +236,8 @@ NAMES = {"creative": "PTT 創作文爆量", "loss": "PTT 畢業／虧損文", "m
          "foreign": "外資 5 日大賣超（佔成交額）", "bigdrop": "加權單日跌 ≥3%（對照）", "dual": "雙重確認", "thermo95": "鄉民恐慌溫度 ≥95", "thermo90": "鄉民恐慌溫度 ≥90", "thermo85": "鄉民恐慌溫度 ≥85", "thermo80": "鄉民恐慌溫度 ≥80", "combo3": "落底分數 ≥3", "combo4": "落底分數 ≥4", "combo5_3": "原 5 訊號落底分數 ≥3（對照）",
          "hot_ptt": "PTT 過熱文爆量", "turnover": "成交金額爆量", "margin_up": "融資金額 20 日大增", "foreign_buy": "外資 5 日大買超（佔成交額）",
          "stretch": "加權乖離 120 日線", "gcombo3": "過熱分數 ≥3", "gcombo4": "過熱分數 ≥4",
-         "pc_high": "選擇權 P/C 成交量比偏高", "pc_low": "選擇權 P/C 成交量比偏低", "fut_short": "外資期貨淨空單極端", "fut_long": "外資期貨淨多單極端",
-         "vix_high": "美國 VIX 恐慌", "vix_low": "美國 VIX 過度安逸", "fut_ratio_short": "外資淨空單佔全市場未平倉（極端）", "fut_ratio_long": "外資淨多單佔全市場未平倉（極端）",
+         "pc_high": "選擇權 P/C 成交量比偏高", "pc_low": "選擇權 P/C 成交量比偏低", "fut_short": "外資淨空單比 60 日平均大增", "fut_long": "外資期貨淨多單極端",
+         "vix_high": "美國 VIX 恐慌", "vix_low": "美國 VIX 過度安逸", "fut_ratio_short": "外資淨空單佔比比 60 日平均升高", "fut_ratio_long": "外資淨多單佔全市場未平倉（極端）",
          "fut_chg_short": "外資 5 日大增空單", "fut_chg_long": "外資 5 日大增多單", "twd_dep": "台幣 5 日急貶", "twd_app": "台幣 5 日急升", "pc_oi_high": "P/C 未平倉比偏高（參考）", "pc_oi_low": "P/C 未平倉比偏低（參考）",
          "foreign_raw": "外資 5 日大賣超（金額，舊版）", "default_raw": "違約金額爆量（金額，舊版）"}
 BORDER = ["dual", "thermo95", "thermo90", "thermo85", "thermo80", "combo4", "combo3", "combo5_3", "vix_high", "pc_high", "foreign", "margin", "default", "loss", "creative", "bigdrop"]
@@ -316,7 +322,7 @@ def vtext(k, i):
             "default": lambda: f"萬分之 {v*1e4:.3f}", "foreign": lambda: f"{v*100:+.2f}%", "foreign_buy": lambda: f"{v*100:+.2f}%",
             "turnover": lambda: f"{v*100:+.1f}%", "stretch": lambda: f"{v*100:+.2f}%",
             "bigdrop": lambda: f"{(ctw[i]/ctw[i-1]-1)*100:+.2f}%",
-            "pc_high": lambda: f"{v:.2f}%", "pc_low": lambda: f"{v:.2f}%", "fut_short": lambda: f"{v:+,.0f} 口", "fut_long": lambda: f"{v:+,.0f} 口", "fut_ratio_short": lambda: f"{v*100:+.1f}%", "fut_chg_short": lambda: f"{v:+,.0f} 口",
+            "pc_high": lambda: f"{v:.2f}%", "pc_low": lambda: f"{v:.2f}%", "fut_short": lambda: f"比 60 日平均 {v:+,.0f} 口", "fut_long": lambda: f"{v:+,.0f} 口", "fut_ratio_short": lambda: f"比 60 日平均 {v*100:+.1f} 個百分點", "fut_chg_short": lambda: f"{v:+,.0f} 口",
             "vix_high": lambda: f"{v:.2f}", "vix_low": lambda: f"{v:.2f}",
             "dual": lambda: f"畢業文 5 日 {l5c[i]} 篇、創作文熱度 {ch5[i]*100:.0f}、加權距高點 {dd60[i]*100:.1f}%", "thermo95": lambda: f"溫度 {fear[i]:.1f}", "thermo90": lambda: f"溫度 {fear[i]:.1f}", "thermo85": lambda: f"溫度 {fear[i]:.1f}", "thermo80": lambda: f"溫度 {fear[i]:.1f}",
             "combo3": lambda: f"{score[i]} 個訊號", "combo4": lambda: f"{score[i]} 個訊號", "combo5_3": lambda: f"{score5[i]} 個訊號",
@@ -423,7 +429,7 @@ for i in range(start, N):
 
 UNIT = {"creative": "篇", "loss": "篇（5 日）", "hot_ptt": "篇（5 日）", "margin": "%", "margin_up": "%", "default": "萬分之",
         "foreign": "%", "foreign_buy": "%", "turnover": "%", "stretch": "%", "bigdrop": "%",
-        "pc_high": "%", "pc_low": "%", "fut_short": "口", "fut_long": "口", "vix_high": "", "vix_low": "", "fut_ratio_short": "%", "fut_chg_short": "口"}
+        "pc_high": "%", "pc_low": "%", "fut_short": "口", "fut_long": "口", "vix_high": "", "vix_low": "", "fut_ratio_short": "個百分點", "fut_chg_short": "口"}
 def disp(k, x):
     if x is None: return None
     if k in ("margin", "margin_up", "foreign", "foreign_buy", "stretch"): return round(x * 100, 2)
