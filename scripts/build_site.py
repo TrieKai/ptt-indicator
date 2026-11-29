@@ -2,7 +2,9 @@
 編譯 TypeScript、驗證資料並建立 GitHub Pages 靜態頁。
 
 用法: python3 -I scripts/build_site.py dashboard site
-輸出: site/index.html、site/data/{daily,events,summary,status,posts,post_days,report}.json、版本化資料檔、
+輸入: dashboard/layout.html（全部 CSS 與頁首）＋ dashboard/pages/*.html（各頁內容）
+輸出: site/index.html（今天）、site/backtest/、site/posts/、site/method/ 各一個 index.html、
+      site/data/{daily,events,summary,status,posts,post_days,report}.json、版本化資料檔、
       site/assets/、site/card.js、site/card.html、site/og/.target
 """
 import sys, os, shutil, json, hashlib, html, re, subprocess
@@ -15,7 +17,21 @@ subprocess.run(["node", "scripts/validate-dashboard-data.mjs", str(Path(SRC, "da
 subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
 
 NAMES = ["daily", "events", "summary", "status", "posts", "post_days"]
-page = open(os.path.join(SRC, "index.html"), encoding="utf-8").read()
+LAYOUT = Path(SRC, "layout.html").read_text(encoding="utf-8")
+# 網站分成四頁（2026/11/29 起）。id 要跟頁首導覽的 data-page 與 dashboard/src/pages.ts 一致
+PAGES = [
+    ("index", "", None,
+     None),
+    ("backtest", "backtest/", "回測",
+     "鄉民恐慌溫度、落底訊號、過熱訊號與偏空警示亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，以及每一次事件的明細。回測期間 2019 年起，樣本少，請保守看待。"),
+    ("posts", "posts/", "PTT 文章",
+     "PTT 股票版計入鄉民恐慌溫度的創作文、畢業／虧損文，以及過熱文，附發文時間與推文數。"),
+    ("method", "method/", "方法與來源",
+     "台股落底訊號回測的訊號定義、門檻、資料來源與限制。"),
+]
+# 舊的單頁連結（例如 /#lb-events?signal=…）在首頁就轉到新頁面；對照同 dashboard/src/pages.ts 的 sectionPages
+LEGACY_SECTIONS = {"lb-levels-sec": "backtest/", "lb-bottom": "backtest/", "lb-top": "backtest/", "lb-warn": "backtest/",
+                   "lb-events": "backtest/", "lb-posts": "posts/", "lb-notes": "method/"}
 SITE_URL = os.environ.get("SITE_URL", "https://triekai.github.io/ptt-indicator/")
 # 瀏覽人數統計（GoatCounter，不用 cookie）：填上站台代號（<code>.goatcounter.com 的 code）才會啟用；空字串＝不統計
 GOATCOUNTER = os.environ.get("GOATCOUNTER", "")
@@ -113,19 +129,21 @@ def seed_today(page):
         page = page.replace(f'data-draw="{key}" data-source="status" data-s="missing"', f'data-draw="{key}" data-source="status" data-s="{lamp}"')
     return page
 
-OG = f"""<meta property="og:type" content="website">
+# 每頁的連結預覽：首頁用今天的溫度當標題；其他頁用頁名與說明，預覽圖都是今天的圖卡
+def og_tags(url, title, desc):
+    return f"""<meta property="og:type" content="website">
 <meta property="og:site_name" content="台股落底訊號回測">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:url" content="{e(SITE_URL)}">
-<meta property="og:title" content="{e(og_title)}">
-<meta property="og:description" content="{e(og_desc)}">
+<meta property="og:url" content="{e(url)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{e(SITE_URL + OG_NAME + "?v=" + OG_VER)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{e(og_title)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{e(og_title)}">
-<meta name="twitter:description" content="{e(og_desc)}">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{e(SITE_URL + OG_NAME + "?v=" + OG_VER)}">
 """
 FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -154,14 +172,14 @@ HEAD = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>台股落底訊號回測</title>
-<meta name="description" content="查看 PTT 股票版鄉民恐慌溫度，畢業文、創作文與大盤跌幅是否同時達標，以及偏空警示和歷史回測。">
+%REDIRECT%<title>%TITLE%</title>
+<meta name="description" content="%DESC%">
 %OG%<meta name="theme-color" content="#e8eaee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232456ad'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E">
 %FONTS%
 <style>
-  /* 版面與配色都在 dashboard/index.html 裡；這裡只放載入前的底色，避免閃白 */
+  /* 版面與配色都在 dashboard/layout.html 裡；這裡只放載入前的底色，避免閃白 */
   html, body { margin: 0; background: #e8eaee; color: #1c1f24; }
   @media (prefers-color-scheme: dark) { html, body { background: #0f1113; color: #e8eaed; } }
   .dash-skeleton { min-height: 120px; }
@@ -181,16 +199,45 @@ FOOT = """
 </html>
 """
 
+HOME_DESC = "查看 PTT 股票版鄉民恐慌溫度，畢業文、創作文與大盤跌幅是否同時達標，以及偏空警示和歷史回測。"
+REDIRECT = ("<script>(function(){var p=" + json.dumps(LEGACY_SECTIONS, separators=(",", ":"))
+            + "[location.hash.slice(1)];if(typeof p==='string')location.replace(p+location.search+location.hash)})()</script>\n")
+
+def relink(page, sub):
+    """頁面原始檔的連結都以網站根目錄為準；子資料夾的頁面補上 ../，首頁的 ./#區段 改成頁內連結"""
+    def fix(m):
+        attr, url = m[1], m[2]
+        if not sub:
+            return f'{attr}="{url[2:]}"' if url.startswith("./#") else m[0]
+        if re.match(r"(#|\?|/|[a-z][a-z0-9+.-]*:)", url):
+            return m[0]
+        return f'{attr}="../{url[2:] if url.startswith("./") else url}"'
+    return re.sub(r'\b(href|src)="([^"]*)"', fix, page)
+
+def assemble(page_id, body):
+    layout = LAYOUT.replace(f'data-page="{page_id}"', f'data-page="{page_id}" aria-current="page"', 1)
+    if page_id != "index":   # 首頁的 h1 是站名；其他頁的 h1 是頁名
+        layout = layout.replace('<h1 class="lb-brand">', '<p class="lb-brand">', 1).replace("</h1>", "</p>", 1)
+    return layout + f'\n<main class="lb" id="lb-root" data-page="{page_id}">\n' + body + "</main>\n"
+
+gc_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
+           if GOATCOUNTER else "")
+gc_note = "本站用 GoatCounter 統計瀏覽次數，不使用 cookie、不收集個人資料。<br>\n  " if GOATCOUNTER else ""
+foot = (FOOT.replace("  資料來源：", "  " + gc_note + "資料來源：", 1)
+        .replace('<span id="site-updated">—</span>', f'<span id="site-updated">{e(generated or "—")}</span>'))
 os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
-with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
-    gc_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
-               if GOATCOUNTER else "")
-    gc_note = "本站用 GoatCounter 統計瀏覽次數，不使用 cookie、不收集個人資料。<br>\n  " if GOATCOUNTER else ""
-    f.write(HEAD.replace("%OG%", OG).replace("%FONTS%", FONTS)
-            .replace("%DASHBOARD%", dashboard_version)
-            .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", gc_head + "</head>")
-            + seed_today(page) + FOOT.replace("  資料來源：", "  " + gc_note + "資料來源：", 1)
-            .replace('<span id="site-updated">—</span>', f'<span id="site-updated">{e(generated or "—")}</span>'))
+for page_id, path, name, desc in PAGES:
+    body = Path(SRC, "pages", f"{page_id}.html").read_text(encoding="utf-8")
+    sub = page_id != "index"
+    title = f"{name}｜台股落底訊號回測" if sub else "台股落底訊號回測"
+    head = (HEAD.replace("%REDIRECT%", "" if sub else REDIRECT)
+            .replace("%TITLE%", e(title)).replace("%DESC%", e(desc if sub else HOME_DESC))
+            .replace("%OG%", og_tags(SITE_URL + path, title if sub else og_title, desc if sub else og_desc))
+            .replace("%FONTS%", FONTS).replace("%DASHBOARD%", dashboard_version)
+            .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", gc_head + "</head>"))
+    out = Path(OUT, path, "index.html")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(relink(head + seed_today(assemble(page_id, body)) + foot, sub), encoding="utf-8")
 with open(os.path.join(OUT, "data", "report.json"), "w", encoding="utf-8") as f:
     json.dump({"generated_at": generated}, f, separators=(",", ":"))
 shutil.copytree(BUILD / "assets", Path(OUT, "assets"), dirs_exist_ok=True)

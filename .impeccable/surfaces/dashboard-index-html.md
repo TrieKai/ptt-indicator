@@ -1,13 +1,15 @@
 ---
 version: 1
 slug: "dashboard-index-html"
-primary_target: "dashboard/index.html"
-related_targets: ["scripts/build_site.py"]
+primary_target: "dashboard/pages/index.html"
+related_targets: ["dashboard/layout.html", "dashboard/pages/backtest.html", "dashboard/pages/posts.html", "dashboard/pages/method.html", "scripts/build_site.py"]
 ---
 
-# Surface: public dashboard (dashboard/index.html → site/index.html)
+# Surface: public dashboard (dashboard/layout.html + dashboard/pages/*.html → site/)
 
-Mode: Operate. Public visitors (often from a PTT/social link) check today's state in seconds on phone or desktop, then leave; a smaller share dig into backtests. Every existing section and interaction stays (see PRODUCT.md). Memorable moment: the score is visibly "how many lamps are lit".
+Mode: Operate. Public visitors (often from a PTT/social link) check today's state in seconds on phone or desktop, then leave; a smaller share dig into backtests. Every existing section and interaction stays (see PRODUCT.md).
+
+Pages (split at the user's request, 2026-11-29, one URL each): 今天 `/` (today band, 恐慌溫度與指數走勢, 燈號明細), 回測 `backtest/` (tabs 恐慌溫度・落底訊號・過熱訊號・偏空警示・事件明細, one section shown at a time), PTT 文章 `posts/`, 方法與來源 `method/` (definitions grouped under headings, expanded). Old single-page `#` links redirect to the page that now holds the section. Memorable moment: the score is visibly "how many lamps are lit".
 
 ## Direction contract
 
@@ -32,7 +34,7 @@ FIRST VIEWPORT:
 - Sticky top bar: title, section nav, 資料日 and PTT time.
 - Today band, left: 鄉民恐慌溫度 numeral 98.0 at about 88px, a level chip, a horizontal 0–100 scale with stops at 80/85/90/95, a context line, and the 雙重確認 lamp.
 - Today band, right: three lamp rows (落底 7, 過熱 8, 偏空 3), each with its score and a 「≥3 亮燈」 note.
-- Below the today band (order changed at the user's request, 2026-11-26): 恐慌溫度與指數走勢 starts at the fold (the two charts merged into one at the user's request, 2026-11-29: index on top, fear temperature below, lamp rows optional and off by default), then the lamp matrix (signals × last 20 trading days), then the backtests (溫度分級 first).
+- Below the today band (order changed at the user's request, 2026-11-26): 恐慌溫度與指數走勢 starts at the fold (the two charts merged into one at the user's request, 2026-11-29: index on top, fear temperature below, lamp rows optional and off by default), then the lamp matrix (signals × last 20 trading days), then a link to the 回測 page. The backtests live on their own page since 2026-11-29 (溫度分級 is the first tab).
 - The lamp legend (「燈號怎麼看」) sits above the three lamp rows, at the user's request.
 - No primary CTA: the action is reading. The nav is the action.
 

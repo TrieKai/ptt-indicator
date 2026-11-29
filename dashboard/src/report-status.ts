@@ -20,19 +20,21 @@ export function reportNotice(now: number, generated: number | null, posted: numb
   return '';
 }
 
-export function registerReportStatus(today: Today | undefined) {
+// 頁首的提醒每頁都有；「資料時間與更新」與檢查、載入按鈕只在首頁
+export function registerReportStatus(today: Today | undefined, dataUrl?: (file: string) => string) {
   const panel = document.querySelector<HTMLDetailsElement>('#lb-report-times');
-  if (!panel) return;
+  const notices = document.querySelectorAll<HTMLElement>('[data-report-notice]');
+  if (!panel && !notices.length) return;
   const thermostatus = today?.status.find((row) => row.signal === 'thermo');
   const generatedAt = taiwanTime(today?.generated_at);
   const lastArticle = taiwanTime(thermostatus?.ptt_asof);
   const lastCheck = taiwanTime(thermostatus?.ptt_checked);
-  const controls = panel.querySelector<HTMLElement>('[data-report-controls]');
-  const checkButton = panel.querySelector<HTMLButtonElement>('[data-report-check]');
-  const loadButton = panel.querySelector<HTMLButtonElement>('[data-report-load]');
-  const result = panel.querySelector<HTMLElement>('[data-report-result]');
-  const notices = document.querySelectorAll<HTMLElement>('[data-report-notice]');
+  const controls = panel?.querySelector<HTMLElement>('[data-report-controls]');
+  const checkButton = panel?.querySelector<HTMLButtonElement>('[data-report-check]');
+  const loadButton = panel?.querySelector<HTMLButtonElement>('[data-report-load]');
+  const result = panel?.querySelector<HTMLElement>('[data-report-result]');
   const open = () => {
+    if (!panel) return;
     const parent = panel.parentElement;
     if (parent instanceof HTMLDetailsElement) parent.open = true;
     panel.open = true;
@@ -54,35 +56,36 @@ export function registerReportStatus(today: Today | undefined) {
     }
   }
   updateNotice(Date.now());
-  if (generatedAt == null || !controls || !checkButton || !loadButton || !result) return;
-  controls.hidden = false;
+  if (generatedAt == null) return;
+  const ui = controls && checkButton && loadButton && result ? { checkButton, loadButton, result } : null;
+  if (controls && ui) controls.hidden = false;
   let checkedAt = 0;
   let checking = false;
   const check = async (manual: boolean) => {
     if (checking) return;
     checking = true;
     checkedAt = Date.now();
-    checkButton.setAttribute('aria-disabled', 'true');
-    if (manual) result.textContent = '正在檢查更新…';
+    ui?.checkButton.setAttribute('aria-disabled', 'true');
+    if (manual && ui) ui.result.textContent = '正在檢查更新…';
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch('data/report.json', { cache: 'no-cache', signal: controller.signal });
+      const response = await fetch(dataUrl ? dataUrl('report.json') : 'data/report.json', { cache: 'no-cache', signal: controller.signal });
       if (!response.ok) throw new Error('資料時間載入失敗');
       const timestamp: unknown = (await response.json())?.generated_at;
       const remote = taiwanTime(timestamp);
       if (remote == null || typeof timestamp !== 'string') throw new Error('資料時間格式有誤');
       if (remote > generatedAt && (!newer || remote > newer.at)) newer = { at: remote, label: timestamp.replaceAll('-', '/') };
-      if (newer) {
-        loadButton.hidden = false;
-        result.textContent = '新版資料於 ' + newer.label + ' 產生。';
-      } else if (manual) result.textContent = '目前沒有新版資料。';
+      if (newer && ui) {
+        ui.loadButton.hidden = false;
+        ui.result.textContent = '新版資料於 ' + newer.label + ' 產生。';
+      } else if (manual && ui) ui.result.textContent = '目前沒有新版資料。';
     } catch {
-      if (manual) result.textContent = '暫時無法檢查更新，請稍後再試。';
+      if (manual && ui) ui.result.textContent = '暫時無法檢查更新，請稍後再試。';
     } finally {
       clearTimeout(timeout);
       checking = false;
-      checkButton.removeAttribute('aria-disabled');
+      ui?.checkButton.removeAttribute('aria-disabled');
       updateNotice(Date.now());
     }
   };
@@ -92,8 +95,8 @@ export function registerReportStatus(today: Today | undefined) {
     updateNotice(now);
     if (!newer && now - Math.max(generatedAt, checkedAt) >= checkInterval) void check(false);
   };
-  checkButton.addEventListener('click', () => void check(true));
-  loadButton.addEventListener('click', () => {
+  ui?.checkButton.addEventListener('click', () => void check(true));
+  ui?.loadButton.addEventListener('click', () => {
     if (!newer) return;
     const next = new URL(location.href);
     next.searchParams.set('report', String(newer.at));

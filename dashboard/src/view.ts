@@ -7,6 +7,8 @@ import type { ArticleKind, ChartKey } from './chart-link.ts';
 import { drawChartLabels } from './chart-labels.ts';
 import { registerReadingComparison } from './reading-comparison.ts';
 import { registerReportStatus } from './report-status.ts';
+import { registerBacktestTabs } from './backtest-tabs.ts';
+import { sectionBase, sectionHref } from './pages.ts';
 import { dualStatus, FAM, temperatureLevels as T_LEVELS } from './signals.ts';
 
 type MaybeNumber = number | null | undefined;
@@ -33,6 +35,12 @@ function byId<T extends HTMLElement>(id: string, type: new () => T): T {
   return requireElement(document.getElementById(id), type);
 }
 
+// 網站分成四頁之後，各區段只在自己那一頁：找不到就回傳 null，由呼叫的地方略過
+function optionalById<T extends HTMLElement>(id: string, type: new () => T): T | null {
+  const element = document.getElementById(id);
+  return element ? requireElement(element, type) : null;
+}
+
 type ViewState = {
   ix: Market;
   tix: Market;
@@ -54,7 +62,7 @@ const strips: Record<Family, SignalLabels> = {
 
 export function registerDashboard(dash: Dashboard, charts: () => typeof import('d3')) {
   registerReadingComparison(dash.today);
-  registerReportStatus(dash.today);
+  registerReportStatus(dash.today, dash.dataUrl);
   let sharedDay = readChartLink(new URL(location.href));
   const state: ViewState = {
     ix: sharedDay?.market ?? 'TAIEX', tix: 'TAIEX', range: '1y', strip: sharedDay?.strip ?? 'bottom',
@@ -97,13 +105,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     },
   };
 
-  const eventSelect = byId('lb-evsig', HTMLSelectElement);
-  const eventIndexSelect = byId('lb-event-index', HTMLSelectElement);
-  const postSelect = byId('lb-psig', HTMLSelectElement);
-  const notes = byId('lb-notes', HTMLDetailsElement);
-  const navMenu = requireElement(document.querySelector('.lb-nav-menu'), HTMLDetailsElement);
-  const lampDetails = byId('lb-current-lamps', HTMLDetailsElement);
-  const dualDetails = byId('lb-dual-conditions', HTMLDetailsElement);
+  const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
+  const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
+  const postSelect = optionalById('lb-psig', HTMLSelectElement);
+  const lampDetails = optionalById('lb-current-lamps', HTMLDetailsElement);
+  const dualDetails = optionalById('lb-dual-conditions', HTMLDetailsElement);
+  // 回測頁的分段：藏起來的圖量不到寬度，切到那一段時再畫
+  const tabs = registerBacktestTabs(() => { dash.draw('excess-bars'); dash.draw('timing'); });
   const mobileLayout = matchMedia('(max-width: 720px)');
   let pendingEventReveal: 'scroll' | 'focus' | null = null;
   const arrivalDraws = { 'lb-lamps': 'matrix', 'lb-posts': 'post-body' } as const;
@@ -146,37 +154,39 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     requestAnimationFrame(reveal);
   };
   prepareLinkedSection();
-  const selectedOption = <T extends string>(select: HTMLSelectElement, options: readonly T[], value: string | null, fallback: T) =>
-    isOption(options, value) && [...select.options].some((o) => o.value === value) ? value : fallback;
+  const selectedOption = <T extends string>(select: HTMLSelectElement | null, options: readonly T[], value: string | null, fallback: T) =>
+    isOption(options, value) && (!select || [...select.options].some((o) => o.value === value)) ? value : fallback;
   const isPostWindow = (date: string | null) => date === 'window-latest' || date?.startsWith('window-') && validDate(date.slice(7));
   const nativeClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
   const sectionUrl = (id: string, params: UrlParams) => {
-    const url = new URL(location.href);
+    const url = sectionBase(id);
     for (const key of ['day', 'strip', 'from', 'to', 'articles']) url.searchParams.delete(key);
     Object.entries(params).forEach(([k, v]) => v == null ? url.searchParams.delete(k) : url.searchParams.set(k, v));
     url.hash = id;
     return url;
   };
   const setEvents = (sig: BacktestSignal, date: string | null, index: Market) => {
-    LB.evsig = eventSelect.value = sig;
-    LB.eventIndex = eventIndexSelect.value = index;
+    LB.evsig = sig;
+    LB.eventIndex = index;
     LB.eventDate = date;
+    if (eventSelect) eventSelect.value = sig;
+    if (eventIndexSelect) eventIndexSelect.value = index;
     dash.draw('ev-body');
   };
   const setPosts = (sig: PostSignal, date: string | null) => {
-    LB.psig = postSelect.value = sig; LB.pevent = date;
+    LB.psig = sig; LB.pevent = date;
+    if (postSelect) postSelect.value = sig;
     dash.draw('pevent'); dash.draw('post-body'); dash.draw('post-window');
   };
   const openDisclosures = () => {
-    if (location.hash === '#lb-notes') notes.open = true;
-    if (location.hash === '#lb-warnings-now') lampDetails.open = true;
-    if (location.hash === '#lb-dual-conditions') dualDetails.open = true;
+    if (lampDetails && location.hash === '#lb-warnings-now') lampDetails.open = true;
+    if (dualDetails && location.hash === '#lb-dual-conditions') dualDetails.open = true;
   };
-  const setLampLayout = () => { lampDetails.open = !mobileLayout.matches; openDisclosures(); };
+  const setLampLayout = () => { if (lampDetails) lampDetails.open = !mobileLayout.matches; openDisclosures(); };
   setLampLayout();
   mobileLayout.addEventListener('change', setLampLayout);
   document.querySelector<HTMLAnchorElement>('.lb-quick-warn')?.addEventListener('click', (event) => {
-    if (!nativeClick(event)) lampDetails.open = true;
+    if (!nativeClick(event) && lampDetails) lampDetails.open = true;
   });
   const syncSectionUrl = () => {
     const query = new URLSearchParams(location.search);
@@ -190,13 +200,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     setPosts(post, date === 'latest' || validDate(date) || (post !== 'hot_ptt' && isPostWindow(date)) ? date : null);
     openDisclosures();
   };
+  // 區段在別頁就整頁換過去，那一頁會照網址的參數顯示
   const jumpToSection = (id: string, url: URL, prepare: () => void) => {
-    if (url.href !== location.href) history.pushState(null, '', url);
-    prepare();
     const section = document.getElementById(id);
+    if (!section) { location.assign(url.href); return; }
+    if (url.href !== location.href) history.pushState(null, '', url);
+    tabs?.show(id);
+    prepare();
     dash.openSection?.(id);
-    section?.querySelector('h2')?.focus({ preventScroll: true });
-    section?.scrollIntoView();
+    section.querySelector('h2')?.focus({ preventScroll: true });
+    section.scrollIntoView();
   };
   function goEvents(sig: BacktestSignal, date: string | null = null, index = LB.ix) {
     jumpToSection('lb-events', sectionUrl('lb-events', { signal: sig, event: date, index }), () => {
@@ -271,8 +284,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       },
     };
   };
-  const indexRange = chartRange('lb-index-range-form', 'lb-from', 'lb-to', 'lb-range', 'lb-zreset', 'lb-date-error', 'zMain', 'chart', 'range');
-  const restoreSharedRange = (key: ChartKey, rows: readonly { date: string; t: Date }[], range: typeof indexRange) => {
+  const indexRange = document.getElementById('lb-index-range-form') ? chartRange('lb-index-range-form', 'lb-from', 'lb-to', 'lb-range', 'lb-zreset', 'lb-date-error', 'zMain', 'chart', 'range') : null;
+  const restoreSharedRange = (key: ChartKey, rows: readonly { date: string; t: Date }[], range: ReturnType<typeof chartRange>) => {
     if (sharedDay?.key !== key) return null;
     const link = sharedDay;
     sharedDay = null;
@@ -287,80 +300,29 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   document.querySelectorAll<HTMLSelectElement>('#lb-tix').forEach((s) => s.addEventListener('change', () => { if (isOption(markets, s.value)) { LB.tix = s.value; dash.draw('thermo-levels'); } }));
   // 下方燈號列預設不顯示；選了某一類才畫（分享的連結帶 strip 時照連結）
   let stripsOn = !!sharedDay?.strip;
-  const stripSelect = byId('lb-strip', HTMLSelectElement);
-  stripSelect.value = stripsOn ? LB.strip : 'none';
-  stripSelect.addEventListener('change', () => {
-    stripsOn = isOption(families, stripSelect.value);
-    if (isOption(families, stripSelect.value)) LB.strip = stripSelect.value;
-    dash.draw('chart');
-  });
-  eventSelect.addEventListener('change', () => {
+  const stripSelect = optionalById('lb-strip', HTMLSelectElement);
+  if (stripSelect) {
+    stripSelect.value = stripsOn ? LB.strip : 'none';
+    stripSelect.addEventListener('change', () => {
+      stripsOn = isOption(families, stripSelect.value);
+      if (isOption(families, stripSelect.value)) LB.strip = stripSelect.value;
+      dash.draw('chart');
+    });
+  }
+  if (eventSelect) eventSelect.addEventListener('change', () => {
     pendingEventReveal = null;
     setEvents(selectedOption(eventSelect, backtestSignals, eventSelect.value, LB.evsig), null, LB.eventIndex);
     history.replaceState(null, '', sectionUrl('lb-events', { signal: LB.evsig, event: null, index: LB.eventIndex }));
   });
-  eventIndexSelect.addEventListener('change', () => {
+  if (eventIndexSelect) eventIndexSelect.addEventListener('change', () => {
     setEvents(LB.evsig, LB.eventDate, selectedOption(eventIndexSelect, markets, eventIndexSelect.value, LB.eventIndex));
     history.replaceState(null, '', sectionUrl('lb-events', { signal: LB.evsig, event: LB.eventDate, index: LB.eventIndex }));
   });
-  postSelect.addEventListener('change', () => {
+  if (postSelect) postSelect.addEventListener('change', () => {
     const date = postSelect.value !== 'hot_ptt' && isPostWindow(LB.pevent) ? LB.pevent : 'latest';
     setPosts(selectedOption(postSelect, postSignals, postSelect.value, LB.psig), date);
     history.replaceState(null, '', sectionUrl('lb-posts', { post: LB.psig, date }));
   });
-
-  // 頂部導覽
-  (() => {
-    const nav = document.querySelector<HTMLElement>('.lb-nav-desktop');
-    if (!nav) return;
-    const upd = () => nav.classList.toggle('is-more', nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4);
-    nav.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
-    navMenu.addEventListener('click', (event) => {
-      const link = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!link || nativeClick(event)) return;
-      if (link.hash === '#lb-notes') notes.open = true;
-      navMenu.open = false;
-      const section = document.getElementById(link.hash.slice(1));
-      const heading = section?.querySelector<HTMLElement>('h2, summary');
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-      }
-    });
-    document.addEventListener('click', (event) => { if (!navMenu.contains(event.target instanceof Node ? event.target : null)) navMenu.open = false; });
-    navMenu.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !navMenu.open) return;
-      navMenu.open = false;
-      navMenu.querySelector<HTMLElement>('summary')?.focus();
-    });
-    document.querySelector<HTMLAnchorElement>('.lb-nav-desktop a[href="#lb-notes"]')?.addEventListener('click', (event) => {
-      if (!nativeClick(event)) notes.open = true;
-    });
-  })();
-
-  // 頂部導覽：標出目前所在的章節
-  (() => {
-    const links = [...document.querySelectorAll<HTMLAnchorElement>('.lb-nav a')];
-    const ids = ['lb-today', 'lb-thermo', 'lb-lamps', 'lb-levels-sec', 'lb-bottom', 'lb-top', 'lb-warn', 'lb-events', 'lb-posts', 'lb-notes'];
-    const els = ids.map((i) => document.getElementById(i)).filter(present);
-    if (!('IntersectionObserver' in window) || !els.length) return;
-    const vis = new Set();
-    const set = () => {
-      let id = els.find((e) => vis.has(e.id))?.id;
-      if (id && ['lb-bottom', 'lb-top', 'lb-warn'].includes(id)) id = 'lb-levels-sec';
-      links.forEach((a) => {
-        if (a.hash !== '#' + id) { a.removeAttribute('aria-current'); return; }
-        a.setAttribute('aria-current', 'true');
-        const nav = a.closest<HTMLElement>('.lb-nav-desktop');
-        if (nav?.clientWidth) {
-          const l = a.offsetLeft - nav.offsetLeft;
-          if (l < nav.scrollLeft || l + a.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 8;
-        }
-      });
-    };
-    const io = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? vis.add(e.target.id) : vis.delete(e.target.id))); set(); }, { rootMargin: '-120px 0px -55% 0px' });
-    els.forEach((e) => io.observe(e));
-  })();
 
   // 今天：溫度、分數、燈號
   const statusRow = (sig: StatusSignal) => { const s = dash.data('status'); return s.status === 'ok' ? s.data.find((r) => r.signal === sig) : null; };
@@ -577,9 +539,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   let matrixCell: HTMLTableCellElement | undefined;
   let matrixFocus: ((event: Event) => void) | undefined;
   const matrixDays = 20, mobileMatrixDays = 5;
-  const pager = byId('lb-matrix-pager', HTMLElement);
-  const olderDays = byId('lb-matrix-older', HTMLButtonElement), newerDays = byId('lb-matrix-newer', HTMLButtonElement);
-  const matrixRange = byId('lb-matrix-range', HTMLElement);
+  const matrixUi = document.getElementById('lb-lamp-table') ? {
+    pager: byId('lb-matrix-pager', HTMLElement), matrixRange: byId('lb-matrix-range', HTMLElement),
+    olderDays: byId('lb-matrix-older', HTMLButtonElement), newerDays: byId('lb-matrix-newer', HTMLButtonElement),
+  } : null;
   const lastMatrixPage = (length: number) => Math.ceil(Math.min(length, matrixDays) / mobileMatrixDays) - 1;
   let matrixPage = 0;
   const pageMatrix = (offset: number) => {
@@ -589,11 +552,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     dash.draw('matrix');
     return true;
   };
-  olderDays.addEventListener('click', () => pageMatrix(1));
-  newerDays.addEventListener('click', () => pageMatrix(-1));
+  matrixUi?.olderDays.addEventListener('click', () => pageMatrix(1));
+  matrixUi?.newerDays.addEventListener('click', () => pageMatrix(-1));
   mobileLayout.addEventListener('change', () => dash.draw('matrix'));
   dash.draw('matrix', (element) => {
     const el = requireElement(element, HTMLTableElement);
+    if (!matrixUi) return;
+    const { pager, matrixRange, olderDays, newerDays } = matrixUi;
     const d = dash.data('daily'), st = dash.data('status');
     pager.hidden = true;
     const existingTip = document.getElementById('lb-mtip');
@@ -877,10 +842,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     input.setAttribute('aria-describedby', message.id);
     return { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus };
   };
-  const dayPickers = { chart: dayPicker('lb-thermo') };
+  const dayPickers: Record<ChartKey, ReturnType<typeof dayPicker> | null> = { chart: document.getElementById('lb-thermo') ? dayPicker('lb-thermo') : null };
   const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
-    const { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus } = dayPickers[key];
+    const picker = dayPickers[key];
+    if (!picker) throw new Error('儀表板缺少交易日選單');
+    const { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus } = picker;
     const price = market === 'TAIEX' ? 'taiex' : 'tpex';
     let selected = rows.findIndex((row) => row.date === (link?.day ?? dayPick[key]));
     input.min = rows[0].date;
@@ -996,8 +963,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
     filter.onchange = () => {
       if (!isOption(articleKinds, filter.value)) return;
-      dayPickers[key].shareStatus.textContent = '';
-      dayPickers[key].shareInput.hidden = true;
+      const picker = dayPickers[key];
+      if (picker) { picker.shareStatus.textContent = ''; picker.shareInput.hidden = true; }
       render(filter.value);
     };
     el.append(range, filter, result);
@@ -1109,7 +1076,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   dash.draw('chart', (el) => {
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
-    dayPickers.chart.details.hidden = true;
+    const picker = dayPickers.chart;
+    if (!picker || !indexRange) return;
+    picker.details.hidden = true;
     const disclosure = el.nextElementSibling;
     if (disclosure instanceof HTMLElement) disclosure.hidden = true;
     if (d.status === 'loading' || e.status === 'loading') { el.replaceChildren(); el.textContent = '—'; return; }
@@ -1683,9 +1652,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       linkTotalEvents(tr.cells[1], r);
       if (k === 'dual') {
         const link = document.createElement('a');
-        link.href = '#lb-dual-conditions'; link.textContent = label;
+        link.href = sectionHref('lb-dual-conditions'); link.textContent = label;
         link.setAttribute('aria-label', label + '，查看達標條件');
-        link.addEventListener('click', (event) => { if (!nativeClick(event)) dualDetails.open = true; });
+        link.addEventListener('click', (event) => { if (!nativeClick(event) && dualDetails) dualDetails.open = true; });
         tr.cells[0].replaceChildren(link);
       }
     });

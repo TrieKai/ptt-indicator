@@ -1,0 +1,235 @@
+  <section class="lb-today" id="lb-today" aria-label="今天">
+    <div class="lb-wrap lb-today-in">
+      <div class="lb-reading">
+        <p class="lb-cap lb-stamp lb-stamp-m"><a href="#lb-report-times" data-draw="stamp" data-source="status">—</a><small class="lb-stamp-note" data-report-notice hidden></small></p>
+        <h2>鄉民恐慌溫度</h2>
+        <p class="lb-cap" data-draw="reading-status" data-source="status" role="status">正在載入恐慌溫度…</p>
+        <p class="lb-reading-num"><b class="lb-num" data-draw="thermo-val" data-source="status" data-field="value" data-where="signal=thermo">—</b><small>/ 100</small><span class="lb-chip lb-level" data-draw="thermo-chip" data-source="status">—</span></p>
+        <p class="lb-what">把 PTT 股票版近 5 個交易日的畢業文與創作文篇數，和過去一年相比。</p>
+        <ol class="lb-scale lb-scale-desktop" data-draw="thermo-scale" data-source="status" aria-label="溫度等級"></ol>
+        <div class="lb-dual" id="lb-dual">
+          <i class="lamp lamp--bottom" data-draw="dual-lamp" data-source="status" data-s="missing" aria-hidden="true"></i>
+          <p><b class="lb-dual-name">PTT 畢業文、創作文與大盤跌幅</b><span class="lb-chip" data-draw="dual-pill" data-source="status">—</span> <span class="lb-cap" data-draw="dual-recent" data-source="status"></span></p>
+          <details class="lb-more" id="lb-dual-conditions">
+            <summary>查看達標條件</summary>
+            <p>下面三項全部達標才亮燈：前兩項看 PTT 鄉民有沒有恐慌，第三項看大盤是不是真的跌了。兩邊互相確認，所以圖表和回測叫它「雙重確認」。</p>
+            <ul class="lb-dual-conditions">
+              <li><div><b>畢業／虧損文</b><p>近 5 個交易日有 <span class="lb-num" data-draw="dual-l5" data-source="status">—</span> 篇，門檻是 3 篇。</p></div><b data-draw="dual-check-loss" data-source="status"></b></li>
+              <li><div><b>創作文熱度</b><p>目前 <span class="lb-num" data-draw="dual-ch" data-source="status">—</span>，門檻是 90。熱度 90 代表近 5 個交易日的篇數比過去一年 90% 的日子多。</p></div><b data-draw="dual-check-creative" data-source="status"></b></li>
+              <li><div><b>加權指數距高點</b><p>較近 60 日高點 <span class="lb-num" data-draw="dual-dd" data-source="status">—</span>，門檻是下跌至少 5%。</p></div><b data-draw="dual-check-drawdown" data-source="status"></b></li>
+            </ul>
+            <p class="lb-cap" data-draw="dual-last" data-source="status">—</p>
+            <a href="method/">訊號定義與回測期間</a>
+          </details>
+        </div>
+        <a href="#lb-warnings-now" class="lb-quick-warn"><i class="lamp lamp--warn" data-draw="warn-lamp" data-source="status" data-s="missing" aria-hidden="true"></i><b>偏空警示</b><span class="lb-cap">近 5 個交易日 <b class="lb-num" data-draw="sc-wscore" data-source="status">—</b>／3 項</span></a>
+        <div class="lb-reading-links">
+          <a class="lb-btn lb-reading-trend" href="#lb-thermo">看恐慌溫度走勢</a>
+          <details class="lb-more lb-compare" id="lb-reading-comparison" hidden>
+            <summary>比較近期變化 <span class="lb-compare-summary"></span></summary>
+            <label data-comparison-choice hidden>比較對象
+              <select><option value="saved">上次記錄</option><option value="previous">上個交易日</option></select>
+            </label>
+            <p class="lb-cap" data-comparison-date hidden></p>
+            <p class="lb-cap" data-comparison-newer hidden>這個頁面的資料早於上次記錄。<a href="#lb-report-times">資料時間與更新</a></p>
+            <table class="lb-compare-table" aria-label="近期讀值比較">
+              <thead><tr><th scope="col">項目</th><th scope="col"><span data-comparison-base></span><small data-comparison-base-date></small></th><th scope="col">本次<small data-comparison-current-date></small></th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="lb-bar">
+              <button type="button" class="lb-btn" data-comparison-save>記住這次讀值</button>
+              <button type="button" class="lb-btn" data-comparison-clear hidden>清除記錄</button>
+            </div>
+            <p class="lb-cap">這個瀏覽器保留一筆記錄，下次回來可直接比較。</p>
+            <p class="lb-cap" data-comparison-message role="status" hidden></p>
+          </details>
+          <details class="lb-more">
+            <summary>看近 5 個交易日文章</summary>
+            <p><a href="posts/?post=creative&amp;date=window-latest#lb-posts" data-post-window="creative">創作文 <span class="lb-num" data-draw="thermo-c5" data-source="status">—</span> 篇</a>・<a href="posts/?post=loss&amp;date=window-latest#lb-posts" data-post-window="loss">畢業／虧損文 <span class="lb-num" data-draw="thermo-l5" data-source="status">—</span> 篇</a></p>
+          </details>
+          <details class="lb-more">
+            <summary>溫度怎麼看</summary>
+            <ol class="lb-scale lb-scale-mobile" data-draw="thermo-scale" data-source="status" aria-label="溫度等級"></ol>
+            <p class="lb-cap" data-draw="thermo-asof" data-source="status">—</p>
+            <p>溫度越高，兩類文章的整體發文熱度越高。畢業／虧損文是分享做多認賠或重大虧損的文章，創作文以 PTT 標題的「創作」分類辨識。</p>
+            <p>兩類文章各自比較過去 250 個交易日，算出篇數比這次少的天數比例，再平均換成 0–100。發文從當天 09:00 算到下一個交易日 09:00 前。</p>
+            <details class="lb-report-times" id="lb-report-times">
+              <summary>資料時間與更新</summary>
+              <dl>
+                <div><dt>收盤資料日</dt><dd data-seed="report-close">—</dd></div>
+                <div><dt>PTT 最新發文</dt><dd data-seed="report-ptt">—</dd></div>
+                <div><dt>PTT 最後確認</dt><dd data-seed="report-ptt-checked">—</dd></div>
+                <div><dt>網站資料產生</dt><dd data-seed="report-generated">—</dd></div>
+              </dl>
+              <p class="lb-cap">時間皆為台灣時間。「PTT 最新發文」是收錄文章裡最新一篇的發文時間；「PTT 最後確認」是最近一次成功抓取 PTT 的時間（每小時 00、30 分）。週末或深夜發文少，最新發文可能是幾小時前，只要最後確認是最近的，資料就是最新的。鄉民恐慌溫度按最近有收盤資料的交易日計算。</p>
+              <div class="lb-bar" data-report-controls hidden>
+                <button class="lb-btn" type="button" data-report-check>檢查更新</button>
+                <button class="lb-btn" type="button" data-report-load hidden>載入新版資料</button>
+                <span class="lb-cap" data-report-result role="status"></span>
+              </div>
+            </details>
+          </details>
+          <details class="lb-more">
+            <summary>這些訊號的歷史回測</summary>
+            <div class="lb-history">
+              <p data-draw="headline-backtest" data-source="summary" data-signal="thermo95">正在載入溫度 ≥95 的回測…</p>
+              <p data-draw="headline-backtest" data-source="summary" data-signal="dual">正在載入雙重確認的回測…</p>
+            </div>
+            <p>回測自 2019 年起，樣本數少，請保守看待。</p>
+            <a href="backtest/">看各訊號的完整回測</a>
+          </details>
+        </div>
+      </div>
+
+      <div class="lb-fams">
+        <details class="lb-current-lamps" id="lb-current-lamps" open>
+          <summary>查看今日燈號</summary>
+          <div class="lb-fams-h">
+            <h3>其他訊號</h3>
+            <p class="lb-cap">落底面的 PTT 與市場燈號供參考。偏空警示看的是 3 項外資期貨部位指標，有幾項在近 5 個交易日亮過。</p>
+          </div>
+          <div class="lb-key" role="note" aria-label="燈號怎麼看">
+            <b class="lb-key-h">燈號怎麼看</b>
+            <span><i class="lamp lamp--bottom" data-s="on"></i><em class="lb-lg">實心＝本交易日亮燈</em><em class="lb-sm">本交易日亮</em></span>
+            <span><i class="lamp lamp--bottom" data-s="recent"></i><em class="lb-lg">圈中有點＝近 5 日亮過</em><em class="lb-sm">5 日內亮過</em></span>
+            <span><i class="lamp" data-s="off"></i><em class="lb-lg">空心＝沒亮</em><em class="lb-sm">沒亮</em></span>
+            <span><i class="lamp" data-s="missing"></i><em class="lb-lg">虛線＝待資料</em><em class="lb-sm">待資料</em></span>
+            <span class="lb-key-br" aria-hidden="true"></span>
+            <span><i class="lamp lamp--bottom" data-s="on"></i>藍＝落底</span>
+            <span><i class="lamp lamp--warn" data-s="on"></i>黃藍＝偏空</span>
+            <span class="lb-key-tip"><em class="lb-lg">點任一個燈看白話說明</em><em class="lb-sm">點燈看說明</em></span>
+          </div>
+          <div class="lb-fam">
+            <div class="lb-fam-h"><h3>落底面</h3><span class="lb-ref">參考</span></div>
+            <ol class="lb-lamprow" data-draw="fam-lamps" data-fam="bottom" data-source="status" aria-label="落底訊號燈號"></ol>
+            <details class="lb-more">
+              <summary>看落底面回測</summary>
+              <p class="lb-cap" data-draw="reference-backtest" data-source="summary" data-signal="combo4">正在載入落底面回測…</p>
+            </details>
+          </div>
+          <div class="lb-fam" id="lb-warnings-now">
+            <div class="lb-fam-h"><h3>偏空警示</h3><span class="lb-chip" data-draw="fam-chip" data-source="status" data-fam="warn">—</span><p class="lb-fam-n"><b class="lb-num" data-draw="sc-wscore" data-source="status" data-field="value" data-where="signal=wscore">—</b> / 3</p></div>
+            <ol class="lb-lamprow" data-draw="fam-lamps" data-fam="warn" data-source="status" aria-label="偏空警示燈號"></ol>
+            <details class="lb-more">
+              <summary>看偏空警示回測</summary>
+              <p class="lb-cap" data-draw="reference-backtest" data-source="summary" data-signal="fut_short">正在載入偏空警示回測…</p>
+            </details>
+          </div>
+        </details>
+        <div class="lb-share">
+          <button type="button" class="lb-btn lb-btn--primary" id="lb-share-btn" aria-expanded="false" aria-controls="lb-share-panel">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M4.8 4.6 8 1.5l3.2 3.1M3 8.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            分享
+          </button>
+          <div class="lb-share-panel" id="lb-share-panel" hidden>
+            <div id="lb-share-prev"></div>
+            <div class="lb-bar lb-share-to" role="group" aria-labelledby="lb-share-to-h">
+              <span class="lb-cap" id="lb-share-to-h">分享到</span>
+              <button type="button" class="lb-btn lb-btn--primary" id="lb-share-go" hidden>分享圖卡</button>
+              <a class="lb-btn" id="lb-share-line" href="#" target="_blank" rel="noopener">LINE</a>
+              <a class="lb-btn" id="lb-share-facebook" href="#" target="_blank" rel="noopener">Facebook</a>
+              <a class="lb-btn" id="lb-share-threads" href="#" target="_blank" rel="noopener">Threads</a>
+              <a class="lb-btn" id="lb-share-x" href="#" target="_blank" rel="noopener">X</a>
+            </div>
+            <div class="lb-bar">
+              <button type="button" class="lb-btn" id="lb-share-copy">複製文字和連結</button>
+              <button type="button" class="lb-btn" id="lb-share-dl">下載圖卡</button>
+              <span class="lb-cap" id="lb-share-msg" role="status" aria-live="polite"></span>
+            </div>
+            <p class="lb-cap">LINE、Threads、X 會帶上今天的溫度文字和網頁連結；連結預覽會顯示這張圖卡。圖上印有資料日與免責聲明。轉貼到 PTT 可以先複製文字，圖卡下載後上傳到圖床。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="lb-wrap lb-cap lb-disclaim">報酬數字紅色是漲、綠色是跌（台股習慣）；燈號顏色只代表訊號類別。回測期間 2019/1 起。PTT 訊號只看得到沒被刪的文章。歷史統計不代表未來，也不是投資建議。</p>
+
+<div class="lb-wrap lb-main">
+    <template id="lb-chart-day-controls">
+      <div class="lb-bar lb-day-controls">
+        <label class="lb-date">交易日 <input type="date" required></label>
+        <button type="button" class="lb-btn" data-step="-1">前一交易日</button>
+        <button type="button" class="lb-btn" data-step="1">後一交易日</button>
+      </div>
+      <p class="lb-err lb-day-date-status" role="status" hidden></p>
+      <div class="lb-day-reading" role="status"></div>
+      <div class="lb-day-share">
+        <div class="lb-bar">
+          <button type="button" class="lb-btn">複製交易日連結</button>
+          <p class="lb-cap" role="status"></p>
+        </div>
+        <input type="text" aria-label="交易日連結" readonly hidden>
+      </div>
+    </template>
+    <section class="lb-sec" id="lb-thermo">
+      <span id="lb-chart-sec" class="lb-anchor" aria-hidden="true"></span>
+      <h2>恐慌溫度與指數走勢</h2>
+      <div class="lb-bar">
+        <select data-ix aria-label="指數">
+          <option value="TAIEX">加權指數</option>
+          <option value="TPEx">櫃買指數</option>
+        </select>
+        <select id="lb-range" aria-label="期間">
+          <option value="1y" selected>近 1 年</option>
+          <option value="6m">近 6 個月</option>
+          <option value="3y">近 3 年</option>
+          <option value="all">2019 年至今</option>
+          <option value="custom" disabled hidden>自訂期間</option>
+        </select>
+        <select id="lb-strip" aria-label="下方燈號列">
+          <option value="none">燈號列：不顯示</option>
+          <option value="bottom">燈號列：落底訊號</option>
+          <option value="top">燈號列：過熱訊號</option>
+          <option value="warn">燈號列：偏空警示</option>
+        </select>
+        <button type="button" class="lb-btn" id="lb-zreset">重設範圍</button>
+      </div>
+      <details class="lb-more lb-chart-dates">
+        <summary>自訂日期範圍</summary>
+        <form class="lb-bar" id="lb-index-range-form" novalidate>
+          <label class="lb-date">開始 <input type="date" id="lb-from" aria-describedby="lb-date-error" required></label>
+          <label class="lb-date">結束 <input type="date" id="lb-to" aria-describedby="lb-date-error" required></label>
+          <button type="submit" class="lb-btn">套用範圍</button>
+        </form>
+        <output id="lb-date-error" class="lb-err" for="lb-from lb-to"></output>
+      </details>
+      <div class="lb-legend">
+        <span><i class="lamp lamp--bottom" data-s="recent"></i>溫度首次 ≥90</span>
+        <span><i class="lamp lamp--bottom" data-s="on"></i>溫度首次 ≥95</span>
+        <span><i class="lamp lamp--bottom lb-ring" data-s="on"></i><a href="#lb-dual-conditions">雙重確認</a></span>
+        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
+      </div>
+      <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events"></div>
+      <details class="lb-more lb-chart-events" hidden>
+        <summary>查看圖上事件</summary>
+        <div class="lb-chart-event"></div>
+      </details>
+      <details class="lb-more lb-day-picker" hidden>
+        <summary>查交易日與文章</summary>
+        <details class="lb-day-evidence">
+          <summary>看計入溫度的 5 日文章</summary>
+          <div class="lb-day-posts" data-draw="day-posts" data-chart="chart" data-source="daily post_days"></div>
+        </details>
+      </details>
+      <details class="lb-more">
+        <summary>圖表說明</summary>
+        <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度首次達 90、95 和雙重確認的日期；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標跌幅；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。各訊號的事件至少相隔 10 個交易日。</p>
+        <p>下方燈號列預設不顯示，可選落底、過熱或偏空警示，每一列是該訊號的亮燈日。點圖可查交易日，按住滑鼠左右拖曳可放大，也能自訂日期。「重設範圍」會回到上次選的期間。</p>
+      </details>
+    </section>
+
+    <section class="lb-sec" id="lb-lamps">
+      <h2>燈號明細</h2>
+      <p>近 20 個交易日的燈號從左到右按日期排列。實心代表亮燈，灰點代表未亮，虛線代表資料未齊。點一格查看當日數值與門檻，點訊號名稱查看歷史事件。</p>
+      <div class="lb-bar lb-matrix-pager" id="lb-matrix-pager" hidden>
+        <button type="button" class="lb-btn" id="lb-matrix-older" aria-label="看較早交易日" aria-controls="lb-lamp-table">較早</button>
+        <span class="lb-cap" id="lb-matrix-range" role="status"></span>
+        <button type="button" class="lb-btn" id="lb-matrix-newer" aria-label="看較新交易日" aria-controls="lb-lamp-table">較新</button>
+      </div>
+      <div class="lb-tablewrap">
+        <table class="lb-matrix" id="lb-lamp-table" data-draw="matrix" data-source="daily status" aria-label="近 20 個交易日燈號"></table>
+      </div>
+    </section>
+
+    <p class="lb-next"><a class="lb-btn" href="backtest/">看各訊號亮燈後的回測</a></p>
+</div>

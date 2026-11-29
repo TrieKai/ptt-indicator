@@ -11,7 +11,13 @@ const shared = {
 
 if (process.argv.includes('--fragment')) {
   const result = await build({ ...shared, entryPoints: ['dashboard/src/fragment.ts'], format: 'iife', write: false });
-  const html = await readFile('dashboard/index.html', 'utf8');
+  // claude.ai 私人版只有一頁：四頁的內容依序排在一起，頁首導覽與跨頁連結改成頁內連結
+  const pages = ['index', 'backtest', 'posts', 'method'];
+  const anchors = { './': '#lb-today', 'backtest/': '#lb-page-backtest', 'posts/': '#lb-page-posts', 'method/': '#lb-page-method' };
+  const [layout, ...bodies] = await Promise.all(['dashboard/layout.html', ...pages.map((page) => `dashboard/pages/${page}.html`)]
+    .map((file) => readFile(file, 'utf8')));
+  const html = (layout + '\n<main class="lb" id="lb-root">\n' + bodies.join('\n') + '</main>\n')
+    .replace(/href="(\.\/|backtest\/|posts\/|method\/)([^"]*)"/g, (_, page, rest) => `href="${rest || anchors[page]}"`);
   await mkdir(outdir, { recursive: true });
   await writeFile(`${outdir}/fragment.html`, html + '<script>\n' + result.outputFiles[0].text + '</script>\n');
 } else {

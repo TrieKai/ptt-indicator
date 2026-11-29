@@ -19,6 +19,7 @@ export interface Dashboard {
   draw(name: string, render?: Renderer): void;
   openSection?(id: string): void;
   reload?(name: DataName): Promise<void>;
+  dataUrl?(file: string): string;
   loadCard?(): Promise<Card>;
 }
 
@@ -42,6 +43,9 @@ function loadScript<T>(file: string, version: string | undefined, getValue: () =
   });
 }
 
+// 網站有四頁，回測、PTT 文章、方法與來源放在子資料夾：資料與首頁的網址都從這支程式的位置（assets/）算
+const siteUrl = (path: string) => new URL('../' + path, import.meta.url).href;
+
 export function createDashboard(today: Today) {
   const store: DataStore = {
     daily: { status: 'idle' },
@@ -63,6 +67,7 @@ export function createDashboard(today: Today) {
   const waiting = (n: DataName) => store[n].status === 'idle' || store[n].status === 'loading';
   const render = (binding: Binding) => {
     if (!binding.group.active || (binding.chart && chartState !== 'ok')) return;
+    if (binding.chart && !binding.el.getClientRects().length) return;   // 藏起來的回測分段量不到寬度，切過去時再畫
     if (binding.name !== 'reading-status' && binding.sources.some(waiting)) return;
     try { renderers.get(binding.name)?.(binding.el); }
     catch (error) { console.error('draw ' + binding.name, error); }
@@ -81,7 +86,7 @@ export function createDashboard(today: Today) {
     if (failed.some((name) => unavailableForPage.has(name))) {
       group.status.textContent = '這個區段的資料可能已更新。';
       const update = document.createElement('a');
-      update.href = '#lb-report-times';
+      update.href = document.getElementById('lb-report-times') ? '#lb-report-times' : siteUrl('#lb-report-times');
       update.textContent = '查看資料時間與更新';
       group.status.append(' ', update);
     }
@@ -108,7 +113,7 @@ export function createDashboard(today: Today) {
     unavailableForPage.delete(name);
     store[name] = { status: 'loading' };
     notify(name);
-    const request = fetch('data/' + file, { cache: version && !retry ? 'default' : 'no-cache' })
+    const request = fetch(siteUrl('data/' + file), { cache: version && !retry ? 'default' : 'no-cache' })
       .then((response) => {
         if (version && response.status === 404) unavailableForPage.add(name);
         if (!response.ok) throw new Error(name + ' ' + response.status);
@@ -151,6 +156,7 @@ export function createDashboard(today: Today) {
       bindings.filter((binding) => binding.name === name).forEach(render);
     },
     openSection, reload: load,
+    dataUrl: (file) => siteUrl('data/' + file),
     loadCard() {
       return cardRequest ??= loadScript('card-view.js', today.asset_versions?.card, () => window.LBCard).catch((error) => {
         cardRequest = undefined;

@@ -10,13 +10,13 @@
 npm ci
 python3 -I scripts/update_data.py data dashboard/data        # 抓上個月 1 日到今天的新資料，合併後重算（約 2–3 分鐘）
 python3 -I scripts/build_site.py dashboard site              # 驗證 JSON、檢查型別並建置網站
-python3 -m http.server 8000 --directory site                 # 預覽 http://localhost:8000/
+python3 -m http.server 8000 --directory site                 # 預覽 http://localhost:8000/（另有 backtest/、posts/、method/ 三頁）
 ```
 
 - 只更新 PTT：`python3 -I scripts/update_data.py data dashboard/data --only ptt`
 - 某個來源失敗會保留舊資料、繼續其他來源，最後列出成功／失敗；衍生的 CSV 列數若比原本少 1% 以上會拒絕覆寫。
 - 下一個交易日 09:00 之後的 PTT 文章，那天還沒有收盤資料，先列在文章表並標「尚未收盤，暫不計分」。
-- 開發時可單獨跑 `npm run typecheck`。claude.ai 私人版用 `npm run build:fragment` 產生 `dashboard/.build/fragment.html`。
+- 開發時可單獨跑 `npm run typecheck`。claude.ai 私人版用 `npm run build:fragment` 產生 `dashboard/.build/fragment.html`：四頁的內容依序排在同一頁，頁首導覽改成頁內連結。
 
 ## 自己架一份（GitHub Pages）
 

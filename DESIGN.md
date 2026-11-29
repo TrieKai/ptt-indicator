@@ -164,7 +164,7 @@ components:
   nav-link:
     textColor: "{colors.ink-2}"
     rounded: "{rounded.control}"
-    padding: "6px 10px"
+    padding: "6px 12px"
     typography: "{typography.body-sm}"
   nav-link-hover:
     backgroundColor: "{colors.panel-2}"
@@ -276,14 +276,15 @@ A near-monochrome ink-and-paper report with four lamp hues that each mean exactl
 
 ## Layout
 
-Single column of stacked report panels inside a 1240px container with 24px gutters (16px at ≤720px).
+Four pages share one top bar: 今天 (home), 回測, PTT 文章, 方法與來源 (`/`, `backtest/`, `posts/`, `method/`). Each is a single column of stacked report panels inside a 1240px container with 24px gutters (16px at ≤720px).
 
-- **Top bar:** sticky, on the ground colour, 1px rule beneath, min-height 60px (52px mobile). Three-column grid: brand, nav, data stamp. `scroll-padding-top` 116px (104px mobile).
+- **Top bar:** sticky, on the ground colour, 1px rule beneath, min-height 60px (52px mobile). Three-column grid: brand, page nav, data stamp. `scroll-padding-top` is the bar's real height plus 12px: 76px above 1080px, 126px at ≤1080px (two rows), 88px at ≤720px.
+- **Page head (回測, PTT 文章, 方法與來源):** full-width white band with a bottom rule like the today band, 28px/24px padding (16px/14px mobile): the page title at 1.25rem 900, one lede line in ink-2 (max 46em) and, on 回測, the caveat caption and the section tabs sitting on the band's bottom rule.
 - **Today band:** full-width white band with a bottom rule, 32px/28px vertical padding, grid 5fr : 6fr with 32px row and 56px column gaps. Left: reading; right: three family lamp rows and the lamp key.
 - **Main:** panels in a grid with a 16px gap (12px mobile), each padded 24 / 24 / 22 with a 14px internal stack.
 - **Rhythm:** 4 / 6 / 8 / 10 / 14 / 16 / 18 / 24 / 32px; nothing larger than 56px.
 
-**At ≤1080px:** the today band becomes one column; the nav drops to its own full-width second row in the top bar and scrolls horizontally with hidden scrollbar.
+**At ≤1080px:** the today band becomes one column; the page nav drops to its own full-width second row in the top bar.
 
 **At ≤720px:** the reading block dissolves (`display: contents`) and its parts reorder: mobile stamp, title, reading (numeral and level chip), scale, caveat context line, then the three family lamp rows, then the lamp key, then the data line, then 雙重確認, then the 「溫度怎麼算」 disclosure last. Family captions lead with the sample size, clamp to two lines and expand on tap (they become role=button). Panels bleed 8px into the gutter (margin 0 -8px, padding 18/14/16). Lamp rows shrink to 20px lamps with 2px gaps. The matrix keeps only the last 8 days (`KEEP = 8`), drops the threshold and last-lit columns, swaps to short names (min 6.5em) with the threshold as a small line beneath, narrows day columns to 20px and tightens the value column to 13px with 6px left padding. Table first columns wrap within 7.5–9.5em. The top-bar stamp hides in favour of the in-band stamp.
 
@@ -337,7 +338,10 @@ Inline 13px 700 labels, 3px radius, line-height 1.7, padding 0 8px. Neutral: 1px
 Select, button and date inputs share 14px type, 1px rule border, 4px radius, 34px min-height. Buttons sit on panel-2 and press to rule-2; selects draw a two-gradient chevron in ink-3. Hover darkens the border to ink-3.
 
 ### Navigation
-Top-bar section links: 14px 500 ink-2, 6px 10px padding, 4px radius. Hover to panel-2/ink; the current section inverts to ink background with panel text. Transitions 150ms ease-out.
+Top-bar page links (今天, 回測, PTT 文章, 方法與來源): 14px 500 ink-2, 6px 12px padding (36px tall on mobile), 4px radius. Hover to panel-2/ink; the current page (`aria-current="page"`, set at build time) inverts to ink background with panel text at 700. Transitions 150ms ease-out.
+
+### Section tabs (回測)
+One row of links in the page head: 恐慌溫度, 落底訊號, 過熱訊號, 偏空警示, a 1px rule divider, then 事件明細. Each tab is 44px tall, 15px 500 ink-2 (14px on mobile, with two-character labels), with an 11px lit family lamp before the label. The current tab is ink at 700 with a 2px ink underline that sits on the band's bottom rule; hover shows a rule-colour underline. Only the current section is shown; the URL hash chooses it, and a 56px (52px mobile) `scroll-margin-top` on the sections keeps the tabs in view when a link scrolls to one.
 
 ### Tooltips
 Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, max 280px, tooltip-lift shadow. Absolute inside charts; the matrix uses the `.lb-tip--fixed` variant (position fixed, z-index 20) so it is never clipped by the table's scroll container.

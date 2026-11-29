@@ -18,11 +18,14 @@
 |---|---|
 | `scripts/build_dashboard_data.py` | 所有訊號、門檻、回測與輸出 JSON 的定義（檔頭有完整說明） |
 | `scripts/update_data.py` | 增量抓資料並重算；`--only ptt` 只抓 PTT |
-| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 輸出 `site/`，並產生 meta 與 og 文字 |
+| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出四頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、舊連結轉址 |
 | `scripts/collect_ptt.sh`、`scripts/setup_mac_collector.sh` | 抓 PTT 的 Mac 排程（launchd，每小時 00 分與 30 分） |
 | `.github/workflows/update.yml` | 市場資料排程、推到 main 後重算並部署 |
-| `dashboard/index.html` | 頁面結構與全部 CSS |
-| `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`） |
+| `dashboard/layout.html` | 全部 CSS 與頁首（四頁共用的導覽與資料時間） |
+| `dashboard/pages/*.html` | 四頁的內容：`index`（今天）、`backtest`（回測）、`posts`（PTT 文章）、`method`（方法與來源） |
+| `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
+| `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
+| `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
 | `dashboard/src/data.ts` | valibot 資料格式；建置與瀏覽器都用它驗證 |
 | `dashboard/src/signals.ts` | 共用標籤（`dualTitle`、燈號簡稱、溫度等級） |
@@ -47,7 +50,8 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 
 - **介面文字用台灣繁體中文**，用語照 `PRODUCT.md` 固定：鄉民恐慌溫度、落底分數、過熱分數、偏空警示、雙重確認、創作文、畢業／虧損文、超額、贏過配對。不要用「恐慌文」，要寫出「畢業文、創作文」。
 - **README 只寫給讀者**：網站內容、方法、資料來源、限制。怎麼跑、怎麼部署、排程與金鑰設定寫在 `docs/maintenance.md`。
-- **改一個用語要全部一起改**：`dashboard/index.html`、`dashboard/src/view.ts`、`dashboard/src/signals.ts`／`card.ts`（圖卡），以及 `scripts/build_site.py`（meta 與 og 文字）。
+- **改一個用語要全部一起改**：`dashboard/layout.html`、`dashboard/pages/*.html`、`dashboard/src/view.ts`、`dashboard/src/signals.ts`／`card.ts`（圖卡），以及 `scripts/build_site.py`（meta 與 og 文字）。
+- **頁面原始檔的連結以網站根目錄為準**：寫 `backtest/`、`posts/?post=…#lb-posts`、`./#lb-report-times`；`build_site.py` 會替子資料夾的頁面補上 `../`。同一頁的區段直接寫 `#id`。搬動區段到別頁時，`dashboard/src/pages.ts` 的 `sectionPages` 與 `build_site.py` 的 `LEGACY_SECTIONS` 要一起改。
 - **不加沒有資料根據的說法**：數字都來自計算結果，不要自己寫績效或預測。免責聲明保留。
 - **訊號只用當時已知的資料**：PTT 以 09:00 分界、隔天開盤進場；門檻用過去 250 個交易日的百分位。改訊號定義就要重跑回測並更新說明。
 - **日期**：`YYYY-MM-DD` 一律當成 UTC 零點解析（`LB.parse`），取星期、日期用 `getUTC*`，不然在其他時區會差一天。
@@ -60,12 +64,14 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - 推到 `main` 而且改到 `dashboard/**` 或 `update.yml` 裡列出的腳本，就會觸發重算並部署正式網站。
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。
 - 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
+- 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。
+- 回測頁沒顯示的分段是 `hidden`，裡面的圖量不到寬度：`runtime.ts` 會略過看不到的圖，切到那一段時再畫。
 - 改了 `card.ts` 的文字，記得字型預載的字集（`glyphs`）也要涵蓋新的字。
 
 ## 檢查
 
 - `python3 -I scripts/build_site.py dashboard site` 要通過。
-- 在瀏覽器看 375px 手機寬度與桌機寬度、淺色與深色：沒有橫向捲動、圖表提示框與點選正常、文字沒有孤字斷行。
+- 在瀏覽器看四頁（`/`、`backtest/`、`posts/`、`method/`）的 375px 手機寬度與桌機寬度、淺色與深色：沒有橫向捲動、圖表提示框與點選正常、文字沒有孤字斷行。
 - 改到資料算法時，比對 `dashboard/data/summary.json` 改前改後的差異，並在回報中說明。
 
 ## Commit
