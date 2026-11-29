@@ -10,9 +10,12 @@ export function taiwanTime(value: unknown): number | null {
   return match && validDate(match[1]) ? Date.parse(match[1] + 'T' + match[2] + ':00+08:00') : null;
 }
 
-export function reportNotice(now: number, generated: number | null, posted: number | null): string {
+// checked：負責抓 PTT 的電腦最近一次成功抓取的時間（每小時 00、30 分）。有這個時間就只在抓取停了時提醒；
+// 看板沒人發文（週末、深夜）時最新發文會是幾小時前，但資料是新的，不需要提醒。舊資料沒有 checked，才退回看最新發文。
+export function reportNotice(now: number, generated: number | null, posted: number | null, checked: number | null = null): string {
   const age = (time: number | null) => time == null ? 0 : Math.floor((now - time) / hour);
   if (age(generated) >= 3) return '目前畫面的資料約 ' + age(generated) + ' 小時前產生';
+  if (checked != null) return age(checked) >= 2 ? 'PTT 已約 ' + age(checked) + ' 小時沒有抓到新資料' : '';
   if (age(posted) >= 3) return '最後收錄的文章約 ' + age(posted) + ' 小時前發出';
   return '';
 }
@@ -23,6 +26,7 @@ export function registerReportStatus(today: Today | undefined) {
   const thermostatus = today?.status.find((row) => row.signal === 'thermo');
   const generatedAt = taiwanTime(today?.generated_at);
   const lastArticle = taiwanTime(thermostatus?.ptt_asof);
+  const lastCheck = taiwanTime(thermostatus?.ptt_checked);
   const controls = panel.querySelector<HTMLElement>('[data-report-controls]');
   const checkButton = panel.querySelector<HTMLButtonElement>('[data-report-check]');
   const loadButton = panel.querySelector<HTMLButtonElement>('[data-report-load]');
@@ -43,7 +47,7 @@ export function registerReportStatus(today: Today | undefined) {
 
   let newer: { at: number; label: string } | null = null;
   function updateNotice(now: number) {
-    const text = newer ? '有新版資料可載入' : reportNotice(now, generatedAt, lastArticle);
+    const text = newer ? '有新版資料可載入' : reportNotice(now, generatedAt, lastArticle, lastCheck);
     for (const notice of notices) {
       if (notice.textContent !== text) notice.textContent = text;
       notice.hidden = !text;

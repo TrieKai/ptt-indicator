@@ -13,13 +13,15 @@ main() {
   echo "=== $(date '+%Y-%m-%d %H:%M:%S')"
   git pull -q --rebase --autostash
   "$PY" -I scripts/update_data.py data dashboard/data --only ptt --no-build
+  # 記下這次成功抓過 PTT 的時間（抓失敗時上一行會中止，不會寫）。看板沒有新文章時，網站靠它分辨「沒人發文」和「抓取停了」
+  date '+%Y-%m-%d %H:%M' > data/ptt_checked_at.txt
 
   # 畢業文內文判斷：新文章優先，一輪最多 ANALYZE_MAX 篇；失敗或額度用完都不影響抓文章，下一輪再補
   if [ -s "$HOME/.config/ptt-indicator/groq.env" ] || [ -n "${GROQ_API_KEY:-}" ]; then
     "$PY" -I scripts/analyze_loss_groq.py data --max "${ANALYZE_MAX:-10}" || echo "畢業文判斷這一輪沒完成，下一輪再試"
   fi
 
-  git add data/ptt_latest.json
+  git add data/ptt_latest.json data/ptt_checked_at.txt
   [ -f data/loss_labels.json ] && git add data/loss_labels.json
   if git diff --cached --quiet; then
     echo "沒有新文章"

@@ -333,9 +333,10 @@ NOTES = [("2020-03-09", "2020-03-31", "新冠疫情全球股災"), ("2021-05-10"
          # 3 月：永豐金 3/4 盤後（美以對伊朗大規模軍事行動後重挫）、群益期貨 3/10（3/9 油價盤中暴漲近 3 成、外資賣超逾千億）
          # 7 月：科技新報 7/17（AI 概念股重挫、外資調節與融資斷頭放大跌幅，單日跌 2,953 點）、中時 8/4 引述聯博（AI 資本支出、中國半導體、Fed 政策疑慮）
          # 10–11 月：中央社 11/6（AI 現金流與泡沫疑慮、美國期中選舉後 AI 資料中心政策變數、外資撤出亞股）、聯合報 11/22 評論（估值過高、融資去槓桿、權值過度集中）
+         # 7 月的韓國槓桿 ETF 危機、10–11 月的輝達執行長異動，報導說法不一，經網站維護者確認（2026/11/29）
          ("2026-03-02", "2026-03-31", "美伊開戰、油價暴漲"),
-         ("2026-07-01", "2026-07-30", "AI 股估值疑慮＋去槓桿賣壓"),
-         ("2026-10-06", "2026-11-27", "AI 泡沫疑慮＋外資撤出、融資斷頭")]
+         ("2026-07-01", "2026-07-30", "韓國槓桿 ETF 危機＋AI 股估值疑慮、去槓桿"),
+         ("2026-10-06", "2026-11-27", "AI 泡沫疑慮＋輝達執行長異動、外資撤出")]
 loss_idx, crea_idx = collections.defaultdict(list), collections.defaultdict(list)
 for p in loss_posts: loss_idx[bucket_idx(p["ts"])].append(p)
 for p in creative_posts: crea_idx[bucket_idx(p["ts"])].append(p)
@@ -394,12 +395,21 @@ used = set()
 for p, t, last in drops:
     s, e = days[p].isoformat(), days[last].isoformat()
     notes = [n for a, b, n in NOTES if a <= e and b >= s]; used.update(notes)
+    # 這一段的數字（都來自本站資料）：最大單日跌幅、外資累計買賣超、融資金額變化、恐慌溫度最高（含最低點後 5 個交易日）
+    span = range(p + 1, t + 1)
+    worst = min(span, key=lambda k: ctw[k] / ctw[k - 1])
+    fsum = [fi[days[k]] for k in span if days[k] in fi]
+    m0, m1 = mga.get(days[p]), mga.get(days[t])
+    fk = max((k for k in range(p, min(t + 5, N - 1) + 1) if fear[k] is not None), key=lambda k: fear[k], default=None)
     ev_rows.append({"signal": "drop", "name": "大跌段", "side": "bottom", "date": days[t].isoformat(), "start": s, "end": days[t].isoformat(),
                     "depth": r2(ctw[t] / ctw[p] - 1), "ongoing": last == N - 1, "note": "、".join(notes),
+                    "days": t - p, "worst_date": days[worst].isoformat(), "worst": r2(ctw[worst] / ctw[worst - 1] - 1),
+                    "foreign": round(sum(fsum) / 1e8) if fsum else None, "margin": r2(m1 / m0 - 1, 1) if m0 and m1 else None,
+                    "fear_max": round(fear[fk], 1) if fk is not None else None, "fear_date": days[fk].isoformat() if fk is not None else None,
                     "tw_close": PX["TAIEX"][1][t], "tp_close": PX["TPEx"][1][t]})
 print("== 大跌段（加權比 60 日高點跌 10% 以上）")
 for r in [r for r in ev_rows if r["signal"] == "drop"]:
-    print(f"  {r['start']} → {r['end']} {r['depth']:+.1f}%{'（進行中）' if r['ongoing'] else ''} {r['note']}")
+    print(f"  {r['start']} → {r['end']} {r['depth']:+.1f}%{'（進行中）' if r['ongoing'] else ''} {r['days']} 天｜最大單日 {r['worst_date']} {r['worst']:+.2f}%｜外資 {r['foreign']} 億｜融資 {r['margin']}%｜溫度最高 {r['fear_max']}（{r['fear_date']}）｜{r['note']}")
 for a, b, n in NOTES:
     if n not in used: print("  人工註記沒有對到大跌段，不會顯示：", a, b, n)
 
@@ -458,6 +468,7 @@ status.append({"signal": "thermo", "name": "鄉民恐慌溫度", "side": "bottom
                "creative_heat": None if heat(c5c, N - 1) is None else round(heat(c5c, N - 1) * 100, 1),
                "loss_heat": None if heat(l5c, N - 1) is None else round(heat(l5c, N - 1) * 100, 1),
                "ptt_asof": dt.datetime.fromtimestamp(max(p["ts"] for p in seen.values()), TZ).strftime("%Y-%m-%d %H:%M"),
+               **({"ptt_checked": open(f"{D}/ptt_checked_at.txt").read().strip()} if os.path.exists(f"{D}/ptt_checked_at.txt") else {}),
                "ptt_lag_h": round((dt.datetime.now(TZ).timestamp() - max(p["ts"] for p in seen.values())) / 3600, 1)})
 
 # ---------- 收盤後（下一個交易日）新增的 PTT 文章 ----------

@@ -839,11 +839,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       } else time.textContent = row.posted;
       const title = document.createElement('div'); title.className = 'lb-article-title';
       title.append(articleLink(row) || row.title);
-      if (row.judge) {
+      // 畢業文本來就是讀過內文才算，只標還沒讀到內文、暫時照標題計入的例外
+      if (row.judge === 'title') {
         const judge = document.createElement('small');
-        judge.className = row.judge === 'title' ? 'lb-pend' : 'lb-cell-note';
-        judge.textContent = { title: row.pending ? '待確認內文' : '待確認內文・暫按標題計入',
-          ref: '已按內文判定', ai: 'AI 已讀內文' }[row.judge];
+        judge.className = 'lb-pend';
+        judge.textContent = row.pending ? '待確認內文' : '待確認內文・暫按標題計入';
         title.append(judge);
       }
       item.append(time, title);
@@ -1021,7 +1021,26 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const dropLabel = (r: DropEvent) => dropPct(r);
   // 最低點通常是局部低點：先試下方，放不下再往上找（最低點貼著底邊、V 形很陡時要找遠一點）
   const DROP_OFFSETS = [20, 34, 48, 62, -14, -28, -42, -56, -70, -84, -98] as const;
-  const dropLines = (r: DropEvent) => ['大跌段 ' + dropSpan(r) + '：加權 ' + dropPct(r) + (r.ongoing ? '（進行中）' : ''), r.note ? '說明：' + r.note : ''].filter(Boolean);
+  // 數字都來自本站資料：最大單日跌幅、外資累計買賣超、融資金額變化、恐慌溫度最高（含最低點後 5 個交易日）
+  const money = (yi: number) => Math.abs(yi) >= 10000 ? (Math.abs(yi) / 10000).toFixed(2) + ' 兆元' : LB.num(Math.abs(yi)) + ' 億元';
+  const signedPct1 = (x: number) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
+  const dropFacts = (r: DropEvent) => [
+    '最大單日 ' + displayDate(r.worst_date).slice(5) + ' ' + LB.pct(r.worst),
+    r.foreign == null ? '' : (r.foreign < 0 ? '外資賣超 ' : '外資買超 ') + money(r.foreign),
+    r.margin == null ? '' : '融資 ' + signedPct1(r.margin),
+  ].filter(Boolean).join('・');
+  // 提示框用：三行以內
+  const dropLines = (r: DropEvent) => ['大跌段 ' + dropSpan(r) + '（' + r.days + ' 個交易日）：加權 ' + dropPct(r) + (r.ongoing ? '・進行中' : ''),
+    dropFacts(r), r.note ? '說明：' + r.note : ''].filter(Boolean);
+  // 「查看圖上事件」用：完整列出
+  const dropDetail = (r: DropEvent) => [
+    displayDate(r.start) + ' 高點到 ' + displayDate(r.end) + ' 最低收盤，共 ' + r.days + ' 個交易日，加權 ' + dropPct(r) + (r.ongoing ? '；目前仍比 60 日高點低 10% 以上' : ''),
+    '最大單日跌幅：' + displayDate(r.worst_date) + ' ' + LB.pct(r.worst),
+    r.foreign == null ? '' : '外資累計' + (r.foreign < 0 ? '賣超' : '買超') + '：' + money(r.foreign),
+    r.margin == null ? '' : '融資金額：' + signedPct1(r.margin),
+    r.fear_max == null ? '' : '恐慌溫度最高：' + r.fear_max.toFixed(1) + '（' + displayDate(r.fear_date) + '）',
+    r.note ? '說明：' + r.note : '',
+  ].filter(Boolean);
   const dropsIn = (events: readonly EventRow[], first: Date, last: Date) =>
     events.filter((r): r is DropEvent => r.signal === 'drop' && LB.parse(r.end) >= first && LB.parse(r.start) <= last);
   const drawDrops = (svg: Selection<SVGSVGElement, unknown, null, undefined>, drops: readonly DropEvent[], x: (date: Date) => number,
@@ -1055,7 +1074,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = name(event);
-      const summary = event.signal === 'drop' ? dropLines(event) : [
+      const summary = event.signal === 'drop' ? dropDetail(event) : [
         event.value,
         (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])),
         ...LB.evLines(event, !evidence),

@@ -83,6 +83,7 @@ const eventRow = v.variant('signal', [
   // 大跌段：加權比 60 日高點跌 10% 以上，start 是高點、end（＝date）是最低點；note 是人工說明，可能是空字串
   v.object({
     ...eventBase, signal: v.literal('drop'), note: v.string(), start: date, end: date, depth: v.number(), ongoing: v.boolean(),
+    days: count, worst_date: date, worst: number, foreign: maybeNumber, margin: maybeNumber, fear_max: maybeNumber, fear_date: v.nullable(date),
     lit: v.optional(v.never()),
   }),
 ]);
@@ -109,7 +110,7 @@ const statusFields = {
   source_asof: v.nullish(date), threshold: maybeNumber, unit: v.string(), rule: v.picklist(['≥', '≤', '=']),
   lit5: binary, last_lit: v.nullable(date), recent: v.optional(v.array(v.tuple([date, maybeNumber, maybeNumber]))),
   pending: v.optional(count), l5: v.optional(count), creative_heat: optionalNumber, dd60: optionalNumber,
-  c5: v.optional(count), loss_heat: optionalNumber, ptt_asof: v.optional(v.string()), ptt_lag_h: v.optional(number),
+  c5: v.optional(count), loss_heat: optionalNumber, ptt_asof: v.optional(v.string()), ptt_checked: v.optional(v.string()), ptt_lag_h: v.optional(number),
 };
 const statusRow = v.variant('signal', [
   v.object({ ...statusFields, signal: v.picklist(standardStatusSignals) }),

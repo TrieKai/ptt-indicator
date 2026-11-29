@@ -81,6 +81,7 @@ def seed_today(page):
         "stamp": stamp,
         "report-close": e(date(thermo["asof"])),
         "report-ptt": e(date(thermo.get("ptt_asof"))),
+        "report-ptt-checked": e(date(thermo.get("ptt_checked"))),
         "report-generated": e(date(generated)),
         "thermo-val": f"{t:.1f}",
         "thermo-chip": e(f"{level}（{level_range}）"),
