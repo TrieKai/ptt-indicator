@@ -1,7 +1,7 @@
 """
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
   daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數
-  events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數
+  events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
@@ -321,7 +321,7 @@ def vtext(k, i):
             "dual": lambda: f"畢業文 5 日 {l5c[i]} 篇、創作文熱度 {ch5[i]*100:.0f}、加權距高點 {dd60[i]*100:.1f}%", "thermo95": lambda: f"溫度 {fear[i]:.1f}", "thermo90": lambda: f"溫度 {fear[i]:.1f}", "thermo85": lambda: f"溫度 {fear[i]:.1f}", "thermo80": lambda: f"溫度 {fear[i]:.1f}",
             "combo3": lambda: f"{score[i]} 個訊號", "combo4": lambda: f"{score[i]} 個訊號", "combo5_3": lambda: f"{score5[i]} 個訊號",
             "gcombo3": lambda: f"{gscore[i]} 個訊號", "gcombo4": lambda: f"{gscore[i]} 個訊號"}[k]()
-# ---------- 事件說明：從當時的畢業文、創作文標題抓主題，加上少數人工註記 ----------
+# ---------- 事件說明：從當時的畢業文、創作文標題抓主題；人工註記（NOTES）另外當大跌段的說明 ----------
 THEMES = {"合一": ["合一"], "台積電": ["台積", "GG", "2330", "積積"], "聯發科": ["聯發科", "發哥", "2454"], "航運": ["航運", "海運", "長榮", "陽明", "萬海", "貨櫃", "水手", "船"],
           "面板": ["面板", "友達", "群創"], "被動元件": ["被動元件", "國巨", "華新科"], "記憶體": ["記憶體", "南亞科", "華邦"], "輝達／AI": ["輝達", "NVDA", "仁勳", "黃仁勳", "AI"],
           "關稅／川普": ["關稅", "川普", "Trump"], "疫情": ["疫情", "肺炎", "武漢", "封城", "確診"], "融資斷頭": ["融資", "斷頭", "追繳"], "外資": ["外資"],
@@ -365,12 +365,36 @@ for k in BORDER + TORDER + WORDER:
             row[f"{tag}_ext"] = turn_off(ix, i, max if top else min)
         ev_rows.append(row)
 
+# ---------- 大跌段：照規則自動標出每一次加權指數比 60 日高點跌 10% 以上，不挑事件 ----------
+# 跌破 -10% 的每一天，記下它是從哪一個 60 日高點跌下來的；同一個高點的天數算同一段，
+# 前後兩段重疊（上一段還沒結束又從同一波高點跌下來）也併成一段。每段從高點畫到最低收盤。
+# 人工註記（NOTES）只當這一段的說明，對不到任何一段的註記不會顯示。
+DROP = -0.10
+peak_days = collections.defaultdict(list)
+for i in range(start, N):
+    if dd60[i] <= DROP:
+        p = max(range(max(0, i - 60), i + 1), key=lambda j: ctw[j])
+        peak_days[p].append(i)
+drops = []
+for p in sorted(peak_days):
+    g = peak_days[p]; t = min(g, key=lambda j: ctw[j])
+    if drops and p <= drops[-1][2]:
+        m = drops[-1]; m[1] = min(m[1], t, key=lambda j: ctw[j]); m[2] = max(m[2], g[-1])
+        if ctw[p] > ctw[m[0]] and p < m[1]: m[0] = p
+    else:
+        drops.append([p, t, g[-1]])
+used = set()
+for p, t, last in drops:
+    s, e = days[p].isoformat(), days[last].isoformat()
+    notes = [n for a, b, n in NOTES if a <= e and b >= s]; used.update(notes)
+    ev_rows.append({"signal": "drop", "name": "大跌段", "side": "bottom", "date": days[t].isoformat(), "start": s, "end": days[t].isoformat(),
+                    "depth": r2(ctw[t] / ctw[p] - 1), "ongoing": last == N - 1, "note": "、".join(notes),
+                    "tw_close": PX["TAIEX"][1][t], "tp_close": PX["TPEx"][1][t]})
+print("== 大跌段（加權比 60 日高點跌 10% 以上）")
+for r in [r for r in ev_rows if r["signal"] == "drop"]:
+    print(f"  {r['start']} → {r['end']} {r['depth']:+.1f}%{'（進行中）' if r['ongoing'] else ''} {r['note']}")
 for a, b, n in NOTES:
-    ii = [i for i in range(start, N) if a <= days[i].isoformat() <= b]
-    if not ii: continue
-    i = min(ii, key=lambda j: ctw[j])
-    ev_rows.append({"signal": "note", "name": "事件註記", "side": "bottom", "date": days[i].isoformat(), "note": n, "start": a, "end": b,
-                    "tw_close": PX["TAIEX"][1][i], "tp_close": PX["TPEx"][1][i]})
+    if n not in used: print("  人工註記沒有對到大跌段，不會顯示：", a, b, n)
 
 daily = []
 for i in range(start, N):

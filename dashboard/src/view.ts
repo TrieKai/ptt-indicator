@@ -89,7 +89,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     num: (x: MaybeNumber, d?: number) => x == null ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }),
     cls: (x: number) => x == null ? '' : x > 0 ? 'lb-up' : x < 0 ? 'lb-down' : '',
     done: (el: HTMLElement) => el.classList.remove('dash-skeleton'),
-    evLabel: (r: EventRow) => r.note || (r.themes ? r.themes.split('、')[0].replace(/×\d+$/, '') : ''),
+    evLabel: (r: EventRow) => (r.themes ? r.themes.split('、')[0].replace(/×\d+$/, '') : ''),
     titles: (r: EventRow) => (r.loss_titles == null || r.loss_titles === '' ? [] : Array.isArray(r.loss_titles) ? r.loss_titles : String(r.loss_titles).split('｜')).filter(Boolean),
     evLines: (r: EventRow, includeTitles = true) => [r.note ? '事件：' + r.note : '', r.themes ? '標題主題：' + r.themes : '', includeTitles && LB.titles(r).length ? '畢業文：' + LB.titles(r).slice(0, 2).join('、') : ''].filter(Boolean),
     // 在圖上畫一顆燈：s = 'on' 實心、'recent' 外圈加內點、'off' 空心
@@ -1013,6 +1013,24 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return group;
   };
 
+  // 大跌段：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤（規則與資料在 build_dashboard_data.py）
+  type DropEvent = Extract<EventRow, { signal: 'drop' }>;
+  const dropPct = (r: DropEvent) => r.depth.toFixed(1) + '%';
+  const dropSpan = (r: DropEvent) => displayDate(r.start) + '–' + (r.start.slice(0, 4) === r.end.slice(0, 4) ? displayDate(r.end).slice(5) : displayDate(r.end));
+  // 圖上只標跌幅（短，才放得下每一段）；「進行中」與人工說明放在提示框與「查看圖上事件」
+  const dropLabel = (r: DropEvent) => dropPct(r);
+  // 最低點通常是局部低點：先試下方，放不下再往上找（最低點貼著底邊、V 形很陡時要找遠一點）
+  const DROP_OFFSETS = [20, 34, 48, 62, -14, -28, -42, -56, -70, -84, -98] as const;
+  const dropLines = (r: DropEvent) => ['大跌段 ' + dropSpan(r) + '：加權 ' + dropPct(r) + (r.ongoing ? '（進行中）' : ''), r.note ? '說明：' + r.note : ''].filter(Boolean);
+  const dropsIn = (events: readonly EventRow[], first: Date, last: Date) =>
+    events.filter((r): r is DropEvent => r.signal === 'drop' && LB.parse(r.end) >= first && LB.parse(r.start) <= last);
+  const drawDrops = (svg: Selection<SVGSVGElement, unknown, null, undefined>, drops: readonly DropEvent[], x: (date: Date) => number,
+    left: number, right: number, top: number, bottom: number) => {
+    const x0 = (r: DropEvent) => Math.max(left, x(LB.parse(r.start))), x1 = (r: DropEvent) => Math.min(right, x(LB.parse(r.end)));
+    svg.append('g').attr('aria-hidden', 'true').selectAll('rect').data(drops).join('rect').attr('class', 'lb-drop')
+      .attr('x', x0).attr('width', (r) => Math.max(1, x1(r) - x0(r))).attr('y', top).attr('height', bottom - top);
+  };
+
   const chartEvents = (chart: HTMLElement, marks: readonly EventRow[], index: Market, viewDay: (date: string) => void) => {
     const disclosure = chart.nextElementSibling;
     if (!(disclosure instanceof HTMLElement)) return;
@@ -1027,7 +1045,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
     const events = [...marks].sort((a, b) => b.date.localeCompare(a.date));
     const key = (event: EventRow) => event.date + ',' + event.signal;
-    const name = (event: EventRow) => event.signal === 'note' ? event.note : LB.SHORT[event.signal] || event.name;
+    const name = (event: EventRow) => event.signal === 'drop' ? '大跌 ' + dropPct(event) + (event.note ? ' ' + event.note : '') : LB.SHORT[event.signal] || event.name;
     const select = document.createElement('select');
     select.setAttribute('aria-label', '選擇圖上的事件');
     events.forEach((event) => select.add(new Option(displayDate(event.date) + ' ' + name(event), key(event))));
@@ -1037,11 +1055,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = name(event);
-      const value = event.signal === 'note' ? null : event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'];
-      const summary = [
-        event.signal !== 'note' ? event.value : '',
-        event.signal !== 'note' ? (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(value)) : '',
-        ...LB.evLines(event, !evidence).filter((line) => event.signal !== 'note' || line !== '事件：' + event.note),
+      const summary = event.signal === 'drop' ? dropLines(event) : [
+        event.value,
+        (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])),
+        ...LB.evLines(event, !evidence),
       ].filter(Boolean);
       info.replaceChildren(title, ...summary.map((line) => {
         const p = document.createElement('p'); p.className = 'lb-cap'; p.textContent = line; return p;
@@ -1052,7 +1069,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       day.addEventListener('click', () => viewDay(event.date));
       actions.append(day);
       info.append(actions);
-      if (event.signal === 'note') return;
+      if (event.signal === 'drop') return;
       const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = '看這筆事件明細';
       link.href = sectionUrl('lb-events', { signal: event.signal, event: event.date, index }).href;
       link.addEventListener('click', (evt) => {
@@ -1113,34 +1130,36 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     svg.append('g').selectAll<SVGTextElement, unknown>('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => LB.num(v));
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
       .call(d3.axisBottom<Date>(x).ticks(narrow ? 4 : 8).tickSizeOuter(0).tickFormat(LB.axisFormat()));
+    const drops = dropsIn(e.data, rows[0].t, rows[rows.length - 1].t);
+    drawDrops(svg, drops, x, m.l, W - m.r, 0, priceH);
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
       .attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => y(r.price)));
     const idxOf = new Map(rows.map((r, i) => [r.date, i]));
     const ORD = { thermo90: 0, thermo95: 1, dual: 2 };   // 後畫的蓋在上面：雙重確認最上層
     const ev = e.data.flatMap((r) => {
-      if (r.signal === 'note') return [];
+      if (r.signal === 'drop') return [];
       const signal = r.signal, price = r[ckey], day = idxOf.get(r.date);
       return isOption(['thermo90', 'thermo95', 'dual'], signal) && day != null && price != null
         ? [{ ...r, signal, price, day }] : [];
     }).sort((a, b) => ORD[a.signal] - ORD[b.signal]);
     const signalMarkers = ev.map((event) => ({ event, x: x(LB.parse(event.date)), y: y(event.price), radius: event.signal === 'dual' ? 11 : 7 }));
-    const notes = e.data.flatMap((event) => {
-      const day = idxOf.get(event.date), price = event[ckey];
-      return event.signal === 'note' && day != null && price != null && !ev.some((r) => r.note === event.note)
-        ? [{ event, day, x: x(LB.parse(event.date)), y: y(price), radius: 5 }] : [];
+    const lows = drops.flatMap((event) => {
+      const day = idxOf.get(event.end), price = event[ckey];
+      if (day == null || price == null) return [];
+      const mid = rows[Math.round(((idxOf.get(event.start) ?? 0) + day) / 2)];   // 最低點旁放不下時，改標在這段的中間
+      return [{ event, day, x: x(LB.parse(event.end)), y: y(price), radius: 4, alternates: [{ x: x(mid.t), y: y(mid.price) }] }];
     });
     const mk = svg.append('g');
     signalMarkers.forEach(({ event, x: cx, y: cy }) => {
       if (event.signal === 'dual') mk.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 9.5).style('fill', 'none').style('stroke', 'var(--lamp-blue)').attr('stroke-width', 1.5);
       LB.lampSvg(mk, cx, cy, event.signal === 'thermo90' ? 5.5 : 6, 'var(--lamp-blue)', event.signal === 'thermo90' ? 'recent' : 'on');
     });
-    mk.selectAll<SVGCircleElement, unknown>('circle.lb-chart-note').data(notes).join('circle').attr('class', 'lb-chart-note')
-      .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 3.5).style('fill', 'var(--ink-3)');
+    mk.selectAll<SVGCircleElement, unknown>('circle.lb-drop-low').data(lows).join('circle').attr('class', 'lb-drop-low')
+      .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 2.5);
     drawChartLabels(svg, [
-      ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event),
-        priority: (event.note ? 0 : 4) + (2 - ORD[event.signal]), manual: !!event.note })),
-      ...notes.map(({ event, day, x, y }) => ({ x, y, day, text: event.note, priority: 3, manual: true })),
-    ], [...signalMarkers, ...notes], { left: m.l, right: W - m.r, top: 3, bottom: priceH - 2 },
+      ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
+      ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
+    ], [...signalMarkers, ...lows], { left: m.l, right: W - m.r, top: 3, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
     const step = Math.max(1.5, (W - m.l - m.r) / rows.length);
     strip.forEach(([k], i) => {
@@ -1169,7 +1188,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       pick.attr('opacity', t && t >= rows[0].t && t <= rows[rows.length - 1].t ? 1 : 0).attr('x1', t ? x(t) : 0).attr('x2', t ? x(t) : 0);
     };
     const selectDay = connectDayPicker('chart', rows, LB.ix, showPick, shared);
-    chartEvents(el, [...ev, ...notes.map(({ event }) => event)], LB.ix, (date) => {
+    chartEvents(el, [...ev, ...drops], LB.ix, (date) => {
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
     });
@@ -1207,11 +1226,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : '當天沒有已確認的亮燈',
           r.l5 ? '畢業文 5 日 ' + r.l5 + ' 篇' + (titles ? '：' + titles : '') : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         const ri = rows.indexOf(r), near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];
-        const nt = e.data.find((q) => q.signal === 'note' && q.start <= r.date && r.date <= q.end);
-        if (nt?.signal === 'note' && !near?.note) { const div = document.createElement('div'); div.textContent = '事件註記：' + nt.note + '（' + nt.start.replaceAll('-', '/') + '–' + nt.end.slice(5).replace('-', '/') + '）'; tip.append(div); }
+        const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
+        if (drop) dropLines(drop).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         if (near) {
           const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(near.date)) + ' ' + (LB.SHORT[near.signal] || near.signal) + ' 標記'; tip.append(hd);
-          [near.value || ''].concat(LB.evLines(near, !titles)).filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
+          [near.value || ''].concat(LB.evLines(near, !titles)).filter((t) => t && !(drop?.note && t.startsWith('事件：'))).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         }
         if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
         tip.hidden = false;
@@ -1333,7 +1352,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (e.status !== 'ok') { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '事件資料載入失敗。'; el.append(p); return; }
     const side = el.dataset.side, sigs = orderOf(side), f = LB.ix === 'TAIEX' ? 'tw_ext' : 'tp_ext';
     const pts = e.data.flatMap((r) => {
-      if (r.signal === 'note' || !sigs.includes(r.signal)) return [];
+      if (r.signal === 'drop' || !sigs.includes(r.signal)) return [];
       const offset = r[f];
       return offset == null ? [] : [{ ...r, offset }];
     });
@@ -1659,6 +1678,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const m = { l: Math.ceil(Math.max(...probe.nodes().map((n) => n.getComputedTextLength()))) + 10, r: 8 };
     probe.remove();
     const x = d3.scaleUtc().domain([rows[0].t, rows[rows.length - 1].t]).range([m.l, W - m.r]);
+    const drops = dropsIn(e.data, rows[0].t, rows[rows.length - 1].t);
+    drawDrops(svg, drops, x, m.l, W - m.r, 0, topH + gap + botH);   // 先畫，壓在標題、價格線與溫度底下
     const yT = d3.scaleLinear().domain([0, 100]).range([topH + gap + botH, topH + gap]);
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text('加權指數（點）');
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', topH + 15).text('鄉民恐慌溫度（0–100）');
@@ -1693,18 +1714,21 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         .style('fill', 'var(--ink)').style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
     }
     const evAll = dev.concat(ev);
-    const nlab = marks.filter(({ event }) => event.signal === 'note' && !evAll.some((q) => q.event.note === event.note));
-    const notes = nlab.map(({ event, row, i }) => ({ event, day: i, x: x(row.t), y: yP(row.taiex), radius: 5 }));
-    svg.append('g').selectAll('circle').data(notes).join('circle').attr('class', 'lb-chart-note')
-      .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 3.5).style('fill', 'var(--ink-3)');
+    const lows = marks.flatMap(({ event, row, i }) => {
+      if (event.signal !== 'drop') return [];
+      const mid = rows[Math.round(((byDate.get(event.start)?.i ?? 0) + i) / 2)];   // 最低點旁放不下時，改標在這段的中間
+      return [{ event, day: i, x: x(row.t), y: yP(row.taiex), radius: 4, alternates: [{ x: x(mid.t), y: yP(mid.taiex) }] }];
+    });
+    svg.append('g').selectAll('circle').data(lows).join('circle').attr('class', 'lb-drop-low')
+      .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 2.5);
     drawChartLabels(svg, [
+      ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
       ...evAll.map(({ event, row, i }) => ({ x: x(row.t), y: yP(row.taiex), day: i, text: LB.evLabel(event),
-        priority: (event.note ? 0 : 3) + (event.signal === 'dual' ? 0 : 1), manual: !!event.note })),
-      ...notes.map(({ event, day, x, y }) => ({ x, y, day, text: event.note ?? '', priority: 2, manual: true })),
+        priority: 3 + (event.signal === 'dual' ? 0 : 1), manual: false })),
     ], [
       ...ev.map(({ row }) => ({ x: x(row.t), y: yP(row.taiex), radius: 7 })),
       ...dev.map(({ row }) => ({ x: x(row.t), y: yP(row.taiex) - 14, radius: 11 })),
-      ...notes,
+      ...lows,
     ], { left: m.l, right: W - m.r, top: 20, bottom: topH - 2 }, rows.map((row) => ({ x: x(row.t), y: yP(row.taiex) })));
     const tip = document.createElement('div'); tip.className = 'lb-tip'; tip.hidden = true; el.append(tip);
     const rule = svg.append('line').attr('y1', 4).attr('y2', H - 22).style('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
@@ -1716,7 +1740,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       pick.attr('opacity', t && t >= rows[0].t && t <= rows[rows.length - 1].t ? 1 : 0).attr('x1', t ? x(t) : 0).attr('x2', t ? x(t) : 0);
     };
     const selectDay = connectDayPicker('thermo-chart', rows, 'TAIEX', showPick, shared);
-    chartEvents(el, evAll.concat(nlab).map(({ event }) => event), 'TAIEX', (date) => {
+    chartEvents(el, [...evAll.map(({ event }) => event), ...drops], 'TAIEX', (date) => {
       const position = byDate.get(date);
       if (position) selectDay(position.i, true);
     });
@@ -1749,9 +1773,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tip.replaceChildren();
         const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
         const ri = rows.indexOf(r), near = evAll.find((mark) => Math.abs(mark.i - ri) <= 2)?.event, titles = lossTitles(r.date, r.l5);
+        const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
         ['恐慌溫度 ' + r.fear.toFixed(1), '創作文 5 日 ' + r.c5 + ' 篇（熱度 ' + r.cheat + '）・畢業文 5 日 ' + r.l5 + ' 篇'].concat(titles ? ['畢業文：' + titles] : [], ['加權 ' + LB.num(r.taiex, 2)])
-          .concat(r.f_dual ? [DUAL_LIT] : []).concat(near ? LB.evLines(near, !titles) : [])
-          .concat(((nt) => (nt && !(near && near.note) ? ['事件註記：' + nt.note] : []))(e.data.find((q) => q.signal === 'note' && q.start <= r.date && r.date <= q.end)))
+          .concat(r.f_dual ? [DUAL_LIT] : []).concat(near ? LB.evLines(near, !titles).filter((t) => !(drop?.note && t.startsWith('事件：'))) : [])
+          .concat(drop ? dropLines(drop) : [])
           .forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
         tip.hidden = false;

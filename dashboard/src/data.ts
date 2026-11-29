@@ -80,8 +80,9 @@ const backtestEvent = v.object({
 });
 const eventRow = v.variant('signal', [
   backtestEvent,
+  // 大跌段：加權比 60 日高點跌 10% 以上，start 是高點、end（＝date）是最低點；note 是人工說明，可能是空字串
   v.object({
-    ...eventBase, signal: v.literal('note'), note: v.string(), start: date, end: date,
+    ...eventBase, signal: v.literal('drop'), note: v.string(), start: date, end: date, depth: v.number(), ongoing: v.boolean(),
     lit: v.optional(v.never()),
   }),
 ]);
