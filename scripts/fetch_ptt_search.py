@@ -1,5 +1,8 @@
-"""用 PTT 網頁版站內搜尋抓股票版標題（只比對標題），存成 JSON: ts, id, title, nrec"""
-import sys, re, json, time, html, urllib.request, urllib.parse, urllib.error
+"""用 PTT 網頁版站內搜尋抓股票版標題（只比對標題），併進 JSON: ts, id, title, nrec
+既有檔案不會被覆蓋：PTT 已經刪掉的文章保留在檔案裡（見 ptt_store.py）"""
+import sys, os, re, json, time, html, urllib.request, urllib.parse, urllib.error
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ptt_store
 
 q, max_pages, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 rows = []
@@ -21,5 +24,5 @@ for p in range(1, max_pages + 1):
                      "title": html.unescape(m.group(3).strip()), "nrec": n.group(1).strip() if n else ""})
     if p % 20 == 0: print("page", p, "rows", len(rows), flush=True)
     time.sleep(1)
-json.dump(rows, open(out, "w"), ensure_ascii=False)
-print(q, "saved", len(rows), "rows")
+merged, n0 = ptt_store.merge(out, rows)
+print(f"{q} 抓到 {len(rows)} 篇；檔案原有 {n0} 篇，合併後 {len(merged)} 篇")

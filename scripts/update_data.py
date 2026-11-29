@@ -15,6 +15,8 @@ import sys, os, csv, json, time, shutil, tempfile, subprocess, collections, date
 D, OUT = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ptt_store
 TZ = dt.timezone(dt.timedelta(hours=8))
 today = dt.datetime.now(TZ).date()
 m0 = (today.replace(day=1) - dt.timedelta(days=1)).replace(day=1)        # 上個月 1 日
@@ -117,13 +119,7 @@ def ptt():
     pages = int(os.environ.get("PTT_PAGES", "40"))
     run("fetch_ptt_latest.py", str(pages), f"{TMP}/ptt.json")
     new = json.load(open(f"{TMP}/ptt.json"))
-    path = f"{D}/ptt_latest.json"
-    old = {p["id"]: p for p in (json.load(open(path)) if os.path.exists(path) else [])}
-    n0 = len(old)
-    for p in new: old[p["id"]] = p                                   # 同一篇以新抓的推文數為準
-    rows = sorted(old.values(), key=lambda p: p["ts"])
-    with open(path, "w") as f:                                       # 一篇一行，存進 git 時每次只多幾行
-        f.write("[\n" + ",\n".join(json.dumps(p, ensure_ascii=False) for p in rows) + "\n]\n")
+    rows, n0 = ptt_store.merge(f"{D}/ptt_latest.json", new)
     gap = "" if min(p["ts"] for p in new) <= max(p["ts"] for p in rows[:n0] or [{"ts": 0}]) else "（警告：跟上次之間可能有漏抓，請加大 PTT_PAGES）"
     return f"+{len(rows) - n0} 篇，最新 {dt.datetime.fromtimestamp(rows[-1]['ts'], TZ):%Y-%m-%d %H:%M}{gap}"
 

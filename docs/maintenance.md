@@ -87,6 +87,7 @@ curl -sL https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv
 python3 -I scripts/build_dashboard_data.py data dashboard/data                   # 產生網站資料與逐日文章檔 post_days.json
 ```
 
+- PTT 的兩支抓取腳本會併進既有檔案、不覆蓋。PTT 看板篇數滿了會自動刪掉最舊、沒被板主標記的文章（股票版 2019/3 以前的一般文章已經被刪），刪掉的就抓不回來，只剩這裡存的標題。要從頭重抓請先自己刪檔。
 - 融資：FinMind `TaiwanStockTotalMarginPurchaseShortSale`；`scripts/fetch_margin.py` 可直接從證交所抓（較慢，每天一次請求）。融資當晚才公布，只用隔天進場。
 - 三大法人：FinMind `TaiwanStockTotalInstitutionalInvestors`。收盤後才公布，只用隔天開盤進場；自營商受權證、ETF 避險影響大，未納入。
 - 違約交割：證交所「違約公告專區」<https://www.twse.com.tw/zh/announcement/bfigtu.html>，申報日期 = 成交日後第 2 個營業日，金額單位為元；用成交日的成交金額正規化。
