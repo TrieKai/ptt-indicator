@@ -226,7 +226,9 @@
   .lb-backtest-sample .lb-cell-note, [data-backtest-summary] th span { white-space: nowrap; }
   [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
   [data-backtest-controls] .lb-colbtn { display: inline-flex; }
-  [data-backtest-summary].lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
+  :is([data-backtest-summary], #lb-ev-table).lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
+  #lb-ev-table:not(.lb-compact) .lb-event-value { display: none; }
+  #lb-ev-table .lb-event-value, #lb-ev-table .lb-event-progress { white-space: normal; }
   .lb-row-link { display: block; width: fit-content; font-size: var(--fs-cap); color: var(--lamp-blue); }
   .lb-table tr.lb-event-match td { background: var(--wash-blue); }
   .lb-table tr.lb-event-match:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -398,7 +400,6 @@
     [data-backtest-summary].lb-compact th:first-child { width: 38%; }
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
-    #lb-ev-table.lb-compact td:nth-child(2) { white-space: normal; }
     .lb-matrix .lb-short, .lb-sm-only { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
     .lb-top .lb-stamp { display: none; }
@@ -856,7 +857,7 @@
 
     <section class="lb-sec" id="lb-events">
       <h2 tabindex="-1">事件明細</h2>
-      <div class="lb-bar">
+      <div class="lb-bar" data-backtest-controls>
         <select id="lb-evsig" aria-label="訊號">
           <optgroup label="鄉民恐慌">
             <option value="dual">雙重確認</option>
@@ -902,11 +903,12 @@
         </select>
       </div>
       <p class="lb-cap" id="lb-event-location" role="status" hidden></p>
+      <p class="lb-cap" id="lb-event-period-note">期間以交易日計算。— 表示尚未到期或缺少資料。</p>
       <div class="lb-tablewrap">
-        <table class="lb-table" id="lb-ev-table" data-compact data-source="events" data-row-key="signal,date">
+        <table class="lb-table" id="lb-ev-table" data-compact data-source="events" data-row-key="signal,date" aria-label="各筆事件回測結果" aria-describedby="lb-event-period-note">
           <thead><tr>
-            <th data-field="date">日期</th><th data-field="value">當時數值</th><th data-field="tw_close" class="lb-minor">加權收盤</th>
-            <th data-field="tw_ret5" class="lb-minor">加權後 5 日</th><th data-field="tw_ret20">加權後 20 日</th><th data-field="tw_ret60" class="lb-minor">加權後 60 日</th>
+            <th data-field="date">日期<span class="lb-event-value">／數值</span></th><th data-field="value" class="lb-minor">當時數值</th><th data-field="tw_close" class="lb-minor">加權收盤</th>
+            <th data-field="tw_ret5">加權後 5 日</th><th data-field="tw_ret20">加權後 20 日</th><th data-field="tw_ret60" class="lb-minor">加權後 60 日</th>
             <th data-field="tw_further">加權 20 日最低收盤報酬</th><th data-field="tw_ext" class="lb-minor">距加權低／高點</th>
             <th data-field="tp_close" class="lb-minor">櫃買收盤</th>
             <th data-field="tp_ret5" class="lb-minor">櫃買後 5 日</th><th data-field="tp_ret20" class="lb-minor">櫃買後 20 日</th><th data-field="tp_ret60" class="lb-minor">櫃買後 60 日</th>
@@ -915,7 +917,11 @@
           <tbody data-draw="ev-body" data-source="events"></tbody>
         </table>
       </div>
-      <p class="lb-cap">最低／最高收盤報酬以進場價為基準，取亮燈後第 1 至第 20 個交易日的最低／最高收盤價。距低／高點的負天數表示極值出現在亮燈前。單日大跌與乖離以當天收盤進場，其餘用隔天開盤。PTT 當天篇數要到下一個交易日 09:00 才完整。</p>
+      <details class="lb-more">
+        <summary>報酬與天數怎麼看</summary>
+        <p>後 5 日、後 20 日與後 60 日各用亮燈後第 5、20、60 個交易日的收盤價和進場價相比。最低／最高收盤報酬用亮燈後 20 個交易日內的最低／最高收盤價和進場價相比。距低／高點的負天數表示低／高點在亮燈前。</p>
+        <p>單日大跌與乖離用亮燈當天收盤價進場，其餘用下一個交易日的開盤價。PTT 當天篇數要到下一個交易日 09:00 才完整。</p>
+      </details>
     </section>
 
     <section class="lb-sec" id="lb-posts">

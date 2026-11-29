@@ -76,7 +76,7 @@ const eventBase = {
 };
 const backtestEvent = v.object({
   ...eventBase, ...eventFields, signal: v.picklist(backtestSignals),
-  value: v.string(), pending20: v.boolean(), lit: v.string(),
+  value: v.string(), pending20: v.boolean(), trading_days_elapsed: v.optional(count), lit: v.string(),
 });
 const eventRow = v.variant('signal', [
   backtestEvent,

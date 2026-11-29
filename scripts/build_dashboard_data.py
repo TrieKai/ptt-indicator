@@ -354,7 +354,8 @@ for k in BORDER + TORDER + WORDER:
     e, top = ENTRY[k], SIDE[k] == "top"
     keys = TOP if k.startswith("g") and k[1:5] == "comb" else (BOT[:5] if k == "combo5_3" else BOT)
     for i in events[k]:
-        row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "date": days[i].isoformat(), "value": vtext(k, i), "pending20": i + 20 >= N,
+        row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "date": days[i].isoformat(), "value": vtext(k, i),
+               "pending20": i + 20 >= N, "trading_days_elapsed": N - 1 - i,
                "lit": "、".join(NAMES[s] for s in keys if any(flag[s][j] for j in range(i - 4, i + 1))) if "combo" in k else ""}
         if k in CTX: row.update(context(i))
         for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:

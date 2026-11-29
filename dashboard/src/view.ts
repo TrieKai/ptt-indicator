@@ -1140,7 +1140,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 回測表、超額長條、極值距離
   const orderOf = (side: string | undefined): readonly BacktestSignal[] => (side === 'top' ? LB.TORDER : side === 'warn' ? LB.WORDER : LB.BORDER);
   document.querySelectorAll('table[data-compact]').forEach((t) => {
-    const isBacktestSummary = t.hasAttribute('data-backtest-summary');
+    const hasOverview = t.hasAttribute('data-backtest-summary') || t.id === 'lb-ev-table';
     t.classList.add('lb-compact');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-btn lb-colbtn'; b.textContent = '顯示全部欄位'; b.setAttribute('aria-expanded', 'false');
     const wrap = t.closest<HTMLElement>('.lb-tablewrap');
@@ -1151,7 +1151,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const compact = t.classList.toggle('lb-compact');
       b.textContent = compact ? '顯示全部欄位' : '只看重點欄位';
       b.setAttribute('aria-expanded', String(!compact));
-      if (!isBacktestSummary) return;
+      if (!hasOverview) return;
       if (compact) {
         wrap.removeAttribute('tabindex');
         wrap.removeAttribute('role');
@@ -1163,7 +1163,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         wrap.setAttribute('aria-label', '完整回測表');
       }
     });
-    const controls = isBacktestSummary ? t.closest('section')?.querySelector('[data-backtest-controls]') : null;
+    const controls = hasOverview ? t.closest('section')?.querySelector('[data-backtest-controls]') : null;
     if (controls) controls.append(b);
     else wrap.before(b);
   });
@@ -1336,7 +1336,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     });
     const group = (field: EventField) => field.includes('_') ? Number(!field.startsWith(market + '_')) + 1 : 0;
     columns.sort((a, b) => group(a.field) - group(b.field));
-    const prominent: EventField[] = ['date', 'value', `${market}_ret20`, `${market}_further`];
+    const prominent: EventField[] = ['date', `${market}_ret5`, `${market}_ret20`, `${market}_further`];
     columns.forEach(({ th, field }) => {
       th.classList.toggle('lb-minor', !prominent.includes(field));
       if (field.endsWith('_further')) th.textContent = (field.startsWith('tw') ? '加權' : '櫃買') + ' 20 日' + extreme + '收盤報酬';
@@ -1351,15 +1351,23 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tr.classList.add('lb-event-match'); tr.id = 'lb-event-match'; tr.tabIndex = -1;
         match = tr;
       }
-      const pending = (value: MaybeNumber): Cell => [LB.pct(value), value, value == null && r.pending20 ? '尚未滿 20 日' : ''];
       writeCells(tr, headers, columns.map(({ field }) => {
         if (field === 'date') return [displayDate(r.date)];
         if (field === 'value') return [r.value];
         const value = r[field];
         if (field.endsWith('_close')) return [value == null ? '—' : LB.num(value, 2)];
         if (field.endsWith('_ext')) return [value == null ? '—' : (value > 0 ? '+' : '') + value];
-        return field.endsWith('_ret20') || field.endsWith('_further') ? pending(value) : [LB.pct(value), value];
+        return [LB.pct(value), value];
       }));
+      const dateCell = tr.cells[0];
+      const reading = document.createElement('small'); reading.className = 'lb-cell-note lb-event-value'; reading.textContent = r.value;
+      dateCell.append(reading);
+      if (r.pending20 || (r.trading_days_elapsed != null && r.trading_days_elapsed < 60)) {
+        const timing = document.createElement('small'); timing.className = 'lb-cell-note lb-event-progress';
+        if (!r.pending20) timing.classList.add('lb-minor');
+        timing.textContent = r.trading_days_elapsed == null ? '尚未滿 20 日' : '已過 ' + r.trading_days_elapsed + ' 日';
+        dateCell.append(timing);
+      }
       const evidence = eventEvidence(r);
       const sub = LB.evLines(r, !evidence).concat(r.lit ? ['亮燈：' + r.lit] : []);
       if (sub.length || evidence) {
