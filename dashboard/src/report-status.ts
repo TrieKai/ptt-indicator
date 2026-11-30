@@ -4,6 +4,12 @@ import type { Today } from './data.ts';
 const hour = 60 * 60 * 1000;
 const checkInterval = hour / 2;
 
+export function reloadReport(version = Date.now()) {
+  const next = new URL(location.href);
+  next.searchParams.set('report', String(version));
+  location.replace(next.href);
+}
+
 export function taiwanTime(value: unknown): number | null {
   if (typeof value !== 'string') return null;
   const match = /^(\d{4}-\d{2}-\d{2}) ((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
@@ -50,10 +56,7 @@ export function registerReportStatus(today: Today | undefined, dataUrl?: (file: 
 
   let newer: { at: number; label: string } | null = null;
   const loadNewer = () => {
-    if (!newer) return;
-    const next = new URL(location.href);
-    next.searchParams.set('report', String(newer.at));
-    location.replace(next.href);
+    if (newer) reloadReport(newer.at);
   };
   function updateNotice(now: number) {
     const text = reportNotice(now, generatedAt, lastArticle, lastCheck);

@@ -1,5 +1,6 @@
 import { dataNames, isOption, parsePayload } from './data.ts';
 import type { DataName, DataStore, LoadState, Today } from './data.ts';
+import { reloadReport } from './report-status.ts';
 
 type Charts = typeof import('./charts.ts');
 export type Card = typeof import('./card.ts');
@@ -77,26 +78,30 @@ export function createDashboard(today: Today) {
     const loading = [...group.sources].some(waiting) || (group.charts && chartState === 'loading');
     const failed = [...group.sources].filter((n) => store[n].status === 'error');
     const chartFailed = group.charts && chartState === 'error';
+    const needsReload = failed.some((name) => unavailableForPage.has(name));
     group.status.hidden = !loading && !failed.length && !chartFailed;
     group.status.classList.toggle('lb-err', !!failed.length || chartFailed);
+    if (needsReload && group.status.querySelector('[data-reload-report]')) return;
     group.status.replaceChildren();
-    if (loading) { group.status.textContent = '正在載入這個區段…'; return; }
+    if (loading && !needsReload) { group.status.textContent = '正在載入這個區段…'; return; }
     if (!failed.length && !chartFailed) return;
-    group.status.textContent = chartFailed ? '圖表程式暫時無法載入。' : '這個區段有資料暫時無法載入。';
-    if (failed.some((name) => unavailableForPage.has(name))) {
-      group.status.textContent = '這個區段的資料可能已更新。';
-      const update = document.createElement('a');
-      update.href = document.getElementById('lb-report-times') ? '#lb-report-times' : siteUrl('#lb-report-times');
-      update.textContent = '查看資料時間與更新';
-      group.status.append(' ', update);
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'lb-btn';
+    if (needsReload) {
+      action.dataset.reloadReport = '';
+      action.textContent = '重新載入本頁';
+      action.addEventListener('click', () => reloadReport());
+      group.status.append('這頁需要的資料可能已換版。', action);
+      return;
     }
-    const retry = document.createElement('button');
-    retry.type = 'button'; retry.className = 'lb-btn'; retry.textContent = '重試載入';
-    retry.addEventListener('click', () => {
+    group.status.textContent = chartFailed ? '圖表程式暫時無法載入。' : '這個區段有資料暫時無法載入。';
+    action.textContent = '重試載入';
+    action.addEventListener('click', () => {
       failed.forEach(load);
       if (chartFailed) loadCharts();
     });
-    group.status.append(retry);
+    group.status.append(action);
   };
   const notify = (source: DataName | 'charts') => {
     bindings.filter((binding) => source === 'charts' ? binding.chart : binding.sources.includes(source)).forEach(render);
