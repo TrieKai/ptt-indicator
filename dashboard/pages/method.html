@@ -1,5 +1,6 @@
 <div class="lb-pagehead" id="lb-page-method">
   <div class="lb-wrap">
+    <p class="lb-cap lb-stamp lb-stamp-m"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a><small class="lb-stamp-note" data-report-notice hidden></small></p>
     <h1>方法與來源</h1>
     <p class="lb-lede">訊號怎麼算、門檻怎麼定、資料從哪裡來，以及這份回測的限制。</p>
     <nav class="lb-toc" aria-label="本頁主題">
@@ -12,6 +13,7 @@
   <section class="lb-sec" id="lb-def-basis">
     <h2>計算原則</h2>
     <ul class="lb-deflist">
+      <li>回測表的比較：每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是亮燈後的平均報酬比這些日子多（或少）幾個百分點；「贏過配對」是表現比對照日好的事件比例，過熱訊號與偏空警示看「跑輸配對」，也就是表現比對照日差的比例。p 值是同年度隨機抽樣中，平均報酬不低於亮燈事件的比例（過熱訊號與偏空警示：不高於）。這裡同時比較多組訊號與期間，請搭配樣本數解讀。可算出報酬的事件至少 3 筆才列報酬與比較。</li>
       <li>百分位門檻都只用「過去 250 個交易日」的資料，亮燈當下就知道，不偷看未來。回測期間 2019/1 起，2017/6–2018/12 的資料只用來算門檻。</li>
       <li>燈號顏色借用國發會景氣對策信號的配色習慣：藍燈代表偏冷（落底訊號），紅燈代表偏熱（過熱訊號），黃藍燈代表轉弱（偏空警示）。只是顏色慣例，跟國發會的景氣分數無關。</li>
     </ul>

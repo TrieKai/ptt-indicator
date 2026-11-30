@@ -5,7 +5,7 @@
     --ground: #e8eaee; --panel: #ffffff; --panel-2: #f3f4f7; --ink: #1c1f24; --ink-2: #464d58; --ink-3: #5f6671;
     --rule: #d2d5db; --rule-2: #e4e6eb; --rule-ink: #1c1f24;
     --lamp-blue: #2456ad; --lamp-red: #cc3328; --lamp-amber: #d99511; --lamp-green: #2c9152; --lamp-yr: #e0731f; --lamp-off: #8c929b;
-    --wash-blue: #e4ebf7; --wash-red: #f9e5e2; --wash-amber: #f8eed6; --col-today: #eceff4;
+    --wash-blue: #e4ebf7; --wash-red: #f9e5e2; --wash-amber: #f8eed6; --col-today: #eceff4; --drop: #e4e6eb;
     --up: #c22b24; --down: #15734a; --warn: #9a5600; --focus: #2456ad;
     --font: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
     --fs-cap: 0.8125rem; --fs-sm: 0.875rem; --fs-body: 0.9375rem; --fs-h3: 1rem; --fs-h2: 1.25rem;
@@ -20,7 +20,7 @@
       --ground: #0f1113; --panel: #171a1e; --panel-2: #1e2227; --ink: #e8eaed; --ink-2: #c1c6cd; --ink-3: #a1a8b2;
       --rule: #2d3239; --rule-2: #252a30; --rule-ink: #e8eaed;
       --lamp-blue: #5d8ff0; --lamp-red: #ff6457; --lamp-amber: #f0b43c; --lamp-green: #4cc27c; --lamp-yr: #ff9a4d; --lamp-off: #6f7680;
-      --wash-blue: #1b2840; --wash-red: #3a1f1d; --wash-amber: #352a14; --col-today: #272c34;
+      --wash-blue: #1b2840; --wash-red: #3a1f1d; --wash-amber: #352a14; --col-today: #272c34; --drop: #323840;
       --up: #ff6b63; --down: #4cc38a; --warn: #f0a43a; --focus: #7da6f5;
       --shadow-tip: 0 6px 20px rgba(0, 0, 0, 0.5);
       --cds-chart-axis: #7d848e; --cds-chart-reference: #7d848e; --cds-chart-muted: #3d434b;
@@ -31,7 +31,7 @@
     --ground: #0f1113; --panel: #171a1e; --panel-2: #1e2227; --ink: #e8eaed; --ink-2: #c1c6cd; --ink-3: #a1a8b2;
     --rule: #2d3239; --rule-2: #252a30; --rule-ink: #e8eaed;
     --lamp-blue: #5d8ff0; --lamp-red: #ff6457; --lamp-amber: #f0b43c; --lamp-green: #4cc27c; --lamp-yr: #ff9a4d; --lamp-off: #6f7680;
-    --wash-blue: #1b2840; --wash-red: #3a1f1d; --wash-amber: #352a14; --col-today: #272c34;
+    --wash-blue: #1b2840; --wash-red: #3a1f1d; --wash-amber: #352a14; --col-today: #272c34; --drop: #323840;
     --up: #ff6b63; --down: #4cc38a; --warn: #f0a43a; --focus: #7da6f5;
     --shadow-tip: 0 6px 20px rgba(0, 0, 0, 0.5);
     --cds-chart-axis: #7d848e; --cds-chart-reference: #7d848e; --cds-chart-muted: #3d434b;
@@ -122,10 +122,12 @@
   .lb-inputs { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--ink-2); }
   .lb-inputs a { color: var(--ink); white-space: nowrap; }
   .lb-dual { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
-  .lb-dual .lamp { --ls: 20px; margin-top: 2px; }
+  .lb-dual .lamp { --ls: 24px; margin-top: 1px; }
   .lb-dual > p { margin: 0; }
+  .lb-dual > p:first-of-type { line-height: 1.75; }
   .lb-dual > :not(.lamp) { grid-column: 2; }
-  .lb-dual-name { display: block; margin-bottom: 4px; }
+  .lb-dual-name { margin-right: 8px; font-size: var(--fs-h3); font-weight: 900; }
+  .lb-dual .lb-chip { font-size: var(--fs-sm); }
   .lb-dual-conditions { list-style: none; margin: 8px 0; padding: 0; }
   .lb-dual-conditions li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
   .lb-dual-conditions li p { margin: 0; }
@@ -168,6 +170,9 @@
   .lb-fam-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .lb-fam-n { margin: 0 0 0 auto; font-size: 1rem; color: var(--ink-3); }
   .lb-fam-n b { font-size: 2rem; font-weight: 900; color: var(--ink); letter-spacing: -0.02em; }
+  /* 參考類（回測效果不明顯）的計數降一級：灰色、不加粗到 900，不跟偏空警示搶 */
+  .lb-fam-n--ref { font-size: var(--fs-sm); }
+  .lb-fam-n--ref b { font-size: 1.25rem; font-weight: 700; color: var(--ink-2); }
   .lb-lamprow { list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; }
   .lb-lamprow li { display: grid; justify-items: center; gap: 5px; text-align: center; font-size: 0.75rem; line-height: 1.25; color: var(--ink-3); cursor: default; }
   .lb-lamprow li[data-s="on"], .lb-lamprow li[data-s="recent"] { color: var(--ink); font-weight: 500; }
@@ -266,7 +271,7 @@
                 linear-gradient(to left, var(--panel) 40%, transparent) right / 32px 100% no-repeat local,
                 radial-gradient(farthest-side at 100% 50%, rgba(20, 24, 30, 0.16), transparent) right / 12px 100% no-repeat scroll; }
   .lb-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-sm); }
-  .lb-table thead th { text-align: right; font-weight: 500; font-size: var(--fs-cap); color: var(--ink-3); padding: 8px 9px; border-bottom: 1px solid var(--rule-ink); white-space: normal; min-width: 3.6em; text-wrap: balance; line-height: 1.35; vertical-align: bottom; }
+  .lb-table thead th { word-break: keep-all; text-align: right; font-weight: 500; font-size: var(--fs-cap); color: var(--ink-3); padding: 8px 9px; border-bottom: 1px solid var(--rule-ink); white-space: normal; min-width: 3.6em; text-wrap: balance; line-height: 1.35; vertical-align: bottom; }
   .lb-table thead th:first-child { white-space: nowrap; }
   .lb-table td { text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; vertical-align: top; }
   .lb-table th:first-child, .lb-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); z-index: 1; }
@@ -285,11 +290,12 @@
   [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
   #lb-ev-table .lb-event-value { display: none; }
   .lb-nobr { white-space: nowrap; }
+  .lb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   #lb-ev-table .lb-event-value, #lb-ev-table .lb-event-progress { white-space: normal; }
-  .lb-row-link { display: block; width: fit-content; font-size: var(--fs-cap); color: var(--lamp-blue); }
+  .lb-row-link { display: block; width: fit-content; font-size: var(--fs-cap); color: var(--ink-2); }
   .lb-table tr.lb-event-match td { background: var(--wash-blue); }
   .lb-table tr.lb-event-match:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
-  .lb-evidence a { color: var(--lamp-blue); }
+  .lb-evidence a { color: var(--ink-2); }
   .lb-load-state { margin: 0; }
   .lb-load-state .lb-btn { margin-inline-start: 8px; }
   #lb-ev-table tr.lb-has-sub td { border-bottom: 0; padding-bottom: 2px; }
@@ -335,7 +341,7 @@
   .lb-chart-dates output:empty { display: none; }
   .lb-chart .lb-pick { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
   .lb-tip .lb-tip-hint { color: var(--ink-3); }
-  .lb-day-picker > summary { min-height: 34px; color: var(--ink); font-weight: 700; }
+  .lb-day-picker > summary { min-height: 34px; }
   .lb-day-controls input { min-width: 0; }
   .lb-day-controls button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
   .lb-day-reading { margin: 10px 0; color: var(--ink); }
@@ -382,9 +388,9 @@
   .lb-chart text.lb-chart-95 { fill: var(--lamp-blue); font-weight: 700; }
   .lb-chart text.lb-chart-label { font-size: 11px; fill: var(--ink-2); paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round; }
   .lb-chart text.lb-chart-label[data-manual] { fill: var(--ink); font-weight: 500; }
-  .lb-chart .lb-drop { fill: var(--rule-2); }
+  .lb-chart .lb-drop { fill: var(--drop); }
   .lb-chart .lb-drop-low { fill: var(--ink-3); }
-  .lb-drop-key { display: inline-block; width: 14px; height: 10px; background: var(--rule-2); border: 1px solid var(--rule); border-radius: 0; box-sizing: border-box; }
+  .lb-drop-key { display: inline-block; width: 14px; height: 10px; background: var(--drop); border: 1px solid var(--rule); border-radius: 0; box-sizing: border-box; }
   .lb-chart .lb-fund { fill: var(--ink); stroke: var(--color-bg); stroke-width: 1; }
   .lb-chart .lb-fund-line { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
   .lb-fund-key { display: inline-block; width: 8px; height: 8px; margin: 0 2px; background: var(--ink); transform: rotate(45deg); }
@@ -410,8 +416,8 @@
     .lb-top-in { grid-template-columns: 1fr auto; }
     .lb-nav { grid-column: 1 / -1; grid-row: 2; margin: 0 -8px; padding-bottom: 8px; }
   }
-  /* 1080px 以下回測表先只顯示重點欄位，表格上方有「顯示全部欄位」；更寬的螢幕一律顯示全部 */
-  @media (max-width: 1080px) {
+  /* 860px 以下回測表先只顯示重點欄位，表格上方有「顯示全部欄位」；更寬的螢幕（含 1024px 筆電）一律顯示全部 */
+  @media (max-width: 860px) {
     [data-backtest-controls] .lb-colbtn { display: inline-flex; }
     :is([data-backtest-summary], #lb-ev-table).lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
     #lb-ev-table.lb-compact th .lb-event-value { display: inline; }
@@ -437,11 +443,13 @@
     .lb-fams { padding-top: 8px; border-top: 1px solid var(--rule); }
     .lb-dual { margin-top: 10px; padding-top: 10px; }
     .lb-reading-trend { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
+    select, .lb-btn, .lb-date input { min-height: 44px; }   /* 手機的觸控目標 */
     details > summary { min-height: 40px; }
     .lb-share { padding-top: 4px; }
     .lb-fam { padding: 10px 0; gap: 6px; }
     .lb-fam:first-child { padding-top: 10px; }
     .lb-fam-n b { font-size: 1.625rem; }
+    .lb-fam-n--ref b { font-size: 1.125rem; }
     .lb-scale .lamp { --ls: 16px; }
     .lb-scale li { gap: 2px; }
     .lb-reading-num b { font-size: 3.75rem; }
@@ -451,10 +459,10 @@
     .lb-sm { display: inline; }
     .lb-key .lamp { --ls: 11px; }
     .lb-reading-num small { font-size: 1rem; }
-    .lb-scale li { font-size: 0.6875rem; }
+    .lb-scale li { font-size: 0.75rem; }
     .lb-scale li span { white-space: nowrap; }
     .lb-lamprow { gap: 2px; }
-    .lb-lamprow li { font-size: 0.6875rem; }
+    .lb-lamprow li { font-size: 0.75rem; }
     .lb-lamprow .lamp { --ls: 20px; border-width: 2.5px; }
     .lb-lamprow li { gap: 3px; }
     .lb-lampbtn { gap: 3px; padding: 0 0 2px; }
@@ -486,6 +494,7 @@
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
     .lb-matrix .lb-short { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
+    .lb-table td:first-child { word-break: keep-all; }   /* 訊號名稱只在空格或括號前換行，不拆開詞 */
     .lb-top .lb-stamp { display: none; }
     .lb-stamp-m { display: block; text-align: left; white-space: normal; max-width: none; margin: 0 0 6px; }
     .lb-matrix .lb-d { width: 36px; min-width: 26px; }

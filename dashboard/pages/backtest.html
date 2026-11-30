@@ -1,5 +1,6 @@
 <div class="lb-pagehead lb-pagehead--tabs" id="lb-page-backtest">
   <div class="lb-wrap">
+    <p class="lb-cap lb-stamp lb-stamp-m"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a><small class="lb-stamp-note" data-report-notice hidden></small></p>
     <h1>回測</h1>
     <p class="lb-lede">每個訊號亮燈後，加權指數與櫃買指數接下來 5、20、60 個交易日的表現，並和同年、前 5 日漲跌相近的日子比較。</p>
     <p class="lb-cap">回測期間 2019/1 起，樣本少，請保守看待。報酬數字紅色是漲、綠色是跌（台股習慣）；燈號顏色只代表訊號類別。歷史統計不代表未來，也不是投資建議。</p>
@@ -29,9 +30,9 @@
       <div class="lb-tablewrap">
         <table class="lb-table" id="lb-levels" data-compact aria-label="恐慌溫度回測結果" data-backtest-summary data-source="summary" data-row-key="signal,index">
           <thead><tr>
-            <th data-field="name">訊號／等級</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="win20" class="lb-minor">上漲比例</th>
+            <th data-field="name">訊號<wbr>／等級</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="win20" class="lb-minor">上漲比例</th>
             <th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">贏過配對</th><th data-field="ext_within5" class="lb-minor">低點在 ±5 個交易日內</th>
-            <th data-field="further_mean" class="lb-minor">20 日平均最低收盤報酬</th><th data-field="ret60" class="lb-minor">後 60 日</th>
+            <th data-field="further_mean" class="lb-minor">20 日<wbr>平均<wbr>最低收盤<wbr>報酬</th><th data-field="ret60" class="lb-minor">後 60 日</th>
           </tr></thead>
           <tbody data-draw="thermo-levels" data-source="summary status"></tbody>
         </table>
@@ -58,8 +59,8 @@
           <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
             <th data-field="name">訊號</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
             <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日贏過配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日贏過配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日<wbr>贏過配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日<wbr>贏過配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="bottom" data-source="summary"></tbody>
         </table>
@@ -78,8 +79,8 @@
       <div class="lb-tablewrap">
         <table class="lb-table" id="lb-bottom-timing" data-compact data-source="summary" data-row-key="signal,index">
           <thead><tr>
-            <th data-field="name">訊號</th><th data-field="ext_median">距低點中位數（交易日）</th><th data-field="ext_within5">低點在 ±5 日內</th>
-            <th data-field="ext_after" class="lb-minor">低點還在 5 日後</th><th data-field="further_mean">20 日平均最低收盤報酬</th><th data-field="further_big" class="lb-minor">最低收盤較進場低至少 5% 的比例</th><th data-field="off_ext" class="lb-minor">亮燈時距 60 日高點</th>
+            <th data-field="name">訊號</th><th data-field="ext_median">距低點<wbr>中位數<wbr><span class="lb-nobr">（交易日）</span></th><th data-field="ext_within5">低點在 ±5 日內</th>
+            <th data-field="ext_after" class="lb-minor">低點還在 5 日後</th><th data-field="further_mean">20 日<wbr>平均<wbr>最低收盤<wbr>報酬</th><th data-field="further_big" class="lb-minor">最低收盤<wbr>較進場低<wbr>至少 5%<wbr>的比例</th><th data-field="off_ext" class="lb-minor">亮燈時<wbr>距 60 日<wbr>高點</th>
           </tr></thead>
           <tbody data-draw="timing-body" data-side="bottom" data-source="summary"></tbody>
         </table>
@@ -100,8 +101,8 @@
           <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
             <th data-field="name">訊號</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
             <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日<wbr>跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日<wbr>跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="top" data-source="summary"></tbody>
         </table>
@@ -120,8 +121,8 @@
       <div class="lb-tablewrap">
         <table class="lb-table" id="lb-top-timing" data-compact data-source="summary" data-row-key="signal,index">
           <thead><tr>
-            <th data-field="name">訊號</th><th data-field="ext_median">距高點中位數（交易日）</th><th data-field="ext_within5">高點在 ±5 日內</th>
-            <th data-field="ext_after" class="lb-minor">高點還在 5 日後</th><th data-field="further_mean">20 日平均最高收盤報酬</th><th data-field="further_big" class="lb-minor">最高收盤較進場高至少 5% 的比例</th><th data-field="off_ext" class="lb-minor">亮燈時距 60 日低點</th>
+            <th data-field="name">訊號</th><th data-field="ext_median">距高點<wbr>中位數<wbr><span class="lb-nobr">（交易日）</span></th><th data-field="ext_within5">高點在 ±5 日內</th>
+            <th data-field="ext_after" class="lb-minor">高點還在 5 日後</th><th data-field="further_mean">20 日<wbr>平均<wbr>最高收盤<wbr>報酬</th><th data-field="further_big" class="lb-minor">最高收盤<wbr>較進場高<wbr>至少 5%<wbr>的比例</th><th data-field="off_ext" class="lb-minor">亮燈時<wbr>距 60 日<wbr>低點</th>
           </tr></thead>
           <tbody data-draw="timing-body" data-side="top" data-source="summary"></tbody>
         </table>
@@ -142,8 +143,8 @@
           <thead><tr class="lb-grp-h"><th colspan="3"></th><th colspan="3">亮燈後平均報酬</th><th colspan="7">和走勢相近的日子比較</th></tr><tr>
             <th data-field="name">項目</th><th data-field="n">20 日 <span>樣本</span></th><th data-field="entry" class="lb-minor">進場</th>
             <th data-field="ret5" class="lb-minor">後 5 日</th><th data-field="ret20" class="lb-hl">20 日 <span>平均報酬</span></th><th data-field="ret60" class="lb-minor">後 60 日</th>
-            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
-            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
+            <th data-field="excess5" class="lb-minor">5 日超額 <small>百分點</small></th><th data-field="excess20">20 日超額 <small>百分點</small></th><th data-field="beat20" class="lb-minor">20 日<wbr>跑輸配對</th><th data-field="p20" class="lb-minor">20 日 p 值</th>
+            <th data-field="excess60" class="lb-minor">60 日超額 <small>百分點</small></th><th data-field="beat60" class="lb-minor">60 日<wbr>跑輸配對</th><th data-field="p60" class="lb-minor">60 日 p 值</th>
           </tr></thead>
           <tbody data-draw="sum-body" data-side="warn" data-source="summary"></tbody>
         </table>
@@ -161,8 +162,8 @@
       <div class="lb-tablewrap">
         <table class="lb-table" id="lb-warn-timing" data-compact data-source="summary" data-row-key="signal,index">
           <thead><tr>
-            <th data-field="name">項目</th><th data-field="ext_median">距低點中位數（交易日）</th><th data-field="ext_within5">低點在 ±5 日內</th>
-            <th data-field="ext_after" class="lb-minor">低點還在 5 日後</th><th data-field="further_mean">20 日平均最低收盤報酬</th><th data-field="further_big" class="lb-minor">最低收盤較進場低至少 5% 的比例</th><th data-field="off_ext" class="lb-minor">亮燈時距 60 日高點</th>
+            <th data-field="name">項目</th><th data-field="ext_median">距低點<wbr>中位數<wbr><span class="lb-nobr">（交易日）</span></th><th data-field="ext_within5">低點在 ±5 日內</th>
+            <th data-field="ext_after" class="lb-minor">低點還在 5 日後</th><th data-field="further_mean">20 日<wbr>平均<wbr>最低收盤<wbr>報酬</th><th data-field="further_big" class="lb-minor">最低收盤<wbr>較進場低<wbr>至少 5%<wbr>的比例</th><th data-field="off_ext" class="lb-minor">亮燈時<wbr>距 60 日<wbr>高點</th>
           </tr></thead>
           <tbody data-draw="timing-body" data-side="warn" data-source="summary"></tbody>
         </table>
@@ -223,10 +224,10 @@
           <thead><tr>
             <th data-field="date">日期<span class="lb-event-value">／數值</span></th><th data-field="value" class="lb-minor">當時數值</th><th data-field="tw_close" class="lb-minor">加權收盤</th>
             <th data-field="tw_ret5">加權後 5 日</th><th data-field="tw_ret20">加權後 20 日</th><th data-field="tw_ret60" class="lb-minor">加權後 60 日</th>
-            <th data-field="tw_further">加權 20 日最低收盤報酬</th><th data-field="tw_ext" class="lb-minor">距加權低／高點</th>
+            <th data-field="tw_further">加權 20 日<wbr>最低收盤<wbr>報酬</th><th data-field="tw_ext" class="lb-minor">距加權低／高點</th>
             <th data-field="tp_close" class="lb-minor">櫃買收盤</th>
             <th data-field="tp_ret5" class="lb-minor">櫃買後 5 日</th><th data-field="tp_ret20" class="lb-minor">櫃買後 20 日</th><th data-field="tp_ret60" class="lb-minor">櫃買後 60 日</th>
-            <th data-field="tp_further" class="lb-minor">櫃買 20 日最低收盤報酬</th><th data-field="tp_ext" class="lb-minor">距櫃買低／高點</th>
+            <th data-field="tp_further" class="lb-minor">櫃買 20 日<wbr>最低收盤<wbr>報酬</th><th data-field="tp_ext" class="lb-minor">距櫃買低／高點</th>
           </tr></thead>
           <tbody data-draw="ev-body" data-source="events"></tbody>
         </table>

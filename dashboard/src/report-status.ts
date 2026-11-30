@@ -14,9 +14,10 @@ export function taiwanTime(value: unknown): number | null {
 // 看板沒人發文（週末、深夜）時最新發文會是幾小時前，但資料是新的，不需要提醒。舊資料沒有 checked，才退回看最新發文。
 export function reportNotice(now: number, generated: number | null, posted: number | null, checked: number | null = null): string {
   const age = (time: number | null) => time == null ? 0 : Math.floor((now - time) / hour);
-  if (age(generated) >= 3) return '目前畫面的資料約 ' + age(generated) + ' 小時前產生';
-  if (checked != null) return age(checked) >= 2 ? 'PTT 已約 ' + age(checked) + ' 小時沒有抓到新資料' : '';
-  if (age(posted) >= 3) return '最後收錄的文章約 ' + age(posted) + ' 小時前發出';
+  // 從讀者的角度寫：哪裡可能不是最新，影響到什麼
+  if (age(generated) >= 3) return '網頁資料約 ' + age(generated) + ' 小時前產生，可能不是最新';
+  if (checked != null) return age(checked) >= 2 ? 'PTT 約 ' + age(checked) + ' 小時沒有更新，之後的文章還沒算進溫度' : '';
+  if (age(posted) >= 3) return '最新收錄的文章約 ' + age(posted) + ' 小時前發出';
   return '';
 }
 

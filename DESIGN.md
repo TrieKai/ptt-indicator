@@ -21,6 +21,7 @@ colors:
   wash-red: "#f9e5e2"
   wash-amber: "#f8eed6"
   col-today: "#eceff4"
+  drop: "#e4e6eb"
   up: "#c22b24"
   down: "#15734a"
   warn: "#9a5600"
@@ -45,6 +46,7 @@ colors:
   wash-red-dark: "#3a1f1d"
   wash-amber-dark: "#352a14"
   col-today-dark: "#272c34"
+  drop-dark: "#323840"
   up-dark: "#ff6b63"
   down-dark: "#4cc38a"
   warn-dark: "#f0a43a"
@@ -253,6 +255,7 @@ A near-monochrome ink-and-paper report with four lamp hues that each mean exactl
 - **Rule** (rule), **Light Rule** (rule-2), **Ink Rule** (rule-ink): panel borders and row dividers / table body lines and chart grid / the 2px heading underline and table header line.
 - **Lamp Off** (lamp-off): the hollow ring of an unlit lamp and the matrix's off dot; #8c929b keeps 3:1 against white so off lamps stay visible to low-vision readers.
 - **Today Column** (col-today): the matrix's latest-day column, a step off the panel in both themes.
+- **Drop** (drop): the 大跌段 shading on the main chart and its legend key; its own dark value (#323840) so the band stays visible on the dark panel.
 - Dark mode swaps every token for its `-dark` value (ground #0f1113, panel #171a1e, ink #e8eaed); lamps brighten rather than darken. It follows `prefers-color-scheme` unless `data-theme="light"`, and `data-theme="dark"` forces it.
 
 ### Named Rules
@@ -290,18 +293,20 @@ A near-monochrome ink-and-paper report with four lamp hues that each mean exactl
 
 Four pages share one top bar: 今天 (home), 回測, PTT 文章, 方法與來源 (`/`, `backtest/`, `posts/`, `method/`). Each is a single column of stacked report panels inside a 1240px container with 24px gutters (16px at ≤720px).
 
-- **Top bar:** sticky, on the ground colour, 1px rule beneath, min-height 60px (52px mobile). Three-column grid: brand, page nav, data stamp. `scroll-padding-top` is the bar's real height plus 12px: 76px above 1080px, 126px at ≤1080px (two rows), 88px at ≤720px. `view.ts` also writes the measured height to `--lb-top-h` for things that stick under it. A 「跳到主要內容」 skip link (ink pill) sits above the viewport until focused.
+- **Top bar:** sticky, on the ground colour, 1px rule beneath, min-height 60px (52px mobile). Three-column grid: brand, page nav, data stamp. `scroll-padding-top` is the bar's real height plus 12px: 76px above 1080px, 126px at ≤1080px (two rows), 88px at ≤720px. `view.ts` also writes the measured height to `--lb-top-h` for things that stick under it. A 「跳到主要內容」 skip link (ink pill) sits above the viewport until focused. On phones the bar's data stamp hides; every page carries it instead as the first line of its own band (today band or page head).
 - **Page head (回測, PTT 文章, 方法與來源, 404):** full-width white band with a bottom rule like the today band, 28px/24px padding (16px/14px mobile): the page title at 1.25rem 900, one lede line in ink-2 (max 46em) and, on 回測, the caveat caption. 回測's section tabs are a white bar of their own right below the band. On 方法與來源 a contents row of the five topic links (14px ink-2, wrapping, 18px gaps) sits under the lede.
 - **404 (`404.html`):** the same page head, then one panel listing the four pages as ruled rows (page name 16px 700 link, one ink-2 line of what is there). It sets `<base>` to the site root because GitHub Pages serves it at any depth, and loads no script.
 - **Today band:** full-width white band with a bottom rule, 32px/28px vertical padding, grid 5fr : 6fr with a 56px column gap and three areas. Left top (reading): title, numeral and level chip, the what-line, the 5-day post counts linking to PTT 文章, the scale, then 雙重確認 with its plain subtitle. Left below (links): 比較近期變化, 溫度怎麼看與歷史回測, 資料時間與更新. Right (lamps): 其他訊號 header, lamp key, the 落底訊號 and 偏空警示 rows, the 過熱訊號 count line, then 分享.
 - **Main:** panels in a grid with a 16px gap (12px mobile), each padded 24 / 24 / 22 with a 14px internal stack.
 - **Rhythm:** 4 / 6 / 8 / 10 / 14 / 16 / 18 / 24 / 32px; nothing larger than 56px.
 
-**At ≤1080px:** the page nav drops to its own full-width second row in the top bar; backtest summary and event tables start with their key columns.
+**At ≤1080px:** the page nav drops to its own full-width second row in the top bar.
+
+**At ≤860px:** backtest summary and event tables start with their key columns.
 
 **At ≤960px:** the today band becomes one column in DOM order: reading, then the lamps, then the links, so a phone reader sees what is lit right after 雙重確認.
 
-**At ≤720px:** panels bleed 8px into the gutter (margin 0 -8px, padding 18/14/16). The top-bar stamp hides in favour of the in-band stamp, and a 「看恐慌溫度走勢」 button joins the links. Lamp rows shrink to 20px lamps with 2px gaps; four-character lamp labels split into two halves so they break cleanly (空單／佔比). Disclosure summaries are 40px tall. The matrix shows 5 days at a time with 較早／較新 paging, repeats its date row under each group, drops the threshold and last-lit columns, and swaps to short names (min 6.5em) with the threshold as a small line beneath that never splits the operator from the number. Table first columns wrap within 7.5–9.5em. 回測's tab bar stops sticking.
+**At ≤720px:** panels bleed 8px into the gutter (margin 0 -8px, padding 18/14/16). The top-bar stamp hides in favour of the in-band stamp, and a 「看恐慌溫度走勢」 button joins the links. Lamp rows shrink to 20px lamps with 2px gaps; four-character lamp labels split into two halves so they break cleanly (空單／佔比). Disclosure summaries are 40px tall; selects, buttons and date inputs are 44px. Lamp-row and scale labels are 12px. The matrix shows 5 days at a time with 較早／較新 paging, repeats its date row under each group, drops the threshold and last-lit columns, and swaps to short names (min 6.5em) with the threshold as a small line beneath that never splits the operator from the number. Table first columns wrap within 7.5–9.5em. 回測's tab bar stops sticking.
 
 ## Elevation & Depth
 
@@ -330,13 +335,13 @@ A circle with a ring and an optional inner dot, sized by `--ls` (14px default).
 - Sizes: 26px lamp rows, 20px scale and dual, 13px matrix and key, 12px legends, 11px group headers.
 
 ### Lamp Row
-One row per family: title, then a 參考 tag (落底訊號) or, only when something lit, the 「近 5 日有警示」 warn chip (偏空警示), then the count right-aligned: how many of the family's signals lit in the last 5 trading days, 900 2rem, with "/ N". Below it an 8-column grid of lamps with 12px labels; lit and recent labels turn ink 500. Fixed signal order so a lamp's position never moves day to day. Rows separate with 1px rules, padding 16px. 過熱訊號 is a single line instead of a row: one 18px family lamp (on if any lit today, recent if any in 5 days), the name, 參考, 「近 5 個交易日亮過 N／8 項」 and a link to 燈號明細.
+One row per family: title, then a 參考 tag (落底訊號) or, only when something lit, the 「近 5 日有警示」 warn chip (偏空警示), then the count right-aligned: how many of the family's signals lit in the last 5 trading days, with "/ N". The weight follows the evidence: 偏空警示's count is 900 2rem, while reference families (參考, whose backtests show no clear edge) drop to 700 1.25rem in ink-2 (1.125rem on phones) so a large number never reads as a call. Below it an 8-column grid of lamps with 12px labels; lit and recent labels turn ink 500. Fixed signal order so a lamp's position never moves day to day. Each signal has one short name (signals.ts `FAM`, e.g. 外資大賣, 空單大增) used on lamp rows, the phone matrix, chart labels, the strip and the share card; the full name appears in explanations and the desktop matrix. A `|` in a short name marks where it breaks in a narrow column (5日|增空單); four-character names split in half. Rows separate with 1px rules, padding 16px. 過熱訊號 is a single line instead of a row: one 18px family lamp (on if any lit today, recent if any in 5 days), the name, 參考, 「近 5 個交易日亮過 N／8 項」 and a link to 燈號明細.
 
 ### Thermometer Scale
 A five-step ordered list on a 2px ink top rule: 平常 <80, 留意, 偏恐慌, 恐慌, 極度恐慌 ≥95. Each step a 20px blue lamp; only the current step is lit, with its name at ink 900.
 
 ### Lamp Matrix
-Signals × last 20 trading days. Sticky name column (min 11.5em) with names as underline-on-hover buttons that open the signal's event history; hovering or focusing a name shows its plain explanation in the shared tooltip, and on touch a tap opens the explanation with a 「看歷史上每一次亮燈」 link instead of leaving the page. 30px rows on rule-2 lines, ink-rule header. Group header rows carry an 11px lit family lamp, the group name and 「近 5 個交易日 N／total 項」 (落底, 過熱, 偏空) inside a sticky-left span, so the label stays in view while days scroll. Today's column sits on col-today with a bold date. Value column right-aligned, the 今日值 cell bold. Rows hover to panel-2.
+Signals × last 20 trading days. Sticky name column (min 11.5em) with names as underline-on-hover buttons that open the signal's event history; hovering or focusing a name shows its plain explanation in the shared tooltip, and on touch a tap opens the explanation with a 「看歷史上每一次亮燈」 link instead of leaving the page. 30px rows on rule-2 lines, ink-rule header. Group header rows carry an 11px lit family lamp, the group name and 「近 5 個交易日 N／total 項」 (落底, 過熱, 偏空) inside a sticky-left span, so the label stays in view while days scroll. Today's column sits on col-today with a bold date; the value column's header carries that date (最新值 11/27). 加權單日跌 ≥3% is a comparison, not a scored signal, so it sits in its own last group 「對照（不計分）」 with a hollow group lamp, and the chart's hover lists it separately from 「當天亮燈」. Value column right-aligned, the 今日值 cell bold. Rows hover to panel-2.
 - **Keyboard:** lamp cells are focusable with one tab stop per row (today's cell), roving with Left/Right, Home/End and Up/Down (skipping group and repeated date rows); inset 2px focus ring. Escape hides the tooltip.
 - **Cell tooltip:** one shared fixed tooltip (`#lb-mtip`, role=status) that escapes the scroll container and re-places itself on window and table scroll, above the cell or below it when there is no room. Lines: the date (marked 最新一天 for today), the lit state, that day's value with its threshold (from the status `recent` array), then today's value with threshold and the last-lit date.
 
@@ -344,7 +349,7 @@ Signals × last 20 trading days. Sticky name column (min 11.5em) with names as u
 White, 1px rule border, 3px radius, 24px padding. Heading 1.25rem 900 over a 2px ink rule. Lead paragraph in ink-2, max 48em. 方法與來源 is one panel per topic holding a bulleted list (15px ink-2, line-height 1.8, max 46em).
 
 ### Tables
-Separate borders with no spacing (so the sticky first column keeps its rules), 14px, right-aligned tabular figures, sticky left label column on panel. Up to 1080px wide, summary and event tables start with key columns and one page-wide 「顯示全部欄位」 toggle switches every table together and is remembered for the tab (sessionStorage); wider screens always show every column. A trailing parenthetical in a name (（對照）) never breaks. Headers 13px 500 ink-3, balanced wrap, ink rule below; body rows on rule-2. Clickable rows hover to panel-2; the current row sits on wash-blue at 700. Combination rows (combo) are bold. Event rows carry a caption sub-row joined with "｜" separators.
+Separate borders with no spacing (so the sticky first column keeps its rules), 14px, right-aligned tabular figures, sticky left label column on panel. Headers break only at marked word boundaries (`<wbr>` with `word-break: keep-all`: 20 日／平均／最低收盤／報酬). On phones the name column breaks only at spaces and before brackets, and keeps ≥95, ≥3% and （對照） whole and 「5 日」 together. Up to 860px wide, summary and event tables start with key columns and one page-wide 「顯示全部欄位」 toggle switches every table together and is remembered for the tab (sessionStorage); wider screens, 1024px laptops included, always show every column. A trailing parenthetical in a name (（對照）) never breaks. Headers 13px 500 ink-3, balanced wrap, ink rule below; body rows on rule-2. Clickable rows hover to panel-2; the current row sits on wash-blue at 700. Combination rows (combo) are bold. Event rows carry a caption sub-row joined with "｜" separators.
 
 ### Chips
 Inline 13px 700 labels, 3px radius, line-height 1.7, padding 0 8px. A chip with `hidden` is removed, not left as an empty box. Neutral: 1px rule border, ink-3. The level chip beside the reading is the one larger variant (14px, padding 1px 10px). Toned: borderless on a wash with the family colour as text (bottom / top), warn uses ochre text on amber wash.
@@ -358,7 +363,7 @@ The top-bar data stamp keeps its date line on one line (`white-space: nowrap`, m
 Top-bar page links (今天, 回測, PTT 文章, 方法與來源): 14px 500 ink-2, 6px 12px padding (36px tall on mobile), 4px radius. Hover to panel-2/ink; the current page (`aria-current="page"`, set at build time) inverts to ink background with panel text at 700. Transitions 150ms ease-out.
 
 ### Section tabs (回測)
-A white bar of its own under the page head, with a bottom rule; on desktop it sticks under the top bar (`top: var(--lb-top-h)`), on phones it scrolls away. Links: 恐慌溫度, 落底訊號, 過熱訊號, 偏空警示, a 1px rule divider, then 事件明細. Each tab is 44px tall, 15px 500 ink-2 (14px on mobile, with two-character labels), with an 11px lit family lamp before the label. The current tab is ink at 700 with a 2px ink underline that sits on the bar's bottom rule; hover shows a rule-colour underline. Only the current section is shown; the URL hash chooses it, and a 56px (52px mobile) `scroll-margin-top` on the sections keeps the tabs in view when a link scrolls to one.
+A white bar of its own under the page head, with a bottom rule; on desktop it sticks under the top bar (`top: var(--lb-top-h)`), on phones it scrolls away. Links: 恐慌溫度, 落底訊號, 過熱訊號, 偏空警示, a 1px rule divider, then 事件明細. Each tab click adds a history entry, so 上一頁 returns to the previous section. Each tab is 44px tall, 15px 500 ink-2 (14px on mobile, with two-character labels), with an 11px lit family lamp before the label. The current tab is ink at 700 with a 2px ink underline that sits on the bar's bottom rule; hover shows a rule-colour underline. Only the current section is shown; the URL hash chooses it, and a 56px (52px mobile) `scroll-margin-top` on the sections keeps the tabs in view when a link scrolls to one.
 
 ### Tooltips
 Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, max 280px, tooltip-lift shadow. Absolute inside charts; the matrix uses the `.lb-tip--fixed` variant (position fixed, z-index 20) so it is never clipped by the table's scroll container.
@@ -373,7 +378,8 @@ Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, m
 - Thermometer: blue line over a wash-blue area, dashed (4 3) reference lines: 90 in ink-3, 95 in lamp-blue (only the signal threshold takes the family colour). Left labels 0, 50, 90; 95 is labelled at the right end in lamp-blue 700 (24px right margin), and there is no 100 label. The temperature panel is 130px tall, 120px on phones.
 - Grid rule-2, axis #8c929b, hover rule and drag-select band in chart-muted at 0.3.
 - Touch (main chart): two fingers zoom around their midpoint (down to about a month), one finger drags sideways when the window is shorter than all data, a tap picks the trading day, and vertical swipes scroll the page (`touch-action: pan-y`). Touch shows no hover tooltip.
-- Status line above the chart: until a day is picked it is the gesture hint (touch or mouse wording by pointer type); once picked it shows that day's index level and temperature with a 「看數值與文章」 link that opens the day panel below. Zooming to a window without the picked day keeps the pick and restores it after 重設範圍. 重設範圍 only shows while zoomed; the strip choice lives in 「自訂日期與燈號列」.
+- Hover tooltip (mouse): date, index level, temperature and 偏空, the 5-day post counts and at most two 畢業文 titles, 雙重確認, 當天亮燈, the comparison signal on its own line, one line for a 大跌段, the 國安基金 marker, and a marker's name and value; event notes and themes stay in 「查看圖上事件」.
+- Status line above the chart: until a day is picked it is the gesture hint (touch or mouse wording by pointer type, plus a screen-reader-only note pointing keyboard users to 「查交易日與文章」); once picked it shows that day's index level and temperature with a 「看數值與文章」 link that opens the day panel below. Zooming to a window without the picked day keeps the pick and restores it after 重設範圍. 重設範圍 only shows while zoomed; the strip choice lives in 「自訂日期與燈號列」.
 
 ## Do's and Don'ts
 

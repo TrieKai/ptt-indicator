@@ -30,7 +30,7 @@
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
 | `dashboard/src/data.ts` | valibot 資料格式；建置與瀏覽器都用它驗證 |
-| `dashboard/src/signals.ts` | 共用標籤（`dualTitle`、燈號簡稱、溫度等級） |
+| `dashboard/src/signals.ts` | 共用標籤（雙重確認的名稱與說明、`shortDay` 日期、燈號短名 `FAM`、溫度等級）。燈號短名只在這裡定義一次 |
 | `dashboard/src/card.ts` | 分享圖卡；連結預覽圖（og:image）也是它畫的 |
 | `README.md`、`docs/maintenance.md` | 給讀者的介紹；給維護者的執行、部署、排程與重現研究指令 |
 

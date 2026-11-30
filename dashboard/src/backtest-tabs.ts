@@ -29,9 +29,10 @@ export function registerBacktestTabs(onShow: () => void): BacktestTabs | null {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (link.hash === location.hash) return;
     const url = new URL(location.href);
     url.hash = link.hash;
-    history.replaceState(null, '', url);
+    history.pushState(null, '', url);   // 留下歷史紀錄：上一頁回到前一段
     show(link.hash.slice(1));
   });
   const follow = () => show(location.hash.slice(1));

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T05:40:12+00:00",
+  "generatedAt": "2026-11-30T08:07:45+00:00",
   "title": "Design System: 台股落底訊號回測",
   "extensions": {
     "colorMeta": {
@@ -791,7 +791,7 @@
       "name": "Family lamp row",
       "kind": "custom",
       "refersTo": "lamp-row-lamp",
-      "description": "A family as a row of lamps with how many lit in the last 5 trading days (落底 /7 and 偏空 /3 on the home page; 過熱 as a one-line count). Reference families carry a 參考 tag.",
+      "description": "A family as a row of lamps with how many lit in the last 5 trading days. 偏空警示's count is 900 2rem; reference families (落底 /7, tagged 參考) drop to 700 1.25rem ink-2 so the number never reads as a call; 過熱 is a one-line count. Short names come from one list (signals.ts FAM).",
       "html": "<div class=\"ds-fam\"><div class=\"ds-fam-h\"><b class=\"ds-fam-t\">偏空警示</b><span class=\"ds-chip ds-chip--warn\">近 5 日有警示</span><span class=\"ds-fam-n\"><b>2</b> / 3</span></div><ol class=\"ds-row\"><li class=\"is-lit\"><i class=\"ds-l ds-l--on\"></i>淨空單</li><li class=\"is-lit\"><i class=\"ds-l ds-l--recent\"></i>空單佔比</li><li><i class=\"ds-l\"></i>增空單</li></ol></div>",
       "css": ".ds-fam{font-family:\"Noto Sans TC\",system-ui,sans-serif;color:var(--ink,#1c1f24);display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--rule,#d2d5db);max-width:420px}.ds-fam-h{display:flex;align-items:baseline;gap:10px}.ds-fam-t{font-size:1rem;font-weight:700}.ds-fam-n{margin-left:auto;color:var(--ink-3,#5f6671)}.ds-fam-n b{font-size:2rem;font-weight:900;color:var(--ink,#1c1f24);letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.ds-chip{display:inline-block;padding:0 8px;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.7}.ds-chip--warn{background:var(--wash-amber,#f8eed6);color:var(--warn,#9a5600)}.ds-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.ds-row li{display:grid;justify-items:center;gap:5px;font-size:.75rem;line-height:1.25;color:var(--ink-3,#5f6671)}.ds-row li.is-lit{color:var(--ink,#1c1f24);font-weight:500}.ds-l{position:relative;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:3px solid var(--lamp-off,#8c929b)}.ds-l::after{content:\"\";position:absolute;inset:22%;border-radius:50%}.ds-l--on,.ds-l--recent{border-color:var(--lamp-amber,#d99511) var(--lamp-blue,#2456ad) var(--lamp-blue,#2456ad) var(--lamp-amber,#d99511)}.ds-l--on{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}.ds-l--recent::after{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}"
     },

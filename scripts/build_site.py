@@ -73,7 +73,10 @@ levels = [(0, "平常", "<80"), (80, "留意", "80–85"), (85, "偏恐慌", "85
 limit, level, level_range = next(row for row in reversed(levels) if t >= row[0])
 og_title = f"鄉民恐慌溫度 {t:.1f}（{level}）｜台股落底訊號回測"
 dual = st["dual"]
-dual_today = "本交易日已同時達標" if dual["value"] == 1 else "本交易日未同時達標"
+def short_day(iso):   # 同 dashboard/src/signals.ts 的 shortDay：寫明是哪一天
+    d = __import__("datetime").date.fromisoformat(iso)
+    return f"{d.month}/{d.day}（{'一二三四五六日'[d.weekday()]}）"
+dual_today = short_day(dual["asof"]) + (" 同時達標" if dual["value"] == 1 else " 未同時達標")
 dual_recent = "近 5 個交易日曾達標" if dual["value"] == 0 and dual["lit5"] == 1 else ""
 og_desc = (f"雙重確認（PTT 畢業文、創作文與大盤跌幅）{dual_today}"
            + (f"（{dual_recent}）" if dual_recent else "")
@@ -116,6 +119,7 @@ def seed_today(page):
         "sc-wscore": str(st["wscore"]["value"]),
         "sc-score": str(st["score"]["value"]),
         "sc-gscore": str(st["gscore"]["value"]),
+        "asof-day": e(short_day(thermo["asof"])),
     }
     for key, value in values.items():
         tag = rf'(<(?P<tag>[a-z]+)\b[^>]*\bdata-(?:draw|seed)="{key}"[^>]*>)[^<]*(</(?P=tag)>)'
