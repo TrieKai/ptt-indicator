@@ -31,11 +31,12 @@ Returns keep red-up/green-down as text only, never on lamps.
 STORY: Within one glance, the visitor sees today's fear reading and how many lamps are lit per family. The plain-language context and sample sizes sit beside it. Scrolling reaches the lamp matrix: which signals lit, and when. From there the visitor drills into backtests and events. Every lamp traces back to its value, threshold, last-lit date and definition.
 
 FIRST VIEWPORT:
-- Sticky top bar: title, section nav, 資料日 and PTT time.
-- Today band, left: 鄉民恐慌溫度 numeral 98.0 at about 88px, a level chip, a horizontal 0–100 scale with stops at 80/85/90/95, a context line, and the 雙重確認 lamp.
-- Today band, right: three lamp rows (落底 7, 過熱 8, 偏空 3), each with its score and a 「≥3 亮燈」 note.
+- Sticky top bar: title, the four-page nav, 資料日 and PTT time; a skip link before it.
+- Today band, left: 鄉民恐慌溫度 numeral 98.0 at about 88px, a level chip, a context line with the 5-day 創作文／畢業文 counts linking to PTT 文章, a horizontal 0–100 scale with stops at 80/85/90/95, and the 雙重確認 lamp titled 「雙重確認」 with a plain subtitle. Below it the explainers: 比較近期變化, 溫度怎麼看與歷史回測, 資料時間與更新.
+- Today band, right: 落底訊號 (count / 7, tagged 參考) and 偏空警示 (count / 3) lamp rows, then a 過熱訊號 count line (/ 8, 參考) linking to 燈號明細, then 分享 as an outline button. Counts are how many signals lit in the last 5 trading days (user decision after the 2026-11-30 critique: show the count and mark it 參考).
 - Below the today band (order changed at the user's request, 2026-11-26): 恐慌溫度與指數走勢 starts at the fold (the two charts merged into one at the user's request, 2026-11-29: index on top, fear temperature below, lamp rows optional and off by default), then the lamp matrix (signals × last 20 trading days), then a link to the 回測 page. The backtests live on their own page since 2026-11-29 (溫度分級 is the first tab).
-- The lamp legend (「燈號怎麼看」) sits above the three lamp rows, at the user's request.
+- The lamp legend (「燈號怎麼看」) sits above the lamp rows, at the user's request.
+- Phones (≤960px single column): reading, then the lamps (never collapsed), then the explainers, so what is lit shows on the first screen.
 - No primary CTA: the action is reading. The nav is the action.
 
 FORM: IMPECCABLE'S PICK, #1 of 7 grounded candidates; seed:593087ef747e7778. Signature interaction: in the lamp matrix, hovering or focusing a lamp shows its date and value, and choosing a signal row opens that signal's event history.

@@ -16,6 +16,7 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 - 只更新 PTT：`python3 -I scripts/update_data.py data dashboard/data --only ptt`
 - 某個來源失敗會保留舊資料、繼續其他來源，最後列出成功／失敗；衍生的 CSV 列數若比原本少 1% 以上會拒絕覆寫。
 - 下一個交易日 09:00 之後的 PTT 文章，那天還沒有收盤資料，先列在文章表並標「尚未收盤，暫不計分」。
+- 找不到網址時的 `404.html` 會把連結指到 `SITE_URL` 的路徑；本機要預覽它，用 `SITE_URL=http://localhost:8000/ python3 -I scripts/build_site.py dashboard site` 建置，再開 http://localhost:8000/404.html。
 - 開發時可單獨跑 `npm run typecheck`。claude.ai 私人版用 `npm run build:fragment` 產生 `dashboard/.build/fragment.html`：四頁的內容依序排在同一頁，頁首導覽改成頁內連結。
 
 ## 自己架一份（GitHub Pages）

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T12:00:01+00:00",
+  "generatedAt": "2026-11-30T05:40:12+00:00",
   "title": "Design System: 台股落底訊號回測",
   "extensions": {
     "colorMeta": {
@@ -412,7 +412,7 @@
       "lamp-off": {
         "role": "neutral",
         "displayName": "Lamp Off",
-        "canonical": "#b9bec6",
+        "canonical": "#8c929b",
         "tonalRamp": [
           "#242629",
           "#3b3f44",
@@ -427,7 +427,7 @@
       "lamp-off-dark": {
         "role": "neutral",
         "displayName": "Lamp Off (dark)",
-        "canonical": "#4b525b",
+        "canonical": "#6f7680",
         "tonalRamp": [
           "#242629",
           "#3b3f44",
@@ -785,15 +785,15 @@
       "refersTo": "lamp",
       "description": "Signature lamp: lit today, lit within 5 days (dot in ring), off; plus the split 偏空 lamp.",
       "html": "<span class=\"ds-lamps\"><i class=\"ds-lamp ds-lamp--bottom\" data-s=\"on\"></i><i class=\"ds-lamp ds-lamp--bottom\" data-s=\"recent\"></i><i class=\"ds-lamp\" data-s=\"off\"></i><i class=\"ds-lamp ds-lamp--top\" data-s=\"on\"></i><i class=\"ds-lamp ds-lamp--warn\" data-s=\"on\"></i><i class=\"ds-lamp ds-lamp--warn\" data-s=\"recent\"></i></span>",
-      "css": ".ds-lamps{display:inline-flex;gap:12px;align-items:center}.ds-lamp{--c:var(--lamp-off,#b9bec6);--fill:var(--c);position:relative;display:inline-block;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:3px solid var(--lamp-off,#b9bec6)}.ds-lamp::after{content:\"\";position:absolute;inset:22%;border-radius:50%}.ds-lamp--bottom{--c:var(--lamp-blue,#2456ad)}.ds-lamp--top{--c:var(--lamp-red,#cc3328)}.ds-lamp--warn{--c:var(--lamp-amber,#d99511);--fill:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}.ds-lamp[data-s=\"on\"]{border-color:var(--c);background:var(--fill)}.ds-lamp[data-s=\"recent\"]{border-color:var(--c)}.ds-lamp[data-s=\"recent\"]::after{background:var(--fill)}.ds-lamp--warn[data-s=\"on\"],.ds-lamp--warn[data-s=\"recent\"]{border-color:var(--lamp-amber,#d99511) var(--lamp-blue,#2456ad) var(--lamp-blue,#2456ad) var(--lamp-amber,#d99511)}"
+      "css": ".ds-lamps{display:inline-flex;gap:12px;align-items:center}.ds-lamp{--c:var(--lamp-off,#8c929b);--fill:var(--c);position:relative;display:inline-block;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:3px solid var(--lamp-off,#8c929b)}.ds-lamp::after{content:\"\";position:absolute;inset:22%;border-radius:50%}.ds-lamp--bottom{--c:var(--lamp-blue,#2456ad)}.ds-lamp--top{--c:var(--lamp-red,#cc3328)}.ds-lamp--warn{--c:var(--lamp-amber,#d99511);--fill:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}.ds-lamp[data-s=\"on\"]{border-color:var(--c);background:var(--fill)}.ds-lamp[data-s=\"recent\"]{border-color:var(--c)}.ds-lamp[data-s=\"recent\"]::after{background:var(--fill)}.ds-lamp--warn[data-s=\"on\"],.ds-lamp--warn[data-s=\"recent\"]{border-color:var(--lamp-amber,#d99511) var(--lamp-blue,#2456ad) var(--lamp-blue,#2456ad) var(--lamp-amber,#d99511)}"
     },
     {
       "name": "Family lamp row",
       "kind": "custom",
       "refersTo": "lamp-row-lamp",
-      "description": "A family score as a row of lamps with the count of lit ones.",
-      "html": "<div class=\"ds-fam\"><div class=\"ds-fam-h\"><b class=\"ds-fam-t\">偏空警示</b><span class=\"ds-chip ds-chip--warn\">≥3 亮燈</span><span class=\"ds-fam-n\"><b>2</b> / 3</span></div><ol class=\"ds-row\"><li class=\"is-lit\"><i class=\"ds-l ds-l--on\"></i>淨空單</li><li class=\"is-lit\"><i class=\"ds-l ds-l--recent\"></i>空單佔比</li><li><i class=\"ds-l\"></i>增空單</li></ol></div>",
-      "css": ".ds-fam{font-family:\"Noto Sans TC\",system-ui,sans-serif;color:var(--ink,#1c1f24);display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--rule,#d2d5db);max-width:420px}.ds-fam-h{display:flex;align-items:baseline;gap:10px}.ds-fam-t{font-size:1rem;font-weight:700}.ds-fam-n{margin-left:auto;color:var(--ink-3,#5f6671)}.ds-fam-n b{font-size:2rem;font-weight:900;color:var(--ink,#1c1f24);letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.ds-chip{display:inline-block;padding:0 8px;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.7}.ds-chip--warn{background:var(--wash-amber,#f8eed6);color:var(--warn,#9a5600)}.ds-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.ds-row li{display:grid;justify-items:center;gap:5px;font-size:.75rem;line-height:1.25;color:var(--ink-3,#5f6671)}.ds-row li.is-lit{color:var(--ink,#1c1f24);font-weight:500}.ds-l{position:relative;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:3px solid var(--lamp-off,#b9bec6)}.ds-l::after{content:\"\";position:absolute;inset:22%;border-radius:50%}.ds-l--on,.ds-l--recent{border-color:var(--lamp-amber,#d99511) var(--lamp-blue,#2456ad) var(--lamp-blue,#2456ad) var(--lamp-amber,#d99511)}.ds-l--on{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}.ds-l--recent::after{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}"
+      "description": "A family as a row of lamps with how many lit in the last 5 trading days (落底 /7 and 偏空 /3 on the home page; 過熱 as a one-line count). Reference families carry a 參考 tag.",
+      "html": "<div class=\"ds-fam\"><div class=\"ds-fam-h\"><b class=\"ds-fam-t\">偏空警示</b><span class=\"ds-chip ds-chip--warn\">近 5 日有警示</span><span class=\"ds-fam-n\"><b>2</b> / 3</span></div><ol class=\"ds-row\"><li class=\"is-lit\"><i class=\"ds-l ds-l--on\"></i>淨空單</li><li class=\"is-lit\"><i class=\"ds-l ds-l--recent\"></i>空單佔比</li><li><i class=\"ds-l\"></i>增空單</li></ol></div>",
+      "css": ".ds-fam{font-family:\"Noto Sans TC\",system-ui,sans-serif;color:var(--ink,#1c1f24);display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--rule,#d2d5db);max-width:420px}.ds-fam-h{display:flex;align-items:baseline;gap:10px}.ds-fam-t{font-size:1rem;font-weight:700}.ds-fam-n{margin-left:auto;color:var(--ink-3,#5f6671)}.ds-fam-n b{font-size:2rem;font-weight:900;color:var(--ink,#1c1f24);letter-spacing:-0.02em;font-variant-numeric:tabular-nums}.ds-chip{display:inline-block;padding:0 8px;border-radius:3px;font-size:.8125rem;font-weight:700;line-height:1.7}.ds-chip--warn{background:var(--wash-amber,#f8eed6);color:var(--warn,#9a5600)}.ds-row{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.ds-row li{display:grid;justify-items:center;gap:5px;font-size:.75rem;line-height:1.25;color:var(--ink-3,#5f6671)}.ds-row li.is-lit{color:var(--ink,#1c1f24);font-weight:500}.ds-l{position:relative;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:3px solid var(--lamp-off,#8c929b)}.ds-l::after{content:\"\";position:absolute;inset:22%;border-radius:50%}.ds-l--on,.ds-l--recent{border-color:var(--lamp-amber,#d99511) var(--lamp-blue,#2456ad) var(--lamp-blue,#2456ad) var(--lamp-amber,#d99511)}.ds-l--on{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}.ds-l--recent::after{background:linear-gradient(135deg,var(--lamp-amber,#d99511) 50%,var(--lamp-blue,#2456ad) 50%)}"
     },
     {
       "name": "Ruled report panel",
@@ -828,12 +828,12 @@
       "css": ".ds-bar{display:inline-flex;gap:8px;align-items:center}.ds-ctl{font-family:\"Noto Sans TC\",system-ui,sans-serif;font-size:.875rem;color:var(--ink,#1c1f24);background:var(--panel,#fff);border:1px solid var(--rule,#d2d5db);border-radius:4px;min-height:34px;box-sizing:border-box}.ds-ctl:hover{border-color:var(--ink-3,#5f6671)}.ds-ctl:focus-visible{outline:2px solid var(--focus,#2456ad);outline-offset:2px}.ds-btn{padding:4px 12px;cursor:pointer;background:var(--panel-2,#f3f4f7)}.ds-btn:active{background:var(--rule-2,#e4e6eb)}.ds-sel{padding:4px 28px 4px 10px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-3,#5f6671) 50%),linear-gradient(135deg,var(--ink-3,#5f6671) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}"
     },
     {
-      "name": "Section nav",
+      "name": "Page nav",
       "kind": "nav",
       "refersTo": "nav-link",
-      "description": "Sticky top-bar section links; current section inverts to ink.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"true\">今天</a><a href=\"#\">燈號明細</a><a href=\"#\">恐慌溫度</a><a href=\"#\">回測</a></nav>",
-      "css": ".ds-nav{display:flex;gap:2px;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--ground,#e8eaee);padding:12px}.ds-nav a{padding:6px 10px;border-radius:4px;font-size:.875rem;font-weight:500;color:var(--ink-2,#464d58);text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-nav a:hover{background:var(--panel-2,#f3f4f7);color:var(--ink,#1c1f24)}.ds-nav a:focus-visible{outline:2px solid var(--focus,#2456ad);outline-offset:2px}.ds-nav a[aria-current=\"true\"]{background:var(--ink,#1c1f24);color:var(--panel,#fff)}"
+      "description": "Sticky top-bar links to the four pages (今天, 回測, PTT 文章, 方法與來源); the current page inverts to ink at 700.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">今天</a><a href=\"#\">回測</a><a href=\"#\">PTT 文章</a><a href=\"#\">方法與來源</a></nav>",
+      "css": ".ds-nav{display:flex;gap:2px;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--ground,#e8eaee);padding:12px}.ds-nav a{padding:6px 12px;border-radius:4px;font-size:.875rem;font-weight:500;color:var(--ink-2,#464d58);text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-nav a:hover{background:var(--panel-2,#f3f4f7);color:var(--ink,#1c1f24)}.ds-nav a:focus-visible{outline:2px solid var(--focus,#2456ad);outline-offset:2px}.ds-nav a[aria-current=\"page\"]{font-weight:700;background:var(--ink,#1c1f24);color:var(--panel,#fff)}"
     },
     {
       "name": "Tooltip",
@@ -842,6 +842,14 @@
       "description": "The only lifted surface: chart hover detail, and the fixed matrix-cell tooltip that escapes the scroll container.",
       "html": "<div class=\"ds-tip\"><b>2022/10/25</b><div>創作文爆量：亮燈</div><div>那天數值 14 篇（門檻 ≥ 9 篇）</div><div>今日值 6 篇（門檻 ≥ 9 篇）</div><div>上次亮燈 2022/10/25</div></div>",
       "css": ".ds-tip{display:inline-block;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--panel,#fff);color:var(--ink,#1c1f24);border:1px solid var(--rule,#d2d5db);box-shadow:0 6px 20px rgba(20,24,30,.16);border-radius:4px;padding:8px 10px;font-size:.8125rem;line-height:1.55;max-width:280px}.ds-tip b{font-weight:700}"
+    },
+    {
+      "name": "Section tabs",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "回測 page: one section at a time. Underline tabs on a white bar that sticks under the top bar on desktop; the current tab is ink 700 with a 2px ink underline on the bar's bottom rule; family tabs lead with an 11px lit lamp.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"true\"><i class=\"ds-tl\" style=\"--c:#2456ad\"></i>恐慌溫度</a><a href=\"#\"><i class=\"ds-tl\" style=\"--c:#2456ad\"></i>落底訊號</a><a href=\"#\"><i class=\"ds-tl\" style=\"--c:#cc3328\"></i>過熱訊號</a><a href=\"#\"><i class=\"ds-tl ds-tl--warn\"></i>偏空警示</a><span class=\"ds-sep\"></span><a href=\"#\">事件明細</a></nav>",
+      "css": ".ds-tabs{display:flex;flex-wrap:wrap;gap:2px;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--panel,#fff);border-bottom:1px solid var(--rule,#d2d5db);padding:0 12px}.ds-tabs a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--ink-2,#464d58);font-size:.9375rem;font-weight:500;text-decoration:none}.ds-tabs a:hover{color:var(--ink,#1c1f24);border-bottom-color:var(--rule,#d2d5db)}.ds-tabs a[aria-current=\"true\"]{color:var(--ink,#1c1f24);font-weight:700;border-bottom-color:var(--ink,#1c1f24)}.ds-tl{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}.ds-tl--warn{background:linear-gradient(135deg,#d99511 50%,#2456ad 50%)}.ds-sep{width:1px;margin:12px 6px 13px;background:var(--rule,#d2d5db)}"
     }
   ],
   "narrative": {

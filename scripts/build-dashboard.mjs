@@ -16,7 +16,7 @@ if (process.argv.includes('--fragment')) {
   const anchors = { './': '#lb-today', 'backtest/': '#lb-page-backtest', 'posts/': '#lb-page-posts', 'method/': '#lb-page-method' };
   const [layout, ...bodies] = await Promise.all(['dashboard/layout.html', ...pages.map((page) => `dashboard/pages/${page}.html`)]
     .map((file) => readFile(file, 'utf8')));
-  const html = (layout + '\n<main class="lb" id="lb-root">\n' + bodies.join('\n') + '</main>\n')
+  const html = (layout + '\n<main class="lb" id="lb-root" tabindex="-1">\n' + bodies.join('\n') + '</main>\n')
     .replace(/href="(\.\/|backtest\/|posts\/|method\/)([^"]*)"/g, (_, page, rest) => `href="${rest || anchors[page]}"`);
   await mkdir(outdir, { recursive: true });
   await writeFile(`${outdir}/fragment.html`, html + '<script>\n' + result.outputFiles[0].text + '</script>\n');
@@ -29,8 +29,9 @@ if (process.argv.includes('--fragment')) {
   });
   await Promise.all([
     build({ ...shared, entryPoints: ['dashboard/src/card-view.ts'], outfile: `${outdir}/assets/card-view.js`, format: 'iife' }),
+    // 圖表用到的 d3 函式（charts.ts），圖表出現在畫面上時才載入
+    build({ ...shared, entryPoints: ['dashboard/src/charts.ts'], outfile: `${outdir}/assets/charts.js`, format: 'iife', globalName: 'LBCharts' }),
     build({ ...shared, entryPoints: ['dashboard/src/card-preview.ts'], outfile: `${outdir}/card.js`, format: 'iife' }),
-    copyFile('node_modules/d3/dist/d3.min.js', `${outdir}/assets/d3.min.js`),
     copyFile('node_modules/d3/LICENSE', `${outdir}/assets/d3-LICENSE.txt`),
     copyFile('node_modules/valibot/LICENSE.md', `${outdir}/assets/valibot-LICENSE.md`),
   ]);

@@ -237,7 +237,7 @@ NAMES = {"creative": "PTT 創作文爆量", "loss": "PTT 畢業／虧損文", "m
          "hot_ptt": "PTT 過熱文爆量", "turnover": "成交金額爆量", "margin_up": "融資金額 20 日大增", "foreign_buy": "外資 5 日大買超（佔成交額）",
          "stretch": "加權乖離 120 日線", "gcombo3": "過熱分數 ≥3", "gcombo4": "過熱分數 ≥4",
          "pc_high": "選擇權 P/C 成交量比偏高", "pc_low": "選擇權 P/C 成交量比偏低", "fut_short": "外資淨空單比 60 日平均大增", "fut_long": "外資期貨淨多單極端",
-         "vix_high": "美國 VIX 恐慌", "vix_low": "美國 VIX 過度安逸", "fut_ratio_short": "外資淨空單佔比比 60 日平均升高", "fut_ratio_long": "外資淨多單佔全市場未平倉（極端）",
+         "vix_high": "美國 VIX 恐慌", "vix_low": "美國 VIX 過度安逸", "fut_ratio_short": "外資淨空單佔比較 60 日平均升高", "fut_ratio_long": "外資淨多單佔全市場未平倉（極端）",
          "fut_chg_short": "外資 5 日大增空單", "fut_chg_long": "外資 5 日大增多單", "twd_dep": "台幣 5 日急貶", "twd_app": "台幣 5 日急升", "pc_oi_high": "P/C 未平倉比偏高（參考）", "pc_oi_low": "P/C 未平倉比偏低（參考）",
          "foreign_raw": "外資 5 日大賣超（金額，舊版）", "default_raw": "違約金額爆量（金額，舊版）"}
 BORDER = ["dual", "thermo95", "thermo90", "thermo85", "thermo80", "combo4", "combo3", "combo5_3", "vix_high", "pc_high", "foreign", "margin", "default", "loss", "creative", "bigdrop"]

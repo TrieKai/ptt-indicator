@@ -1,13 +1,13 @@
 // 今日圖卡：網頁上的「分享今天」與連結預覽圖（og:image）共用這一份畫法。
 // 圖卡一律用淺色，1200 × 630（連結預覽的標準比例）；scale 2 給分享用的高解析度版本。
-import { dualStatus, dualTitle, FAM, temperatureLevels as LEVELS } from './signals.ts';
+import { dualDetail, dualName, dualStatus, FAM, temperatureLevels as LEVELS } from './signals.ts';
 import type { DailyRow, Family, LampSignal, LampState, StatusRow, SummaryRow } from './data.ts';
 
-// 落底面、過熱面只當參考（分數回測不顯著，2026/11/27 起不顯示分數）；偏空警示照舊
-const FAM_INFO = { bottom: ['落底面', 'score', 7], top: ['過熱面', 'gscore', 8], warn: ['偏空警示', 'wscore', 3] } as const;
+// 落底訊號、過熱訊號只當參考（分數回測不顯著），跟網頁一樣標「參考」並畫出近 5 日亮過幾項；偏空警示照舊
+const FAM_INFO = { bottom: ['落底訊號', 'score', 7], top: ['過熱訊號', 'gscore', 8], warn: ['偏空警示', 'wscore', 3] } as const;
 const C = {
   ground: '#e8eaee', panel: '#ffffff', ink: '#1c1f24', ink2: '#464d58', ink3: '#5f6671', rule: '#d2d5db', rule2: '#e4e6eb',
-  blue: '#2456ad', red: '#cc3328', amber: '#d99511', green: '#2c9152', yr: '#e0731f', off: '#b9bec6',
+  blue: '#2456ad', red: '#cc3328', amber: '#d99511', green: '#2c9152', yr: '#e0731f', off: '#8c929b',
   washBlue: '#e4ebf7', washRed: '#f9e5e2', washAmber: '#f8eed6', warn: '#9a5600',
 };
 const FAMC = { bottom: C.blue, top: C.red, warn: C.amber };
@@ -27,7 +27,7 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
     if (dailyLast[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
-  const fams = (['bottom', 'warn'] as const).map((key) => {   // 過熱面回測沒有效果，2026/11/27 起圖卡不畫
+  const fams = (['bottom', 'warn'] as const).map((key) => {   // 過熱訊號回測沒有效果，2026/11/27 起圖卡不畫
     const [name, scoreSig, of] = FAM_INFO[key], sc = st(scoreSig), v = sc ? sc.value : 0;
     const on = key === 'warn' ? v >= 1 : v >= 3;
     const ref = key !== 'warn';
@@ -57,19 +57,28 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
 type CardModel = NonNullable<ReturnType<typeof model>>;
 
 export const text = (m: CardModel) => '鄉民恐慌溫度 ' + m.thermo.toFixed(1) + '（' + m.level + '）'
-  + (m.dual ? '・' + dualTitle + '，' + m.dual.text + (m.dual.recent ? '（近 5 個交易日曾達標）' : '') : '') + '（收盤資料日 ' + m.asof + '）';
+  + (m.dual ? '・' + dualName + '（' + dualDetail + '）' + m.dual.text + (m.dual.recent ? '，近 5 個交易日曾達標' : '') : '') + '（收盤資料日 ' + m.asof + '）';
 
 // 圖卡上出現的字（先載入字型的對應字集）
 const glyphs = (m: CardModel) => ['台股落底訊號回測資料日鄉民恐慌溫度/100（）≥平常留意偏恐慌極度0123456789.+-–%<>',
   '2019 年起達 95 共次，低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
-  dualTitle + '本交易日已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待資料收盤',
+  dualName + dualDetail + '本交易日已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待資料收盤',
   'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.fams.map((f) => f.name + f.chip + f.lamps.map((l) => l.label).join('')).join('') : '',
   'VIXP/C高低外資賣買融資減增違約期貨多單量能乖離淨空佔比警示亮燈未達參考面'].join('');
+// 網頁的字型設定檔是背景載入的（不擋第一個畫面）：按分享時可能還沒到，先等 Noto Sans TC 的字型宣告出現
+const notoDeclared = () => {
+  let found = false;
+  document.fonts.forEach((face) => { if (face.family.replace(/["']/g, '') === 'Noto Sans TC') found = true; });
+  return found;
+};
+
 export const fontsReady = async (m: CardModel) => {
   if (!document.fonts || !document.fonts.load) return;
+  const deadline = Date.now() + 5000;
+  while (!notoDeclared() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
   const t = glyphs(m);
   const load = Promise.all(['400', '500', '700', '900'].map((w) => document.fonts.load(w + ' 24px "Noto Sans TC"', t)));
-  await Promise.race([load, new Promise((r) => setTimeout(r, 5000))]);
+  await Promise.race([load, new Promise((r) => setTimeout(r, Math.max(0, deadline - Date.now())))]);
 };
 
 const lampAt = (g: CanvasRenderingContext2D, x: number, y: number, r: number, fam: Family | null, s: LampState) => {
@@ -160,20 +169,18 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     cav.flatMap((line) => wrap(g, line, LW)).forEach((ln, i) => g.fillText(ln, L, 464 + i * 20));
   }
 
-  // 右：落底面、偏空警示、PTT 文章與大盤跌幅是否達標
+  // 右：落底訊號、偏空警示、雙重確認是否達標
   const R = 628, RW = W - 48 - R;
   m.fams.forEach((f, k) => {
     const top = 92 + k * 132;
     g.fillStyle = C.ink; g.font = '700 23px ' + FONT; g.fillText(f.name, R, top + 32);
     const nmw = g.measureText(f.name).width;
     chip(g, R + nmw + 12, top + 24, f.chip, f.on ? f.key : null, 17);
-    if (!f.ref) {   // 參考燈號不畫分數
-      g.textAlign = 'right';
-      g.fillStyle = C.ink3; g.font = '500 21px ' + FONT; g.fillText('/ ' + f.of, W - 48, top + 36);
-      const ow = g.measureText('/ ' + f.of).width;
-      g.fillStyle = C.ink; g.font = '900 44px ' + FONT; g.fillText(String(f.score), W - 48 - ow - 6, top + 38);
-      g.textAlign = 'left';
-    }
+    g.textAlign = 'right';
+    g.fillStyle = C.ink3; g.font = '500 21px ' + FONT; g.fillText('/ ' + f.of, W - 48, top + 36);
+    const ow = g.measureText('/ ' + f.of).width;
+    g.fillStyle = C.ink; g.font = '900 44px ' + FONT; g.fillText(String(f.score), W - 48 - ow - 6, top + 38);
+    g.textAlign = 'left';
     const slot = RW / 8;
     f.lamps.forEach((l, i) => {
       const cx = R + slot * i + slot / 2;
@@ -187,7 +194,7 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     const y = 92 + m.fams.length * 132 + 40;
     lampAt(g, R + 12, y, 12, m.dual.s === 'off' ? null : 'bottom', m.dual.s);
     const sx = R + 34;
-    g.fillStyle = C.ink; g.font = '700 20px ' + FONT; g.fillText(dualTitle, sx, y + 7);
+    g.fillStyle = C.ink; g.font = '700 20px ' + FONT; g.fillText(dualName, sx, y + 7);
     const sw = chip(g, sx, y + 32, m.dual.text, m.dual.s === 'on' ? 'bottom' : null, 16);
     g.font = '400 16px ' + FONT; g.fillStyle = C.ink2;
     if (m.dual.recent) g.fillText('近 5 個交易日曾達標', sx + sw + 12, y + 38);

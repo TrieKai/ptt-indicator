@@ -3,12 +3,13 @@
 
 用法: python3 -I scripts/build_site.py dashboard site
 輸入: dashboard/layout.html（全部 CSS 與頁首）＋ dashboard/pages/*.html（各頁內容）
-輸出: site/index.html（今天）、site/backtest/、site/posts/、site/method/ 各一個 index.html、
+輸出: site/index.html（今天）、site/backtest/、site/posts/、site/method/ 各一個 index.html、site/404.html、
       site/data/{daily,events,summary,status,posts,post_days,report}.json、版本化資料檔、
       site/assets/、site/card.js、site/card.html、site/og/.target
 """
 import sys, os, shutil, json, hashlib, html, re, subprocess
 from pathlib import Path
+from urllib.parse import urlparse
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ versioned_data = {n: json.dumps({k: v for k, v in payload.items() if k != "meta"
                   for n, payload in payloads.items()}
 data_versions = {n: content_version(contents) for n, contents in versioned_data.items()}
 asset_versions = {name: content_version((BUILD / "assets" / filename).read_bytes())
-                  for name, filename in {"charts": "d3.min.js", "card": "card-view.js"}.items()}
+                  for name, filename in {"charts": "charts.js", "card": "card-view.js"}.items()}
 dashboard_version = content_version((BUILD / "assets" / "dashboard.js").read_bytes())
 status_data = payloads["status"]
 status, summary, daily = status_data["rows"], payloads["summary"]["rows"], payloads["daily"]["rows"]
@@ -74,7 +75,7 @@ og_title = f"鄉民恐慌溫度 {t:.1f}（{level}）｜台股落底訊號回測"
 dual = st["dual"]
 dual_today = "本交易日已同時達標" if dual["value"] == 1 else "本交易日未同時達標"
 dual_recent = "近 5 個交易日曾達標" if dual["value"] == 0 and dual["lit5"] == 1 else ""
-og_desc = (f"PTT 畢業文、創作文與大盤跌幅，{dual_today}"
+og_desc = (f"雙重確認（PTT 畢業文、創作文與大盤跌幅）{dual_today}"
            + (f"（{dual_recent}）" if dual_recent else "")
            + f"。偏空警示近 5 個交易日 {st['wscore']['value']}/3 項。"
            f"收盤資料日 {st['thermo']['asof'].replace('-', '/')}。歷史統計不代表未來，也不是投資建議。")
@@ -97,7 +98,7 @@ def seed_today(page):
         "stamp": stamp,
         "report-close": e(date(thermo["asof"])),
         "report-ptt": e(date(thermo.get("ptt_asof"))),
-        "report-ptt-checked": e(date(thermo.get("ptt_checked"))),
+        "report-ptt-checked": e(date(thermo.get("ptt_checked")) if thermo.get("ptt_checked") else "尚無記錄"),
         "report-generated": e(date(generated)),
         "thermo-val": f"{t:.1f}",
         "thermo-chip": e(f"{level}（{level_range}）"),
@@ -113,6 +114,8 @@ def seed_today(page):
         "dual-last": "上次達標 " + date(dual["last_lit"]),
         **{f"dual-check-{key}": "達標" if passed else "未達標" for key, passed in dual.get("checks", {}).items()},
         "sc-wscore": str(st["wscore"]["value"]),
+        "sc-score": str(st["score"]["value"]),
+        "sc-gscore": str(st["gscore"]["value"]),
     }
     for key, value in values.items():
         tag = rf'(<(?P<tag>[a-z]+)\b[^>]*\bdata-(?:draw|seed)="{key}"[^>]*>)[^<]*(</(?P=tag)>)'
@@ -123,9 +126,11 @@ def seed_today(page):
     if dual["value"] == 1:
         page = page.replace(' data-draw="dual-pill"', ' data-tone="bottom" data-draw="dual-pill"', 1)
     dual_lamp = "on" if dual["value"] else "recent" if dual["lit5"] else "off"
-    warn_today = any(daily[-1].get(f"f_{sig}") == 1 for sig in ("fut_short", "fut_ratio_short", "fut_chg_short"))
-    warn_lamp = "on" if warn_today else "recent" if st["wscore"]["value"] else "off"
-    for key, lamp in [("dual-lamp", dual_lamp), ("warn-lamp", warn_lamp)]:
+    family_lamp = lambda sigs, score: ("on" if any(daily[-1].get(f"f_{sig}") == 1 for sig in sigs)
+                                       else "recent" if st[score]["value"] else "off")
+    warn_lamp = family_lamp(("fut_short", "fut_ratio_short", "fut_chg_short"), "wscore")
+    top_lamp = family_lamp(("vix_low", "pc_low", "fut_long", "foreign_buy", "margin_up", "turnover", "hot_ptt", "stretch"), "gscore")
+    for key, lamp in [("dual-lamp", dual_lamp), ("warn-lamp", warn_lamp), ("top-lamp", top_lamp)]:
         page = page.replace(f'data-draw="{key}" data-source="status" data-s="missing"', f'data-draw="{key}" data-source="status" data-s="{lamp}"')
     return page
 
@@ -146,9 +151,16 @@ def og_tags(url, title, desc):
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{e(SITE_URL + OG_NAME + "?v=" + OG_VER)}">
 """
-FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
+FONT_CSS = "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+FONTS = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">"""
+<link rel="stylesheet" href="{FONT_CSS}">"""
+# 網頁：Noto Sans TC 的設定檔約 135KB（4 種粗細、432 組字型），以前要等它下載完才畫出第一個字。
+# 改成背景載入：先用系統字顯示，設定檔到了再換上（字型本身原本就是 display=swap，一樣會先顯示系統字）
+FONTS_ASYNC = f"""<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="{FONT_CSS}" id="lb-fonts" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{FONT_CSS}"></noscript>"""
 card_js = card_json.replace("</", "<\\/")   # 避免資料裡的 </ 提前結束 <script>
 CARD_HTML = f"""<!doctype html>
 <html lang="zh-Hant">
@@ -218,7 +230,7 @@ def assemble(page_id, body):
     layout = LAYOUT.replace(f'data-page="{page_id}"', f'data-page="{page_id}" aria-current="page"', 1)
     if page_id != "index":   # 首頁的 h1 是站名；其他頁的 h1 是頁名
         layout = layout.replace('<h1 class="lb-brand">', '<p class="lb-brand">', 1).replace("</h1>", "</p>", 1)
-    return layout + f'\n<main class="lb" id="lb-root" data-page="{page_id}">\n' + body + "</main>\n"
+    return layout + f'\n<main class="lb" id="lb-root" data-page="{page_id}" tabindex="-1">\n' + body + "</main>\n"
 
 gc_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
            if GOATCOUNTER else "")
@@ -233,11 +245,26 @@ for page_id, path, name, desc in PAGES:
     head = (HEAD.replace("%REDIRECT%", "" if sub else REDIRECT)
             .replace("%TITLE%", e(title)).replace("%DESC%", e(desc if sub else HOME_DESC))
             .replace("%OG%", og_tags(SITE_URL + path, title if sub else og_title, desc if sub else og_desc))
-            .replace("%FONTS%", FONTS).replace("%DASHBOARD%", dashboard_version)
+            .replace("%FONTS%", FONTS_ASYNC).replace("%DASHBOARD%", dashboard_version)
             .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", gc_head + "</head>"))
     out = Path(OUT, path, "index.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(relink(head + seed_today(assemble(page_id, body)) + foot, sub), encoding="utf-8")
+
+# 找不到的網址：GitHub Pages 對這個網站底下任何找不到的路徑都回這一頁（可能在任何一層），所以用 <base> 讓連結都從網站根目錄算。
+# 這頁不載入程式；頁首的資料時間是建置時寫進去的
+BASE_PATH = urlparse(SITE_URL).path or "/"
+head404 = (HEAD.replace("%REDIRECT%", f'<base href="{e(BASE_PATH)}">\n<meta name="robots" content="noindex">\n')
+           .replace("%TITLE%", e("找不到這個頁面｜台股落底訊號回測"))
+           .replace("%DESC%", e("找不到這個網址。網站分成今天、回測、PTT 文章、方法與來源四頁。"))
+           .replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC))
+for script in ('<script type="application/json" id="dashboard-today">%TODAY%</script>\n',
+               '<script type="module" src="assets/dashboard.js?v=%DASHBOARD%"></script>\n'):
+    assert head404.count(script) == 1, script
+    head404 = head404.replace(script, "")
+body404 = Path(SRC, "pages", "404.html").read_text(encoding="utf-8")
+page404 = seed_today(assemble("404", body404)).replace('<a class="lb-skip" href="#lb-root">跳到主要內容</a>\n', "", 1)   # 有 <base>，# 連結會跳回首頁
+Path(OUT, "404.html").write_text(relink(head404 + page404 + foot, False), encoding="utf-8")
 with open(os.path.join(OUT, "data", "report.json"), "w", encoding="utf-8") as f:
     json.dump({"generated_at": generated}, f, separators=(",", ":"))
 shutil.copytree(BUILD / "assets", Path(OUT, "assets"), dirs_exist_ok=True)

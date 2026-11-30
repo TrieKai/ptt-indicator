@@ -1,11 +1,11 @@
 import { dataNames, isOption, parsePayload } from './data.ts';
 import type { DataName, DataStore, LoadState, Today } from './data.ts';
 
-type Charts = typeof import('d3');
+type Charts = typeof import('./charts.ts');
 export type Card = typeof import('./card.ts');
 declare global {
   interface Window {
-    d3?: Charts;
+    LBCharts?: Charts;
     LBCard?: Card;
   }
 }
@@ -129,7 +129,7 @@ export function createDashboard(today: Today) {
     if (chartState === 'loading' || chartState === 'ok') return;
     chartState = 'loading';
     notify('charts');
-    void loadScript('d3.min.js', today.asset_versions?.charts, () => window.d3)
+    void loadScript('charts.js', today.asset_versions?.charts, () => window.LBCharts)
       .then((module) => { d3 = module; chartState = 'ok'; })
       .catch((error) => { console.error(error); chartState = 'error'; })
       .finally(() => notify('charts'));

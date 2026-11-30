@@ -62,7 +62,7 @@ const strips: Record<Family, SignalLabels> = {
   top: [['vix_low', '美國VIX低'], ['pc_low', 'P/C偏低'], ['fut_long', '外資多單'], ['foreign_buy', '外資大買'], ['margin_up', '融資大增'], ['turnover', '量能爆量'], ['hot_ptt', '過熱文'], ['stretch', '乖離過大']],
 };
 
-export function registerDashboard(dash: Dashboard, charts: () => typeof import('d3')) {
+export function registerDashboard(dash: Dashboard, charts: () => typeof import('./charts.ts')) {
   registerReadingComparison(dash.today);
   registerReportStatus(dash.today, dash.dataUrl);
   let sharedDay = readChartLink(new URL(location.href));
@@ -110,8 +110,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
   const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
   const postSelect = optionalById('lb-psig', HTMLSelectElement);
-  const lampDetails = optionalById('lb-current-lamps', HTMLDetailsElement);
   const dualDetails = optionalById('lb-dual-conditions', HTMLDetailsElement);
+  // 頁首的實際高度（隨寬度與提醒行改變）：回測分段列黏在它下方
+  const topBar = document.querySelector<HTMLElement>('.lb-top');
+  if (topBar && typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--lb-top-h', topBar.offsetHeight + 'px')).observe(topBar);
+  }
   // 回測頁的分段：藏起來的圖量不到寬度，切到那一段時再畫
   const tabs = registerBacktestTabs(() => { dash.draw('excess-bars'); dash.draw('timing'); });
   const mobileLayout = matchMedia('(max-width: 720px)');
@@ -181,15 +185,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     dash.draw('pevent'); dash.draw('post-body'); dash.draw('post-window');
   };
   const openDisclosures = () => {
-    if (lampDetails && location.hash === '#lb-warnings-now') lampDetails.open = true;
     if (dualDetails && location.hash === '#lb-dual-conditions') dualDetails.open = true;
   };
-  const setLampLayout = () => { if (lampDetails) lampDetails.open = !mobileLayout.matches; openDisclosures(); };
-  setLampLayout();
-  mobileLayout.addEventListener('change', setLampLayout);
-  document.querySelector<HTMLAnchorElement>('.lb-quick-warn')?.addEventListener('click', (event) => {
-    if (!nativeClick(event) && lampDetails) lampDetails.open = true;
-  });
+  openDisclosures();
   const syncSectionUrl = () => {
     const query = new URLSearchParams(location.search);
     const eventDate = query.get('event');
@@ -249,6 +247,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const form = byId(formId, HTMLFormElement);
     const from = byId(fromId, HTMLInputElement), to = byId(toId, HTMLInputElement);
     const range = byId(rangeId, HTMLSelectElement), error = byId(errorId, HTMLElement);
+    const resetButton = byId(resetId, HTMLButtonElement);   // 放大或自訂日期後才出現
     let draft = false;
     const showError = (text: string) => {
       error.textContent = text;
@@ -259,6 +258,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       showError('');
       LB[key] = zoom;
       range.value = zoom ? 'custom' : LB[rangeKey];
+      resetButton.hidden = !zoom;
       if (redraw) dash.draw(name);
     };
     [from, to].forEach((i) => i.addEventListener('input', () => { draft = true; showError(''); }));
@@ -275,7 +275,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       setZoom([LB.parse(from.value), LB.parse(to.value)]);
     });
     const reset = () => setZoom(null);
-    byId(resetId, HTMLElement).addEventListener('click', reset);
+    resetButton.addEventListener('click', () => { reset(); range.focus(); });   // 按鈕按完會藏起來，焦點交給期間選單
     range.addEventListener('change', () => { if (isOption(ranges, range.value)) { LB[rangeKey] = range.value; reset(); } });
     return {
       setZoom,
@@ -333,12 +333,18 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const daily = dash.data('daily');
     return dash.today?.daily ?? (daily.status === 'ok' ? daily.data.at(-1) ?? null : null);
   };
-  dash.draw('sc-wscore', (el) => { const r = statusRow('wscore'); el.textContent = r ? String(r.value) : '—'; });
-  dash.draw('warn-lamp', (el) => {
-    const r = statusRow('wscore'), daily = lastDaily();
-    const on = LB.FAM.warn.some(([sig]) => daily?.[`f_${sig}`] === 1);
+  // 各類燈號近 5 個交易日亮過幾項（落底 /7、過熱 /8、偏空 /3）
+  for (const score of ['score', 'gscore', 'wscore'] as const) {
+    dash.draw('sc-' + score, (el) => { const r = statusRow(score); el.textContent = r ? String(r.value) : '—'; });
+  }
+  // 一顆燈代表整類：本交易日有亮的就實心，近 5 日亮過就圈中有點
+  const familyLamp = (fam: Family, score: 'gscore' | 'wscore') => (el: HTMLElement) => {
+    const r = statusRow(score), daily = lastDaily();
+    const on = LB.FAM[fam].some(([sig]) => daily?.[`f_${sig}`] === 1);
     el.dataset.s = !r ? 'missing' : on ? 'on' : r.value > 0 ? 'recent' : 'off';
-  });
+  };
+  dash.draw('warn-lamp', familyLamp('warn', 'wscore'));
+  dash.draw('top-lamp', familyLamp('top', 'gscore'));
   dash.draw('reference-backtest', (el) => {
     const signal = el.dataset.signal;
     const r = isOption(backtestSignals, signal) ? sumRow(signal, 'TAIEX') : null;
@@ -415,6 +421,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return { open };
   })();
 
+  // 四個字的燈號短名分成兩半：窄的時候整齊斷成兩行（「空單／佔比」），不會斷成「空單佔／比」
+  const lampLabel = (short: string) => {
+    const label = document.createElement('span');
+    if (/^[\u4e00-\u9fff]{4}$/.test(short)) {
+      for (const half of [short.slice(0, 2), short.slice(2)]) {
+        const part = document.createElement('span'); part.className = 'lb-nobr'; part.textContent = half; label.append(part);
+      }
+    } else label.textContent = short;
+    return label;
+  };
   dash.draw('fam-lamps', (el) => {
     const fam = el.dataset.fam, dl = lastDaily(); el.replaceChildren();
     if (dash.data('status').status !== 'ok') return;
@@ -423,9 +439,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const r = statusRow(sig), s = lampState(sig, dl);
       const li = document.createElement('li'); li.dataset.s = s;
       const i = document.createElement('i'); i.className = 'lamp lamp--' + fam; i.dataset.s = s; i.setAttribute('aria-hidden', 'true');
-      const t = document.createElement('span'); t.textContent = short;
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'lb-lampbtn'; btn.setAttribute('aria-expanded', 'false');
-      btn.append(i, t); li.append(btn);
+      btn.append(i, lampLabel(short)); li.append(btn);
       const full = r ? r.name : short;
       const val = r && r.value != null ? '最新值 ' + UNIT[sig](r.value) + '（' + displayDate(sourceDate(r)) + '），門檻 ' + signalThreshold(r, sig) : '';
       const state = STATE_TXT[s] + (s === 'missing' && r?.lit5 === 1 ? '，近 5 日曾亮' : '');
@@ -439,11 +454,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       el.append(li);
     });
   });
+  // 偏空警示有亮過才標出來；沒有的時候旁邊的「0 / 3」已經說明
   dash.draw('fam-chip', (el) => {
-    const r = statusRow('wscore');
-    if (!r) { el.textContent = '—'; return; }
-    el.textContent = r.value > 0 ? '近 5 日有警示' : '近 5 日未見警示';
-    if (r.value > 0) el.dataset.tone = 'warn'; else delete el.dataset.tone;
+    const r = statusRow('wscore'), lit = !!r && r.value > 0;
+    el.hidden = !lit;
+    el.textContent = lit ? '近 5 日有警示' : '';
+    if (lit) el.dataset.tone = 'warn'; else delete el.dataset.tone;
   });
 
   dash.draw('stamp', (el) => {
@@ -525,9 +541,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const a = document.createElement('a'); a.href = card.url; a.download = card.name; document.body.append(a); a.click(); a.remove();
       say('已下載 ' + card.name);
     });
+    const copyText = byId('lb-share-text', HTMLTextAreaElement);
     cp.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText((card?.description ?? FALLBACK) + '\n' + pageUrl()); say('已複製文字和連結'); }
-      catch (e) { say('無法複製，請手動複製網址列'); }
+      const text = (card?.description ?? FALLBACK) + '\n' + pageUrl();
+      try { await navigator.clipboard.writeText(text); copyText.hidden = true; say('已複製文字和連結'); }
+      catch {   // 有些瀏覽器不允許自動複製：把文字放進可選取的框，選好讓使用者自己複製
+        copyText.value = text; copyText.hidden = false; copyText.focus(); copyText.select();
+        say('瀏覽器不允許自動複製，請複製下方的文字和連結');
+      }
     });
   })();
 
@@ -539,6 +560,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     label?: string;
   };
   let matrixCell: HTMLTableCellElement | undefined;
+  let explainSignal: (cell: HTMLTableCellElement, name: string, sig: LampSignal | 'thermo' | 'dual') => void = () => {};
+  let hideMatrixTip = () => {};
   let matrixFocus: ((event: Event) => void) | undefined;
   const matrixDays = 20, mobileMatrixDays = 5;
   const matrixUi = document.getElementById('lb-lamp-table') ? {
@@ -602,22 +625,28 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const body = el.createTBody(), cols = days.length + 4;
     const signalRow = (signal: LampSignal): MatrixSignal => ({ signal, event: signal, flag: (row) => row[`f_${signal}`] });
     const basicSignals = (family: Family) => LB.FAM[family].map(([signal]) => signalRow(signal));
-    const groups: { name: string; family: Family; signals: MatrixSignal[]; score?: 'wscore'; total?: number }[] = [
+    const groups: { name: string; family: Family; signals: MatrixSignal[]; score?: 'score' | 'gscore' | 'wscore'; total?: number }[] = [
       { name: '鄉民恐慌', family: 'bottom', signals: [
         { signal: 'thermo', label: '恐慌溫度 ≥95', flag: (r) => Number(r.fear != null && r.fear >= 95), event: 'thermo95' },
         { signal: 'dual', label: '雙重確認', flag: (r) => r.f_dual, event: 'dual' },
       ] },
-      { name: '落底訊號（參考）', family: 'bottom', signals: [...basicSignals('bottom'), signalRow('bigdrop')] },
-      { name: '過熱訊號（參考）', family: 'top', signals: basicSignals('top') },
+      { name: '落底訊號（參考）', family: 'bottom', signals: [...basicSignals('bottom'), signalRow('bigdrop')], score: 'score', total: 7 },
+      { name: '過熱訊號（參考）', family: 'top', signals: basicSignals('top'), score: 'gscore', total: 8 },
       { name: '偏空警示', family: 'warn', signals: basicSignals('warn'), score: 'wscore', total: 3 },
     ];
-    groups.forEach(({ name: gname, family: fam, signals, score, total }) => {
+    groups.forEach(({ name: gname, family: fam, signals, score, total }, gi) => {
       const g = body.insertRow(); g.className = 'lb-grp';
       const gh = document.createElement('th'); gh.colSpan = cols; gh.scope = 'rowgroup';
       const gl = document.createElement('i'); gl.className = 'lamp lamp--' + fam; gl.dataset.s = 'on'; gl.setAttribute('aria-hidden', 'true');
       const sc = score ? statusRow(score) : null;
-      const gs = document.createElement('span'); gs.className = 'lb-grp-l'; gs.append(gl, gname + (sc ? '・近 5 日 ' + sc.value + ' / ' + total + ' 項' : '')); gh.append(gs);
+      const gs = document.createElement('span'); gs.className = 'lb-grp-l'; gs.append(gl, gname + (sc ? '・近 5 個交易日 ' + sc.value + '／' + total + ' 項' : '')); gh.append(gs);
       g.append(gh);
+      if (mobile && gi > 0) {
+        const dates = body.insertRow(); dates.className = 'lb-dates'; dates.setAttribute('aria-hidden', 'true');
+        dates.insertCell();
+        days.forEach((dr) => { const c = dates.insertCell(); c.className = 'lb-d' + (dr.date === newest ? ' is-today' : ''); c.textContent = String(+dr.date.slice(8)); });
+        ['lb-v', 'lb-v lb-hide-sm', 'lb-v lb-hide-sm'].forEach((cls) => { dates.insertCell().className = cls; });
+      }
       signals.forEach(({ signal: sig, label, flag, event }) => {
         const r = statusRow(sig); if (!r) return;
         const recent = new Map((r.recent || []).map((row) => [row[0], row]));
@@ -625,11 +654,29 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tr.dataset.sig = sig; tr.dataset.fam = fam; tr.dataset.label = label || r.name;
         const nh = document.createElement('th'); nh.className = 'lb-name'; nh.scope = 'row';
         const b = document.createElement('button'); b.type = 'button';
-        const fl = document.createElement('span'); fl.className = 'lb-full'; fl.textContent = label || r.name;
+        const fl = document.createElement('span'); fl.className = 'lb-full'; fl.append(...keepTail(label || r.name));
         const sl = document.createElement('span'); sl.className = 'lb-short'; sl.textContent = label || (sig === 'thermo' ? r.name : LB.SHORT[sig]);
         b.append(fl, sl);
-        b.title = (EXPLAIN[sig] ? EXPLAIN[sig] + '\n' : '') + '點一下看「' + (label || r.name) + '」歷史上每一次亮燈'; b.addEventListener('click', () => goEvents(event));
-        const sm = document.createElement('small'); sm.textContent = '最新門檻 ' + signalThreshold(r, sig);
+        const signalName = label || r.name;
+        b.setAttribute('aria-describedby', 'lb-mtip');
+        b.addEventListener('mouseenter', () => explainSignal(nh, signalName, sig));
+        b.addEventListener('focus', () => explainSignal(nh, signalName, sig));
+        b.addEventListener('mouseleave', () => { if (document.activeElement !== b) hideMatrixTip(); });
+        b.addEventListener('blur', hideMatrixTip);
+        let touched = false;
+        b.addEventListener('pointerdown', (evt) => { touched = evt.pointerType === 'touch'; });
+        b.addEventListener('click', () => {
+          if (!touched) { goEvents(event); return; }
+          touched = false;
+          hideMatrixTip();
+          const h = document.createElement('b'); h.textContent = signalName;
+          const p = document.createElement('p'); p.textContent = EXPLAIN[sig] || '';
+          const go = document.createElement('a'); go.className = 'lb-row-link'; go.textContent = '看歷史上每一次亮燈';
+          go.href = sectionUrl('lb-events', { signal: event, event: null, index: LB.ix }).href;
+          go.addEventListener('click', (evt) => { if (!nativeClick(evt)) { evt.preventDefault(); goEvents(event); } });
+          lampTip.open(b, [h, ...(p.textContent ? [p] : []), go]);
+        });
+        const sm = document.createElement('small'); sm.append('最新門檻 ', nobr(signalThreshold(r, sig)));
         nh.append(b, sm); tr.append(nh);
         days.forEach((dr, i) => {
           const td = tr.insertCell(); td.className = 'lb-d' + (dr.date === newest ? ' is-today' : '');
@@ -639,7 +686,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           const on = flag(dr) === 1;
           const state = missing ? 'missing' : on ? 'on' : 'off';
           const lamp = document.createElement('i'); lamp.className = 'lamp lamp--' + fam; lamp.dataset.s = state;
-          if (state === 'off') { lamp.style.setProperty('--ls', '6px'); lamp.style.borderWidth = '0'; lamp.style.background = 'var(--rule)'; }
+          if (state === 'off') { lamp.style.setProperty('--ls', '6px'); lamp.style.borderWidth = '0'; lamp.style.background = 'var(--lamp-off)'; }
           td.dataset.i = String(i); td.dataset.s = state; td.tabIndex = i === last ? 0 : -1;
           td.setAttribute('aria-label', LB.dateW(LB.parse(dr.date)) + ' ' + (label || r.name) + ' ' + (missing ? '待資料' : on ? '亮燈' : '未亮'));
           td.append(lamp);
@@ -675,6 +722,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       el.addEventListener('focusout', () => { tip.hidden = true; });
       document.addEventListener('click', (event) => { if (event.target instanceof Node && !el.contains(event.target)) tip.hidden = true; });
     }
+    explainSignal = (cell, name, sig) => {
+      tip.replaceChildren();
+      const b = document.createElement('b'); b.textContent = name; tip.append(b);
+      for (const line of [EXPLAIN[sig] ?? '', '點一下看歷史上每一次亮燈']) {
+        if (!line) continue;
+        const dv = document.createElement('div'); dv.textContent = line; tip.append(dv);
+      }
+      tip.hidden = false; matrixCell = cell; place();
+    };
+    hideMatrixTip = () => { tip.hidden = true; };
     const show = (td: HTMLTableCellElement) => {
       const tr = td.parentElement;
       const sig = tr?.dataset.sig;
@@ -725,7 +782,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       else if (e.key === 'Home') next = cells[0];
       else if (e.key === 'End') next = cells[cells.length - 1];
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        let o: Element | null = tr; do { o = e.key === 'ArrowUp' ? o.previousElementSibling : o.nextElementSibling; } while (o && o.classList.contains('lb-grp'));
+        let o: Element | null = tr; do { o = e.key === 'ArrowUp' ? o.previousElementSibling : o.nextElementSibling; } while (o && (o.classList.contains('lb-grp') || o.classList.contains('lb-dates')));
         if (o) next = o.querySelector<HTMLTableCellElement>('td.lb-d[data-i="' + td.dataset.i + '"]');
       }
       if (!next && mobile && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -845,6 +902,18 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus };
   };
   const dayPickers: Record<ChartKey, ReturnType<typeof dayPicker> | null> = { chart: document.getElementById('lb-thermo') ? dayPicker('lb-thermo') : null };
+  // 走勢圖上方的狀態列：沒選日子時是操作提示，點了某一天就換成那天的讀值（手機上不必捲到圖下方才看得到）
+  const chartStatus = document.getElementById('lb-chart-status');
+  const chartHint = chartStatus ? [...chartStatus.childNodes].map((node) => node.cloneNode(true)) : [];
+  const showChartDay = (row: DailyRow | null, market: Market, more: () => void) => {
+    if (!chartStatus) return;
+    if (!row) { chartStatus.replaceChildren(...chartHint.map((node) => node.cloneNode(true))); return; }
+    const day = document.createElement('b'); day.textContent = LB.dateW(LB.parse(row.date)).slice(5);
+    const link = document.createElement('button'); link.type = 'button'; link.className = 'lb-linkbtn'; link.textContent = '看數值與文章';
+    link.addEventListener('click', more);
+    chartStatus.replaceChildren(day, ' ' + (market === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2) +
+      '・溫度 ' + (row.fear?.toFixed(1) ?? '—') + '　', link);
+  };
   const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
     const picker = dayPickers[key];
@@ -865,10 +934,24 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (location.hash === '#' + chartSections[key]) summary.scrollIntoView({ block: 'start' });
       });
     }
-    const select = (position: number) => {
+    // 點了「看數值與文章」：打開圖下方的交易日區塊與 5 日文章，捲過去
+    const openDetails = () => {
+      details.open = true;
+      evidence.open = true;
+      summary.focus({ preventScroll: true });
+      summary.scrollIntoView({ block: 'start' });
+    };
+    // 選的那天在目前的範圍裡才標在圖上；縮放到別段時不改掉使用者選的日子，重設範圍後會回來
+    const syncPick = () => {
+      const row = rows[selected], picked = details.open && row.date === dayPick[key];
+      showPick(picked ? row.date : null);
+      showChartDay(picked ? row : null, market, openDetails);
+    };
+    const select = (position: number, remember = true) => {
       selected = position;
       const row = rows[selected];
-      input.value = dayPick[key] = row.date;
+      input.value = row.date;
+      if (remember) dayPick[key] = row.date;
       input.removeAttribute('aria-invalid');
       message.hidden = true;
       shareInput.hidden = true;
@@ -883,19 +966,20 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         ['畢業／虧損文（近 5 日）', row.l5 + ' 篇'], ['創作文（近 5 日）', row.c5 + ' 篇'],
       ]) {
         const item = document.createElement('div'), term = document.createElement('dt'), data = document.createElement('dd');
-        term.textContent = label; data.textContent = value; item.append(term, data); metrics.append(item);
+        term.append(...keepTail(label)); data.textContent = value; item.append(term, data); metrics.append(item);
       }
       reading.replaceChildren(title, metrics);
-      showPick(details.open ? row.date : null);
+      syncPick();
       dash.draw('day-posts');
     };
     const missingDay = link && selected < 0;
-    select(selected < 0 ? rows.length - 1 : selected);
+    if (selected < 0) select(rows.length - 1, false);
+    else select(selected);
     if (missingDay) {
       message.textContent = '找不到連結中的 ' + displayDate(link.day) + '，目前顯示這張圖的最新交易日。';
       message.hidden = false;
     }
-    details.ontoggle = () => showPick(details.open ? rows[selected].date : null);
+    details.ontoggle = syncPick;
     input.onchange = () => {
       const position = rows.findIndex((row) => row.date === input.value);
       if (position >= 0) { select(position); return; }
@@ -926,12 +1010,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         shareStatus.textContent = '請複製下方連結';
       }
     };
-    return (position: number, focusSummary = false) => {
+    // 點圖：只選日子，讀值顯示在圖上方的狀態列；從「查看圖上事件」跳來：再打開文章並捲到交易日區塊
+    return (position: number, jump = false) => {
       details.open = true;
       select(position);
-      evidence.open = true;
-      if (focusSummary) summary.focus({ preventScroll: true });
-      summary.scrollIntoView({ block: 'nearest' });
+      if (jump) openDetails();
     };
   };
   dash.draw('day-posts', (el) => {
@@ -1109,7 +1192,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // 上：指數；中：鄉民恐慌溫度；下：燈號列（選了才畫）
     const strip = stripsOn ? LB.STRIP[LB.strip] : [], stripC = LB.FAMC[LB.strip];
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
-    const priceH = narrow ? 200 : 270, gap = 18, fearTop = priceH + gap, fearBottom = fearTop + (narrow ? 100 : 130);
+    const priceH = narrow ? 200 : 270, gap = 18, fearTop = priceH + gap, fearBottom = fearTop + (narrow ? 120 : 130);
     const rowH = 14, stripTop = fearBottom + 16;
     const labels = stripsOn ? strip.map((s) => s[1]).concat(['雙重確認', '偏空警示']) : [];
     const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
@@ -1126,7 +1209,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const probe = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(ticks.map((v) => LB.num(v)).concat(['100'])).join('text').text((t) => t);
     const labW = Math.max(...lab.selectAll<SVGTextElement, unknown>('text').nodes().concat(probe.nodes()).map((n) => n.getComputedTextLength()));
     probe.remove();
-    const m = { l: Math.ceil(labW) + 10, r: 8 };
+    const m = { l: Math.ceil(labW) + 10, r: 24 };   // 右邊留給 95 線的標籤
     lab.selectAll<SVGTextElement, unknown>('text').attr('x', m.l - 6).attr('text-anchor', 'end');
     const x = d3.scaleUtc().domain([rows[0].t, rows[rows.length - 1].t]).range([m.l, W - m.r]);
     chartWindow = { start: +rows[0].t, end: +rows[rows.length - 1].t, min: +full[0].t, max: +full[full.length - 1].t, left: m.l, width: W - m.l - m.r, viewWidth: W };
@@ -1143,7 +1226,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const yT = d3.scaleLinear().domain([0, 100]).range([fearBottom, fearTop]);
     const fearRows = rows.filter((r): r is typeof r & { fear: number } => r.fear != null);
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data([0, 50, 100]).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yT).attr('y2', yT);
-    svg.append('g').selectAll<SVGTextElement, unknown>('text').data([0, 50, 90, 100]).join('text').attr('x', m.l - 6).attr('y', (v) => yT(v) + 4).attr('text-anchor', 'end').text((v) => v);
+    svg.append('g').selectAll<SVGTextElement, unknown>('text').data([0, 50, 90]).join('text').attr('x', m.l - 6).attr('y', (v) => yT(v) + 4).attr('text-anchor', 'end').text((v) => v);
+    svg.append('text').attr('class', 'lb-chart-95').attr('x', W - 2).attr('y', yT(95) + 4).attr('text-anchor', 'end').text('95');
     svg.append('path').datum(fearRows).style('fill', 'var(--wash-blue)')
       .attr('d', d3.area<typeof fearRows[number]>().x((r) => x(r.t)).y0(yT(0)).y1((r) => yT(r.fear)));
     svg.append('path').datum(fearRows).attr('fill', 'none').attr('stroke-width', 1.3).style('stroke', 'var(--lamp-blue)')
@@ -1263,37 +1347,47 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   // 回測表、超額長條、極值距離
   const orderOf = (side: string | undefined): readonly BacktestSignal[] => (side === 'top' ? LB.TORDER : side === 'warn' ? LB.WORDER : LB.BORDER);
-  document.querySelectorAll('table[data-compact]').forEach((t) => {
-    const hasOverview = t.hasAttribute('data-backtest-summary') || t.id === 'lb-ev-table';
-    t.classList.add('lb-compact');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-btn lb-colbtn'; b.textContent = '顯示全部欄位'; b.setAttribute('aria-expanded', 'false');
-    const wrap = t.closest<HTMLElement>('.lb-tablewrap');
-    if (!wrap) return;
-    wrap.id = (t.id || t.closest('section')?.id || 'lb-table') + '-columns';
-    b.setAttribute('aria-controls', wrap.id);
-    b.addEventListener('click', () => {
-      const compact = t.classList.toggle('lb-compact');
-      b.textContent = compact ? '顯示全部欄位' : '只看重點欄位';
-      b.setAttribute('aria-expanded', String(!compact));
-      if (!hasOverview) return;
-      if (compact) {
-        wrap.removeAttribute('tabindex');
-        wrap.removeAttribute('role');
-        wrap.removeAttribute('aria-label');
-        wrap.scrollLeft = 0;
-      } else {
-        wrap.tabIndex = 0;
-        wrap.setAttribute('role', 'region');
-        wrap.setAttribute('aria-label', '完整回測表');
-      }
-    });
-    const controls = hasOverview ? t.closest('section')?.querySelector('[data-backtest-controls]') : null;
-    if (controls) controls.append(b);
-    else wrap.before(b);
+  // 回測表與事件表：1080px 以下先只顯示重點欄位，寬螢幕一律顯示全部（規則在 layout.html）。
+  // 整頁共用一個選擇：按任一張表的「顯示全部欄位」，同頁的表一起切換；切分段或重新整理後照舊（存在這個分頁的 sessionStorage）
+  const COLUMNS_KEY = 'ptt-indicator:all-columns';
+  let allColumns = (() => { try { return sessionStorage.getItem(COLUMNS_KEY) === '1'; } catch { return false; } })();
+  const columnTables: { table: HTMLTableElement; button: HTMLButtonElement; wrap: HTMLElement }[] = [];
+  const applyColumns = () => columnTables.forEach(({ table, button, wrap }) => {
+    table.classList.toggle('lb-compact', !allColumns);
+    button.textContent = allColumns ? '只看重點欄位' : '顯示全部欄位';
+    button.setAttribute('aria-expanded', String(allColumns));
+    if (!allColumns) wrap.scrollLeft = 0;
   });
+  document.querySelectorAll<HTMLTableElement>('table[data-compact]').forEach((table) => {
+    const wrap = table.closest<HTMLElement>('.lb-tablewrap');
+    if (!wrap) return;
+    const overview = table.hasAttribute('data-backtest-summary') || table.id === 'lb-ev-table';
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'lb-btn lb-colbtn';
+    wrap.id = (table.id || table.closest('section')?.id || 'lb-table') + '-columns';
+    button.setAttribute('aria-controls', wrap.id);
+    if (overview) {   // 欄位多時可以橫向捲動，鍵盤也要能捲
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', (table.getAttribute('aria-label') ?? '回測表') + '（可橫向捲動）');
+    }
+    button.addEventListener('click', () => {
+      allColumns = !allColumns;
+      try { sessionStorage.setItem(COLUMNS_KEY, allColumns ? '1' : '0'); } catch { /* 無法儲存時只在這一頁有效 */ }
+      applyColumns();
+    });
+    const controls = overview ? table.closest('section')?.querySelector('[data-backtest-controls]') : null;
+    if (controls) controls.append(button);
+    else wrap.before(button);
+    columnTables.push({ table, button, wrap });
+  });
+  applyColumns();
+  // 不要拆開的片段：門檻「≥ 26.78」、名稱最後的括號「（對照）」
+  const nobr = (text: string) => { const span = document.createElement('span'); span.className = 'lb-nobr'; span.textContent = text; return span; };
+  const keepTail = (text: string): (string | Node)[] => { const m = /^(.+?)(（[^）]+）)$/.exec(text); return m ? [m[1], nobr(m[2])] : [text]; };
   const writeCells = (tr: HTMLTableRowElement, headers: ArrayLike<HTMLTableCellElement>, fields: Cell[]) => fields.forEach(([text, value, note], i) => {
     const cell = tr.insertCell();
-    cell.textContent = text ?? '';
+    if (i === 0 && text) cell.append(...keepTail(text));
+    else cell.textContent = text ?? '';
     if (value != null) cell.className = LB.cls(value);
     if (headers[i].classList.contains('lb-minor')) cell.classList.add('lb-minor');
     if (headers[i].classList.contains('lb-hl')) cell.classList.add('lb-hl');
@@ -1540,9 +1634,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       opts.unshift(new Option('本次恐慌溫度的 5 日文章', 'window-latest'));
     }
     if (LB.pevent && LB.pevent !== 'latest' && LB.pevent !== 'window-latest' && !evs.includes(LB.pevent)) evs.unshift(LB.pevent);
-    sel.replaceChildren(...opts, ...evs.map((d) => new Option(
-      isPostWindow(d) ? displayDate(d.slice(7)) + ' 的 5 日文章' : displayDate(d) + ' 那次亮燈', d,
-    )));
+    // 分兩組：目前的文章，以及過去每一次亮燈（26 筆以上時比較好找）
+    const now = document.createElement('optgroup'); now.label = '目前'; now.append(...opts);
+    const past = document.createElement('optgroup'); past.label = '過去的事件';
+    past.append(...evs.map((d) => new Option(isPostWindow(d) ? displayDate(d.slice(7)) + ' 的 5 日文章' : displayDate(d) + ' 那次亮燈', d)));
+    sel.replaceChildren(now, ...(evs.length ? [past] : []));
     if (!LB.pevent) LB.pevent = opts[0].value;
     sel.value = LB.pevent;
     sel.onchange = () => {

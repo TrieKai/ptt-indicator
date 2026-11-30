@@ -1,17 +1,19 @@
-<div class="lb-pagehead" id="lb-page-backtest">
+<div class="lb-pagehead lb-pagehead--tabs" id="lb-page-backtest">
   <div class="lb-wrap">
     <h1>回測</h1>
     <p class="lb-lede">每個訊號亮燈後，加權指數與櫃買指數接下來 5、20、60 個交易日的表現，並和同年、前 5 日漲跌相近的日子比較。</p>
     <p class="lb-cap">回測期間 2019/1 起，樣本少，請保守看待。報酬數字紅色是漲、綠色是跌（台股習慣）；燈號顏色只代表訊號類別。歷史統計不代表未來，也不是投資建議。</p>
-    <nav class="lb-tabs" aria-label="回測分類" data-backtest-tabs>
-      <a href="#lb-levels-sec" aria-current="true"><i class="lamp lamp--bottom" data-s="on" aria-hidden="true"></i><span class="lb-lg">恐慌溫度</span><span class="lb-sm">溫度</span></a>
-      <a href="#lb-bottom"><i class="lamp lamp--bottom" data-s="on" aria-hidden="true"></i><span class="lb-lg">落底訊號</span><span class="lb-sm">落底</span></a>
-      <a href="#lb-top"><i class="lamp lamp--top" data-s="on" aria-hidden="true"></i><span class="lb-lg">過熱訊號</span><span class="lb-sm">過熱</span></a>
-      <a href="#lb-warn"><i class="lamp lamp--warn" data-s="on" aria-hidden="true"></i><span class="lb-lg">偏空警示</span><span class="lb-sm">偏空</span></a>
-      <span class="lb-tabs-sep" aria-hidden="true"></span>
-      <a href="#lb-events"><span class="lb-lg">事件明細</span><span class="lb-sm">事件</span></a>
-    </nav>
   </div>
+</div>
+<div class="lb-tabbar">
+  <nav class="lb-wrap lb-tabs" aria-label="回測分類" data-backtest-tabs>
+    <a href="#lb-levels-sec" aria-current="true"><i class="lamp lamp--bottom" data-s="on" aria-hidden="true"></i><span class="lb-lg">恐慌溫度</span><span class="lb-sm">溫度</span></a>
+    <a href="#lb-bottom"><i class="lamp lamp--bottom" data-s="on" aria-hidden="true"></i><span class="lb-lg">落底訊號</span><span class="lb-sm">落底</span></a>
+    <a href="#lb-top"><i class="lamp lamp--top" data-s="on" aria-hidden="true"></i><span class="lb-lg">過熱訊號</span><span class="lb-sm">過熱</span></a>
+    <a href="#lb-warn"><i class="lamp lamp--warn" data-s="on" aria-hidden="true"></i><span class="lb-lg">偏空警示</span><span class="lb-sm">偏空</span></a>
+    <span class="lb-tabs-sep" aria-hidden="true"></span>
+    <a href="#lb-events"><span class="lb-lg">事件明細</span><span class="lb-sm">事件</span></a>
+  </nav>
 </div>
 
 <div class="lb-wrap lb-main">
@@ -71,7 +73,7 @@
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="bottom" data-source="summary"></div>
       <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。紅色為正、綠色為負。</p>
       <h3>離真正的低點多近</h3>
-      <p class="lb-p">每個點是一次事件：以亮燈日為 0，標出前後 20 個交易日內收盤最低的那一天。點在左邊代表低點已經過了，在右邊代表之後還會再跌。黑色短線是中位數。</p>
+      <p class="lb-p">每個點是一次事件：以亮燈日為 0，標出前後 20 個交易日內收盤最低的那一天。點在左邊代表低點已經過了，在右邊代表之後還會再跌。粗的短線是中位數。</p>
       <div class="lb-chart dash-skeleton" data-draw="timing" data-side="bottom" data-source="events summary"></div>
       <div class="lb-tablewrap">
         <table class="lb-table" id="lb-bottom-timing" data-compact data-source="summary" data-row-key="signal,index">
@@ -205,7 +207,7 @@
           </optgroup>
           <optgroup label="偏空警示">
             <option value="fut_short">外資淨空單比 60 日平均大增</option>
-            <option value="fut_ratio_short">外資淨空單佔全市場未平倉（極端）</option>
+            <option value="fut_ratio_short">外資淨空單佔比較 60 日平均升高</option>
             <option value="fut_chg_short">外資 5 日大增空單</option>
           </optgroup>
         </select>

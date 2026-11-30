@@ -22,11 +22,12 @@
 | `scripts/collect_ptt.sh`、`scripts/setup_mac_collector.sh` | 抓 PTT 的 Mac 排程（launchd，每小時 00 分與 30 分） |
 | `.github/workflows/update.yml` | 市場資料排程、推到 main 後重算並部署 |
 | `dashboard/layout.html` | 全部 CSS 與頁首（四頁共用的導覽與資料時間） |
-| `dashboard/pages/*.html` | 四頁的內容：`index`（今天）、`backtest`（回測）、`posts`（PTT 文章）、`method`（方法與來源） |
+| `dashboard/pages/*.html` | 四頁的內容：`index`（今天）、`backtest`（回測）、`posts`（PTT 文章）、`method`（方法與來源），以及 `404`（找不到網址時） |
 | `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
 | `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
+| `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
 | `dashboard/src/data.ts` | valibot 資料格式；建置與瀏覽器都用它驗證 |
 | `dashboard/src/signals.ts` | 共用標籤（`dualTitle`、燈號簡稱、溫度等級） |
@@ -68,6 +69,8 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。
 - 回測頁沒顯示的分段是 `hidden`，裡面的圖量不到寬度：`runtime.ts` 會略過看不到的圖，切到那一段時再畫。
 - 改了 `card.ts` 的文字，記得字型預載的字集（`glyphs`）也要涵蓋新的字。
+- 網頁的 Google 字型設定檔是背景載入的（不擋第一個畫面）；`card.html` 截預覽圖要等字型，所以照舊直接載入。
+- `404.html` 用 `<base>` 指到網站根目錄（從 `SITE_URL` 算），本機預覽要看它，建置時設 `SITE_URL=http://localhost:8000/`。
 
 ## 檢查
 

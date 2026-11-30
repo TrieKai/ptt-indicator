@@ -38,7 +38,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
   - signal-row selection that drives the event table
 - Sections that must keep their function:
   - thermometer and 雙重確認
-  - current signal cards (落底, 過熱, 偏空)
+  - today's lamps: 落底訊號 and 偏空警示 rows with how many lit in the last 5 trading days, and a 過熱訊號 count line (落底 and 過熱 marked 參考)
   - index trend with signal timeline
   - return tables and charts for each family
   - distance-to-low/high plots
