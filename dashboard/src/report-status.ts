@@ -16,12 +16,12 @@ export function reportNotice(now: number, generated: number | null, posted: numb
   const age = (time: number | null) => time == null ? 0 : Math.floor((now - time) / hour);
   // 從讀者的角度寫：哪裡可能不是最新，影響到什麼
   if (age(generated) >= 3) return '網頁資料約 ' + age(generated) + ' 小時前產生，可能不是最新';
-  if (checked != null) return age(checked) >= 2 ? 'PTT 約 ' + age(checked) + ' 小時沒有更新，之後的文章還沒算進溫度' : '';
+  if (checked != null) return age(checked) >= 2 ? '距上次檢查 PTT 約 ' + age(checked) + ' 小時，較新的文章可能還沒收錄' : '';
   if (age(posted) >= 3) return '最新收錄的文章約 ' + age(posted) + ' 小時前發出';
   return '';
 }
 
-// 頁首的提醒每頁都有；「資料時間與更新」與檢查、載入按鈕只在首頁
+// 每頁都會提醒並可載入新版。「資料時間與更新」和手動檢查按鈕在首頁。
 export function registerReportStatus(today: Today | undefined, dataUrl?: (file: string) => string) {
   const panel = document.querySelector<HTMLDetailsElement>('#lb-report-times');
   const notices = document.querySelectorAll<HTMLElement>('[data-report-notice]');
@@ -49,9 +49,27 @@ export function registerReportStatus(today: Today | undefined, dataUrl?: (file: 
   restore();
 
   let newer: { at: number; label: string } | null = null;
+  const loadNewer = () => {
+    if (!newer) return;
+    const next = new URL(location.href);
+    next.searchParams.set('report', String(newer.at));
+    location.replace(next.href);
+  };
   function updateNotice(now: number) {
-    const text = newer ? '有新版資料可載入' : reportNotice(now, generatedAt, lastArticle, lastCheck);
+    const text = reportNotice(now, generatedAt, lastArticle, lastCheck);
     for (const notice of notices) {
+      if (newer) {
+        if (!notice.querySelector('button')) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'lb-btn';
+          button.textContent = '載入新版資料';
+          button.addEventListener('click', loadNewer);
+          notice.replaceChildren(button);
+        }
+        notice.hidden = false;
+        continue;
+      }
       if (notice.textContent !== text) notice.textContent = text;
       notice.hidden = !text;
     }
@@ -97,12 +115,7 @@ export function registerReportStatus(today: Today | undefined, dataUrl?: (file: 
     if (!newer && now - Math.max(generatedAt, checkedAt) >= checkInterval) void check(false);
   };
   ui?.checkButton.addEventListener('click', () => void check(true));
-  ui?.loadButton.addEventListener('click', () => {
-    if (!newer) return;
-    const next = new URL(location.href);
-    next.searchParams.set('report', String(newer.at));
-    location.replace(next.href);
-  });
+  ui?.loadButton.addEventListener('click', loadNewer);
   window.addEventListener('pageshow', tick);
   document.addEventListener('visibilitychange', tick);
   window.setInterval(tick, 60000);
