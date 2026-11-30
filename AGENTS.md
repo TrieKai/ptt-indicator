@@ -33,6 +33,7 @@
 | `dashboard/src/signals.ts` | 共用標籤（雙重確認的名稱與說明、`shortDay` 日期、燈號短名 `FAM`、溫度等級）。燈號短名只在這裡定義一次 |
 | `dashboard/src/card.ts` | 分享圖卡；連結預覽圖（og:image）也是它畫的 |
 | `README.md`、`docs/maintenance.md` | 給讀者的介紹；給維護者的執行、部署、排程與重現研究指令 |
+| `docs/readme/` | README 用的五燈標記與燈號小圖（SVG，顏色照 `DESIGN.md`，深色模式換亮色）；README 頂端的圖卡直接引用網站的 `og/today.png` |
 
 ## 指令
 
