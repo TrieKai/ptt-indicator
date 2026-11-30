@@ -86,6 +86,11 @@ const eventRow = v.variant('signal', [
     days: count, worst_date: date, worst: number, foreign: maybeNumber, margin: maybeNumber, fear_max: maybeNumber, fear_date: v.nullable(date),
     lit: v.optional(v.never()),
   }),
+  // 國安基金決議進場的日子（依公開報導整理）：只當走勢圖的對照標記，不是訊號、不進回測；報酬欄位跟其他事件一樣從隔天開盤算
+  v.object({
+    ...eventBase, ...eventFields, signal: v.literal('nsf'), n: count, note: v.string(), value: v.string(), pending20: v.boolean(),
+    lit: v.optional(v.never()),
+  }),
 ]);
 export type BacktestEvent = v.InferOutput<typeof backtestEvent>;
 export type EventRow = v.InferOutput<typeof eventRow>;

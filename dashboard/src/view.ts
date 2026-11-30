@@ -1105,6 +1105,18 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       .attr('x', x0).attr('width', (r) => Math.max(1, x1(r) - x0(r))).attr('y', top).attr('height', bottom - top);
   };
 
+  // 國安基金決議進場日（依公開報導整理，資料與出處在 build_dashboard_data.py 的 NSF）：只當對照，不是本站訊號
+  type FundEvent = Extract<EventRow, { signal: 'nsf' }>;
+  const FUND_NOTE = '決議日依公開報導整理，只當對照，不是本站的訊號。';
+  const fundDetail = (r: FundEvent, index: Market) => {
+    const name = index === 'TAIEX' ? '加權' : '櫃買', low = r[index === 'TAIEX' ? 'tw_further' : 'tp_further'];
+    return [r.note, r.value,
+      r.pending20 ? name + '後 20 日：尚未滿 20 日' : name + '後 20 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])
+        + '、後 60 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret60' : 'tp_ret60']),
+      low == null ? '' : '之後 20 日內最低收盤比進場價（隔天開盤）' + LB.pct(low),
+      FUND_NOTE].filter(Boolean);
+  };
+
   const chartEvents = (chart: HTMLElement, marks: readonly EventRow[], index: Market, viewDay: (date: string) => void) => {
     const disclosure = chart.nextElementSibling;
     if (!(disclosure instanceof HTMLElement)) return;
@@ -1119,7 +1131,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
     const events = [...marks].sort((a, b) => b.date.localeCompare(a.date));
     const key = (event: EventRow) => event.date + ',' + event.signal;
-    const name = (event: EventRow) => event.signal === 'drop' ? '大跌 ' + dropPct(event) + (event.note ? ' ' + event.note : '') : LB.SHORT[event.signal] || event.name;
+    const name = (event: EventRow) => event.signal === 'drop' ? '大跌 ' + dropPct(event) + (event.note ? ' ' + event.note : '')
+      : event.signal === 'nsf' ? event.name : LB.SHORT[event.signal] || event.name;
     const select = document.createElement('select');
     select.setAttribute('aria-label', '選擇圖上的事件');
     events.forEach((event) => select.add(new Option(displayDate(event.date) + ' ' + name(event), key(event))));
@@ -1129,7 +1142,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = name(event);
-      const summary = event.signal === 'drop' ? dropDetail(event) : [
+      const summary = event.signal === 'drop' ? dropDetail(event) : event.signal === 'nsf' ? fundDetail(event, index) : [
         event.value,
         (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])),
         ...LB.evLines(event, !evidence),
@@ -1143,7 +1156,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       day.addEventListener('click', () => viewDay(event.date));
       actions.append(day);
       info.append(actions);
-      if (event.signal === 'drop') return;
+      if (event.signal === 'drop' || event.signal === 'nsf') return;   // 這兩種沒有回測的事件明細
       const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = '看這筆事件明細';
       link.href = sectionUrl('lb-events', { signal: event.signal, event: event.date, index }).href;
       link.addEventListener('click', (evt) => {
@@ -1198,7 +1211,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
     const ixName = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度首次達 90、95 與雙重確認的日子、大跌段' + (stripsOn ? '，以及各訊號亮燈日' : ''));
+      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度首次達 90、95 與雙重確認的日子、大跌段、國安基金決議進場日' + (stripsOn ? '，以及各訊號亮燈日' : ''));
     const lab = svg.append('g');
     labels.forEach((t, i) => lab.append('text').attr('y', stripTop + i * rowH + rowH - 3).style('font-size', '11px').text(t));
     const [lo, hi] = d3.extent(rows, (r) => r.price);
@@ -1237,7 +1250,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const idxOf = new Map(rows.map((r, i) => [r.date, i]));
     const ORD = { thermo90: 0, thermo95: 1, dual: 2 };   // 後畫的蓋在上面：雙重確認最上層
     const ev = e.data.flatMap((r) => {
-      if (r.signal === 'drop') return [];
+      if (r.signal === 'drop' || r.signal === 'nsf') return [];
       const signal = r.signal, price = r[ckey], day = idxOf.get(r.date);
       return isOption(['thermo90', 'thermo95', 'dual'], signal) && day != null && price != null
         ? [{ ...r, signal, price, day }] : [];
@@ -1248,6 +1261,22 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (day == null || price == null) return [];
       const mid = rows[Math.round(((idxOf.get(event.start) ?? 0) + day) / 2)];   // 最低點旁放不下時，改標在這段的中間
       return [{ event, day, x: x(LB.parse(event.end)), y: y(price), radius: 4, alternates: [{ x: x(mid.t), y: y(mid.price) }] }];
+    });
+    // 國安基金決議進場日：頂端一顆小菱形（ink 色），點線連到當天收盤。標在頂端是因為它都出現在大跌、價格線偏低的時候，
+    // 也不會蓋住同一天本站的燈號（例如 2020/3/19 的雙重確認）
+    const FUND_Y = 34;   // 菱形中心；旁邊的標籤方框上緣要在圖的上界（20）以下
+    const funds = e.data.flatMap((r) => {
+      if (r.signal !== 'nsf') return [];
+      const day = idxOf.get(r.date), price = r[ckey];
+      return day == null || price == null ? [] : [{ event: r, day, x: x(LB.parse(r.date)), y: y(price) }];
+    });
+    const fundG = svg.append('g').attr('aria-hidden', 'true');
+    const fundProbe = fundG.append('text').attr('class', 'lb-chart-label').attr('data-manual', '').text('國安基金');
+    const fundW = fundProbe.node()?.getComputedTextLength() || 44;
+    fundProbe.remove();
+    funds.forEach((f) => {
+      fundG.append('line').attr('class', 'lb-fund-line').attr('x1', f.x).attr('x2', f.x).attr('y1', FUND_Y + 5).attr('y2', f.y);
+      fundG.append('path').attr('class', 'lb-fund').attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
     });
     const mk = svg.append('g');
     signalMarkers.forEach(({ event, x: cx, y: cy }) => {
@@ -1263,7 +1292,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     drawChartLabels(svg, [
       ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
       ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
-    ], [...signalMarkers, ...lows], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
+      // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
+      // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
+      ...funds.map((f) => ({ x: f.x + 12 + fundW / 2, y: FUND_Y + 4, day: f.day + 0.5, text: '國安基金', priority: 1, manual: true, offsets: [0], right: W - 2,
+        alternates: [{ x: f.x - 12 - fundW / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] })),
+    ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 }))], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
     const step = Math.max(1.5, (W - m.l - m.r) / rows.length);
     strip.forEach(([k], i) => {
@@ -1292,7 +1325,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       pick.attr('opacity', t && t >= rows[0].t && t <= rows[rows.length - 1].t ? 1 : 0).attr('x1', t ? x(t) : 0).attr('x2', t ? x(t) : 0);
     };
     const selectDay = connectDayPicker('chart', rows, LB.ix, showPick, shared);
-    chartEvents(el, [...ev, ...drops], LB.ix, (date) => {
+    chartEvents(el, [...ev, ...drops, ...funds.map((f) => f.event)], LB.ix, (date) => {
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
     });
@@ -1333,6 +1366,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const ri = rows.indexOf(r), near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];
         const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
         if (drop) dropLines(drop).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
+        const fund = funds.find((f) => Math.abs(f.day - ri) <= 2);
+        if (fund) {
+          const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(fund.event.date)) + ' ' + fund.event.name; tip.append(hd);
+          [fund.event.note, fund.event.value].forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
+        }
         if (near) {
           const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(near.date)) + ' ' + (LB.SHORT[near.signal] || near.signal) + ' 標記'; tip.append(hd);
           [near.value || ''].concat(LB.evLines(near, !titles)).filter((t) => t && !(drop?.note && t.startsWith('事件：'))).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
@@ -1467,7 +1505,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (e.status !== 'ok') { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '事件資料載入失敗。'; el.append(p); return; }
     const side = el.dataset.side, sigs = orderOf(side), f = LB.ix === 'TAIEX' ? 'tw_ext' : 'tp_ext';
     const pts = e.data.flatMap((r) => {
-      if (r.signal === 'drop' || !sigs.includes(r.signal)) return [];
+      if (r.signal === 'drop' || r.signal === 'nsf' || !sigs.includes(r.signal)) return [];
       const offset = r[f];
       return offset == null ? [] : [{ ...r, offset }];
     });

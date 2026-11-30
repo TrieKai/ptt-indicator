@@ -4,7 +4,8 @@ type Point = { x: number; y: number };
 type Marker = Point & { radius: number };
 // offsets：標籤相對錨點的垂直位置，依序試到放得下為止；沒給就用預設的上下交錯
 // alternates：錨點附近都放不下時，再改試這些位置（例如大跌段的中間）
-type Label = Point & { day: number; text: string; priority: number; manual: boolean; offsets?: readonly number[]; alternates?: readonly Point[] };
+// right：這個標籤可以用到的右界，沒給就是 bounds.right（例如國安基金標籤可以用到圖右側的留白）
+type Label = Point & { day: number; text: string; priority: number; manual: boolean; offsets?: readonly number[]; alternates?: readonly Point[]; right?: number };
 type Box = { left: number; top: number; right: number; bottom: number };
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -33,7 +34,7 @@ export function drawChartLabels(svg: Selection<SVGSVGElement, unknown, null, und
     .attr('data-manual', ({ manual }) => manual ? '' : null).text(({ text }) => text)
     .each(function (label) {
       const ink = this.getBBox(), padding = 3;
-      const minX = bounds.left - ink.x + padding, maxX = bounds.right - ink.x - ink.width - padding;
+      const minX = bounds.left - ink.x + padding, maxX = (label.right ?? bounds.right) - ink.x - ink.width - padding;
       const redundant = placed.some(({ label: other }) => other.day === label.day || (other.text === label.text &&
         (Math.abs(other.day - label.day) <= 20 || Math.abs(other.x - label.x) < ink.width + 8)));
       if (!ink.width || minX > maxX || redundant) { this.remove(); return; }

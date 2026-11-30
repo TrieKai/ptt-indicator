@@ -365,6 +365,7 @@ Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, m
 
 ### Charts
 - Price line ink-2 1.4px; event dots ink-3; event labels 11px with halo.
+- 國安基金 decision days (a reference, not a signal): an 11px ink diamond with a 1px background-colour stroke near the top of the price panel (y 30), and a dotted (2 3) ink-3 line down to that day's close. The label 國安基金 is in the manual-label style (ink, 500, halo) and placed by the chart's label solver. It tries right of the diamond, then left, then below it on the dotted line, and is dropped when every spot collides; the diamond stays. It is pinned to the top so it never covers same-day lamps. The legend key is an 8px ink square rotated 45deg. Never in a lamp colour.
 - Signal markers drawn as lamps in family colour: ≥4 on, ≥3 recent.
 - Score strips: blue / red / amber bars whose opacity steps with the score (0.2, 0.45, 0.75, 1).
 - Return bars: up/down colours by sign, never family colours.

@@ -2,6 +2,7 @@
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
   daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）
+                與國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
@@ -418,6 +419,30 @@ for r in [r for r in ev_rows if r["signal"] == "drop"]:
     print(f"  {r['start']} → {r['end']} {r['depth']:+.1f}%{'（進行中）' if r['ongoing'] else ''} {r['days']} 天｜最大單日 {r['worst_date']} {r['worst']:+.2f}%｜外資 {r['foreign']} 億｜融資 {r['margin']}%｜溫度最高 {r['fear_max']}（{r['fear_date']}）｜{r['note']}")
 for a, b, n in NOTES:
     if n not in used: print("  人工註記沒有對到大跌段，不會顯示：", a, b, n)
+
+# ---------- 國安基金進場：管理委員會決議授權進場的日子，只當走勢圖的對照標記（signal = "nsf"），不是訊號、不算進分數與回測 ----------
+# 依公開報導整理（2026/11/30 查詢），請自行查證。實際買進的日期與金額由國安基金事後公布，這裡只標決議日：
+#   第 7 次 2020/3/19 盤後臨時會議，授權 3/20 起可進場（新頭殼 2020/3/19）
+#   第 8 次 2022/7/12 傍晚臨時會議，7/13 進場（科技新報 2022/10/6、中央社 2022/10/13）
+#   第 9 次 2025/4/8 第 124 次委員會議，4/9 起執行（Yahoo 股市 2025/4/8）
+#   第 10 次 2026/11/6 下午第 131 次臨時委員會議，授權執行秘書視情況動用資金（聯合新聞網 2026/11/6）
+# 決議都在盤後或傍晚，後續報酬跟其他事件一樣從隔天開盤算；決議日不是交易日時標在下一個交易日。
+NSF = [("2020-03-19", 7, "盤後臨時會議決議，3/20 起可進場"), ("2022-07-12", 8, "傍晚臨時會議決議，7/13 進場"),
+       ("2025-04-08", 9, "第 124 次委員會議決議，4/9 起執行"), ("2026-11-06", 10, "第 131 次臨時委員會議決議授權，實際買進金額未公布")]
+for ds, n, note in NSF:
+    i = bisect.bisect_left(days, dt.date.fromisoformat(ds))
+    if not start <= i < N: continue
+    row = {"signal": "nsf", "name": f"國安基金第 {n} 次進場", "side": "bottom", "date": days[i].isoformat(), "n": n, "note": note,
+           "value": f"決議當天加權距 60 日高點 {dd60[i] * 100:.1f}%", "pending20": i + 20 >= N}
+    for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
+        row[f"{tag}_close"] = PX[ix][1][i]
+        for h in [5, 20, 60]: row[f"{tag}_ret{h}"] = r2(fwd(ix, i, h, "open1"))
+        row[f"{tag}_further"] = r2(ext20(ix, i, "open1", min))
+        row[f"{tag}_ext"] = turn_off(ix, i, min)
+    ev_rows.append(row)
+print("== 國安基金進場（決議日，走勢圖的對照標記）")
+for r in [r for r in ev_rows if r["signal"] == "nsf"]:
+    print(f"  {r['date']} 第 {r['n']} 次｜{r['value']}｜後 20 日 {r['tw_ret20']}%｜20 日內最多再跌 {r['tw_further']}%｜距波段低點 {r['tw_ext']} 日｜{r['note']}")
 
 daily = []
 for i in range(start, N):
