@@ -23,10 +23,15 @@
   2. 看空文（放空、空軍、軋空）60 日篇數 <= 過去 250 日第 q 百分位，且加權在 60 日高點 3% 內
   3. 背離：D1 樂觀文 20 日篇數退到前 60 日內最高的一部分、加權在高點 3% 內；D2 加權創 60 日新高、樂觀文 20 日篇數不到過去 120 日最高的一部分
   4. 內文判斷後的分組（全部候選、0 分、1 分、樂觀文、狂熱文、本人加槓桿的樂觀文）
+  5. 借錢文（標題、內文判斷的本人加槓桿）依發文時的大盤位置：離 60 日高點 3% 以內／跌 3%–10%／跌 10% 以上，
+     一篇算一次與每段行情算一次（相鄰文章間隔 <= 10 個交易日算同一段，過半文章之後 20 日內再跌 5% 以上就算這段再跌），跟同位置的交易日比
 
 2026/11/29 的結論：沒有一類能抓到高點。借錢、信貸、質押文反而比較常在大跌時出現（問要不要抄底）；
 內文判斷後只有 44% 的候選文真的看多又興奮，但只用這些文章重跑也沒有比一般交易日更常大跌；
 狂熱文爆量 6 次裡 3 次之後 20 日內跌 5% 以上（2021/5、2026/7、2026/10），一般交易日 21%，次數太少，不能當訊號。
+2026/11/30：借錢文依發文時的大盤位置拆開、每段行情只算一次，之後再跌的比例都跟同位置的交易日差不多
+（高點附近 14% 對 14%、回檔 33% 對 31%、大跌 18% 對 24%）。一篇算一次時回檔中看起來較常再跌（41% 對 31%），
+是因為文章擠在 2024/7、2026/6–7、2026/10 這幾段之後又跌的行情。
 """
 import sys, os, re, json, glob, csv, bisect, time, random, subprocess, collections, statistics as st, datetime as dt
 
@@ -259,3 +264,33 @@ group("1 分", L(lambda v: v["euphoria"] == 1))
 group("樂觀文（>= 2 分、看多、非反諷）", opt_ai, dates=True)
 group("狂熱文（3 分、看多、非反諷）", L(lambda v: v["euphoria"] == 3 and bull(v)), dates=True)
 group("本人加槓桿的樂觀文", L(lambda v: v["leverage"] and v["euphoria"] >= 2 and bull(v)))
+
+# ---------- 5. 借錢文依發文時的大盤位置 ----------
+# 文章常擠在同一段行情，一篇算一次會被少數幾段放大；所以另外每段行情只算一次，跟同位置的交易日比
+def dd60(i): return C[i] / max(C[max(0, i - 60):i + 1]) - 1
+POS = [("高點附近（離 60 日高點 3% 以內）", lambda d: d > -0.03), ("回檔（跌 3%–10%）", lambda d: -0.10 < d <= -0.03), ("大跌（跌 10% 以上）", lambda d: d <= -0.10)]
+pos_of = lambda i: next(n for n, f in POS if f(dd60(i)))
+down = lambda i: drop20(i) <= -0.05                      # 之後 20 日內再跌 5% 以上（只對 drop20 有值的日子用）
+def episodes(idx, gap=10):                               # 相鄰文章間隔 <= gap 個交易日算同一段
+    eps = []
+    for i in sorted(idx):
+        if eps and i - eps[-1][-1] <= gap: eps[-1].append(i)
+        else: eps.append([i])
+    return eps
+print("\n5. 借錢文依發文時的大盤位置（再跌 = 之後 20 日內再跌 5% 以上；每段 = 相鄰文章間隔 <= 10 個交易日算同一段行情，過半文章再跌就算這段再跌）")
+days_ok = [i for i in range(START, N - 1) if drop20(i) is not None]
+for name, posts in (("標題含借錢、信貸、質押、貸款", FAMS["借錢、信貸、質押"]), ("內文判斷：作者本人借錢或加槓桿", L(lambda v: v["leverage"]))):
+    idx = idx_of(posts)
+    print(f"  【{name}，{len(idx)} 篇】")
+    for pname, _ in POS:
+        g = [i for i in idx if pos_of(i) == pname]; gk = [i for i in g if drop20(i) is not None]
+        if not gk: print(f"    {pname}：沒有文章"); continue
+        b = [i for i in days_ok if pos_of(i) == pname]
+        eps = episodes(gk); hit = sum(sum(map(down, e)) * 2 >= len(e) for e in eps)
+        e60 = [st.mean(v) for e in eps for v in [[x for x in (exc(i, 60) for i in e) if x is not None]] if v]
+        share = sum(pos_of(i) == pname for i in range(START, N - 1)) / (N - 1 - START)
+        print(f"    {pname}：文章 {len(g) / len(idx) * 100:.0f}%（交易日 {share * 100:.0f}%）｜再跌 每篇 {sum(map(down, gk)) / len(gk) * 100:.0f}%、"
+              f"每段 {hit}/{len(eps)}（{hit / len(eps) * 100:.0f}%）、交易日 {sum(map(down, b)) / len(b) * 100:.0f}%｜"
+              f"60 日超額 每段 {pc(e60)}、交易日 {pc([x for x in (exc(i, 60) for i in b) if x is not None])}")
+        for e in eps:
+            if len(e) >= 5: print(f"      {days[e[0]]}～{days[e[-1]]}｜{len(e)} 篇｜之後再跌 {sum(map(down, e))} 篇")
