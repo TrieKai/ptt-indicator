@@ -96,7 +96,7 @@
 全部是台灣時間。
 
 - **市場資料**：GitHub Actions 在平日 15:40 完整更新，16:40、18:10 備援；每天 22:10 再更新一次（融資、違約公告），週二到週六 08:50 開盤前補最後一次。
-- **PTT 文章**：每小時的 00 分與 30 分。PTT 會擋 GitHub 的主機，所以由一台 Mac 抓取並推上 GitHub，網站收到後幾分鐘內重算。
+- **PTT 文章**：每小時的 00 分與 30 分。PTT 會擋 GitHub 的主機，所以由另一台電腦抓取並推上 GitHub，網站收到後幾分鐘內重算。
 - **盤後資料公布**：指數、P/C 比、三大法人約 15:00 後；融資約 21:30 後；美國 VIX 是台灣早上。
 
 點網站頁首的時間，可以分別查看收盤資料日、PTT 最新發文與最後確認的時間、網站資料產生時間，也能檢查是否有新版。週末或深夜發文少，最新發文可能是幾小時前；只有抓取停了超過 2 小時，頁首才會提醒。
@@ -113,10 +113,10 @@
 
 ```mermaid
 flowchart TD
-    ptt["PTT 股票版<br>Mac 每 30 分鐘抓取"] --> data
-    market["市場資料<br>GitHub Actions 排程更新"] --> data
-    data[("data/<br>原始 CSV 與 JSON")] --> calc["scripts/build_dashboard_data.py<br>算訊號與回測"]
-    calc --> build["scripts/build_site.py<br>驗證資料、編譯 TypeScript"]
+    ptt["PTT 股票版<br>每 30 分鐘抓取"] --> data
+    market["市場資料<br>GitHub Actions<br>排程更新"] --> data
+    data[("data/<br>原始資料<br>CSV 與 JSON")] --> calc["scripts/build_dashboard_data.py<br>算訊號與回測"]
+    calc --> build["scripts/build_site.py<br>驗證資料<br>建置網站"]
     build --> pages["GitHub Pages<br>網站四頁"]
 ```
 
