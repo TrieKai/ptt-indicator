@@ -186,7 +186,9 @@ export function createDashboard(today: Today) {
     activate(null);
     const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries, io) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) { io.unobserve(entry.target); activate(entry.target); }
+        if (!entry.isIntersecting) return;
+        io.unobserve(entry.target);
+        activate(entry.target.closest('section') ?? entry.target);
       });
     }, { rootMargin: '96px 0px' }) : null;
     groups.forEach((group, root) => {
@@ -199,8 +201,21 @@ export function createDashboard(today: Today) {
       if (root instanceof HTMLDetailsElement) {
         root.addEventListener('toggle', () => { if (root.open) activate(root); });
         if (root.open) activate(root);
-      } else if (observer) observer.observe(root);
-      else activate(root);
+      } else if (observer) {
+        const loadNear = group.bindings.find(({ el }) => el.hasAttribute('data-load-near'))?.el;
+        observer.observe(loadNear ?? root);
+        if (loadNear) {
+          // 讀者可能先選指數或日期，此時不用等捲到圖表。
+          const loadForControl = (event: Event) => {
+            if (event.target instanceof Element && event.target.closest('select, input, button, summary')) {
+              observer.unobserve(loadNear);
+              activate(root);
+            }
+          };
+          root.addEventListener('focusin', loadForControl);
+          root.addEventListener('change', loadForControl);
+        }
+      } else activate(root);
     });
     openAnchor();
   }, { once: true });
