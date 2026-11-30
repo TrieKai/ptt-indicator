@@ -1461,7 +1461,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   // 回測表、超額長條、極值距離
   const orderOf = (side: string | undefined): readonly BacktestSignal[] => (side === 'top' ? LB.TORDER : side === 'warn' ? LB.WORDER : LB.BORDER);
-  // 回測表與事件表：1080px 以下先只顯示重點欄位，寬螢幕一律顯示全部（規則在 layout.html）。
+  // 回測表與事件表：860px 以下先只顯示重點欄位，寬螢幕一律顯示全部（規則在 layout.html）。
   // 整頁共用一個選擇：按任一張表的「顯示全部欄位」，同頁的表一起切換；切分段或重新整理後照舊（存在這個分頁的 sessionStorage）
   const COLUMNS_KEY = 'ptt-indicator:all-columns';
   let allColumns = (() => { try { return sessionStorage.getItem(COLUMNS_KEY) === '1'; } catch { return false; } })();
@@ -1479,11 +1479,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const button = document.createElement('button'); button.type = 'button'; button.className = 'lb-btn lb-colbtn';
     wrap.id = (table.id || table.closest('section')?.id || 'lb-table') + '-columns';
     button.setAttribute('aria-controls', wrap.id);
-    if (overview) {   // 欄位多時可以橫向捲動，鍵盤也要能捲
-      wrap.tabIndex = 0;
-      wrap.setAttribute('role', 'region');
-      wrap.setAttribute('aria-label', (table.getAttribute('aria-label') ?? '回測表') + '（可橫向捲動）');
-    }
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', table.getAttribute('aria-label') ?? '回測表');
     button.addEventListener('click', () => {
       allColumns = !allColumns;
       try { sessionStorage.setItem(COLUMNS_KEY, allColumns ? '1' : '0'); } catch { /* 無法儲存時只在這一頁有效 */ }
@@ -1492,6 +1489,26 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const controls = overview ? table.closest('section')?.querySelector('[data-backtest-controls]') : null;
     if (controls) controls.append(button);
     else wrap.before(button);
+
+    const scrollHint = document.createElement('p');
+    scrollHint.className = 'lb-cap';
+    scrollHint.id = wrap.id + '-hint';
+    scrollHint.textContent = '左右捲動可看更多欄位。';
+    scrollHint.hidden = true;
+    wrap.before(scrollHint);
+    const syncOverflow = () => {
+      const overflow = wrap.scrollWidth > wrap.clientWidth;
+      scrollHint.hidden = !overflow;
+      wrap.tabIndex = overflow ? 0 : -1;
+      if (overflow) wrap.setAttribute('aria-describedby', scrollHint.id);
+      else wrap.removeAttribute('aria-describedby');
+    };
+    if (typeof ResizeObserver === 'function') {
+      // 欄位、資料或分段顯示狀態改變時，表格寬度也可能跟著變。
+      const observer = new ResizeObserver(syncOverflow);
+      observer.observe(wrap);
+      observer.observe(table);
+    } else syncOverflow();
     columnTables.push({ table, button, wrap });
   });
   applyColumns();
