@@ -63,7 +63,6 @@ function optionalById<T extends HTMLElement>(id: string, type: new () => T): T |
 
 type ViewState = {
   ix: Market;
-  tix: Market;
   range: Range;
   strip: Family;
   evsig: BacktestSignal;
@@ -88,7 +87,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   registerReportStatus(dash.today, dash.dataUrl);
   let sharedDay = readChartLink(new URL(location.href));
   const state: ViewState = {
-    ix: sharedDay?.market ?? 'TAIEX', tix: 'TAIEX', range: '1y', strip: sharedDay?.strip ?? 'bottom',
+    ix: sharedDay?.market ?? 'TAIEX', range: '1y', strip: sharedDay?.strip ?? 'bottom',
     evsig: 'thermo95', eventIndex: 'TAIEX', eventDate: null, psig: 'creative', pevent: null,
     zMain: null,
   };
@@ -131,6 +130,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
   const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
+  const indexSelects = document.querySelectorAll<HTMLSelectElement>('select[data-ix]');
+  const isBacktestPage = document.querySelector('main[data-page="backtest"]') !== null;
   const postSelect = optionalById('lb-psig', HTMLSelectElement);
   const dualDetails = optionalById('lb-dual-conditions', HTMLDetailsElement);
   // 頁首的實際高度（隨寬度與提醒行改變）：回測分段列黏在它下方
@@ -193,7 +194,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     url.hash = id;
     return url;
   };
+  const setIndex = (index: Market) => {
+    if (LB.ix === index) return;
+    LB.ix = index;
+    indexSelects.forEach((select) => { select.value = index; });
+    ['chart', 'thermo-levels', 'sum-body', 'excess-bars', 'timing', 'timing-body'].forEach((name) => dash.draw(name));
+  };
   const setEvents = (sig: BacktestSignal, date: string | null, index: Market) => {
+    if (isBacktestPage) setIndex(index);
     LB.evsig = sig;
     LB.eventIndex = index;
     LB.eventDate = date;
@@ -257,12 +265,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     prepareLinkedSection();
   });
 
-  document.querySelectorAll<HTMLSelectElement>('select[data-ix]').forEach((s) => {
-    s.value = LB.ix;
-    s.addEventListener('change', () => {
-      if (!isOption(markets, s.value)) return;
-      LB.ix = s.value; document.querySelectorAll<HTMLSelectElement>('select[data-ix]').forEach((o) => { o.value = LB.ix; });
-      ['chart', 'sum-body', 'excess-bars', 'timing', 'timing-body'].forEach((n) => dash.draw(n));
+  indexSelects.forEach((select) => {
+    select.value = LB.ix;
+    select.addEventListener('change', () => {
+      const index = select.value;
+      if (!isOption(markets, index)) return;
+      if (isBacktestPage) {
+        const url = new URL(location.href);
+        url.searchParams.set('index', index);
+        history.replaceState(null, '', url);
+        setEvents(LB.evsig, LB.eventDate, index);
+      } else setIndex(index);
     });
   });
   const chartRange = (formId: string, fromId: string, toId: string, rangeId: string, resetId: string, errorId: string, key: 'zMain', name: ChartKey, rangeKey: 'range') => {
@@ -321,7 +334,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     range.setZoom([nearby[0].t, nearby[nearby.length - 1].t], false);
     return link;
   };
-  document.querySelectorAll<HTMLSelectElement>('#lb-tix').forEach((s) => s.addEventListener('change', () => { if (isOption(markets, s.value)) { LB.tix = s.value; dash.draw('thermo-levels'); } }));
   // 下方燈號列預設不顯示；選了某一類才畫（分享的連結帶 strip 時照連結）
   let stripsOn = !!sharedDay?.strip;
   const stripSelect = optionalById('lb-strip', HTMLSelectElement);
@@ -1870,9 +1882,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const cur = now == null ? null : LEVELS.find(([, , lv]) => lv != null && now >= lv)?.[0];
     const dr = dRow(), headers = requireElement(el.closest('table')?.tHead, HTMLTableSectionElement).rows[0].cells;
     LEVELS.forEach(([k, label]) => {
-      const r = s.data.find((x) => x.signal === k && x.index === LB.tix); if (!r) return;
+      const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const now_ = k === 'dual' ? dr?.value === 1 : k === cur;
-      const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.tix; if (now_) tr.className = 'lb-now';
+      const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (now_) tr.className = 'lb-now';
       writeCells(tr, headers, [
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
