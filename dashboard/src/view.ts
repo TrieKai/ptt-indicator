@@ -24,6 +24,12 @@ type Range = typeof ranges[number];
 const signedReturn = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2);
 const excessPoints = (value: MaybeNumber, showUnit = false) => value == null ? '—' : signedReturn(value) + (showUnit ? ' 個百分點' : '');
 
+function eventArticlePeriod(signal: BacktestSignal, date: string) {
+  if (isOption(postSignals, signal)) return date;
+  if (signal === 'dual' || signal.startsWith('thermo')) return 'window-' + date;
+  return null;
+}
+
 // 圖表提示框放在空間比較多的一側：游標在圖的左半邊就放右邊，右半邊就放左邊，不蓋住正在看的地方（最近的資料都在圖的右邊）。
 // from、to 是要露出來的範圍（游標與它對到的那一天；假日的空檔裡兩者會差一段），提示框放在範圍外。
 // 只看位置、不看提示框寬度，每天內容長短不同也不會在兩側之間來回跳；那一側放不下（圖太窄）才貼齊邊緣。
@@ -198,7 +204,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const setPosts = (sig: PostSignal, date: string | null) => {
     LB.psig = sig; LB.pevent = date;
     if (postSelect) postSelect.value = sig;
-    dash.draw('pevent'); dash.draw('post-body'); dash.draw('post-window');
+    dash.draw('pevent'); dash.draw('post-body'); dash.draw('post-window'); dash.draw('post-origin');
   };
   const openDisclosures = () => {
     if (dualDetails && location.hash === '#lb-dual-conditions') dualDetails.open = true;
@@ -1640,8 +1646,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (e.status === 'error') empty('事件資料載入失敗。', 'lb-err');
       return;
     }
-    const isPtt = isOption(postSignals, LB.evsig);
-    const isTemperature = LB.evsig === 'dual' || LB.evsig.startsWith('thermo');
     const rows = e.data.filter((r): r is BacktestEvent => r.signal === LB.evsig).reverse();
     if (!rows.length) { empty('這個訊號在回測期間沒有亮過燈。', 'lb-l'); return; }
     const selectedRow = rows.findIndex((r) => r.date === LB.eventDate);
@@ -1696,8 +1700,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         sub.forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; sc.append(sp); });
         if (evidence) sc.append(evidence);
       }
-      if (isPtt || isTemperature) {
-        const category = isOption(postSignals, r.signal) ? r.signal : 'creative', date = isPtt ? r.date : 'window-' + r.date;
+      const date = eventArticlePeriod(r.signal, r.date);
+      if (date) {
+        const postSignal = r.signal;
+        const isPtt = isOption(postSignals, postSignal);
+        const category = isPtt ? postSignal : 'creative';
         const params = { signal: r.signal, event: r.date, index: LB.eventIndex };
         const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = isPtt ? '看文章' : '看 5 日文章';
         link.setAttribute('aria-label', link.textContent + '（' + displayDate(r.date) + '）');
@@ -1744,9 +1751,24 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!LB.pevent) LB.pevent = opts[0].value;
     sel.value = LB.pevent;
     sel.onchange = () => {
-      LB.pevent = sel.value; dash.draw('post-body'); dash.draw('post-window');
+      LB.pevent = sel.value; dash.draw('post-body'); dash.draw('post-window'); dash.draw('post-origin');
       history.replaceState(null, '', sectionUrl('lb-posts', { post: LB.psig, date: LB.pevent }));
     };
+  });
+
+  dash.draw('post-origin', (el) => {
+    el.hidden = true;
+    el.replaceChildren();
+    const query = new URLSearchParams(location.search);
+    const signal = query.get('signal'), event = query.get('event'), index = query.get('index');
+    if (!isOption(backtestSignals, signal) || !validDate(event) || !isOption(markets, index)) return;
+    const period = eventArticlePeriod(signal, event);
+    if (!period || LB.pevent !== period || (isOption(postSignals, signal) && LB.psig !== signal)) return;
+    const link = document.createElement('a');
+    link.href = sectionUrl('lb-events', { signal, event, index, post: null, date: null }).href;
+    link.textContent = '回看 ' + displayDate(event) + ' 的回測事件';
+    el.append(link, '（' + LB.SHORT[signal] + '・' + (index === 'TPEx' ? '櫃買指數' : '加權指數') + '）');
+    el.hidden = false;
   });
 
   dash.draw('post-window', (el) => {
