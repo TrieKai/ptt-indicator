@@ -1206,12 +1206,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   // 主圖：手機用雙指縮放、單指左右拖動（chart-touch.ts），電腦用滑鼠框選（下方的 pointerdown／pointerup）
   let chartWindow: ChartWindow | null = null;
+  let cancelChartDrag: (() => void) | undefined;
   const mainChart = document.getElementById('lb-main-chart');
   if (mainChart && indexRange) {
     registerChartTouch(mainChart, () => chartWindow, (start, end) => indexRange.setZoom([new Date(start), new Date(end)]),
       () => { lastZoom = Date.now(); });
   }
   dash.draw('chart', (el) => {
+    cancelChartDrag?.();
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
     const picker = dayPickers.chart;
@@ -1363,7 +1365,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
     });
-    let dragX: number | null = null;
     svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - 20).attr('fill', 'transparent').style('cursor', 'crosshair')
       .on('click', (evt: MouseEvent) => {
         if (Date.now() - lastZoom < 400) return;
@@ -1372,22 +1373,45 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       .on('pointerenter', loadHoverPosts)
       .on('pointerdown', function (evt: PointerEvent) {
         if (evt.pointerType !== 'mouse' || evt.button !== 0) return;
-        dragX = d3.pointer(evt)[0]; selR.attr('x', dragX).attr('width', 0); this.setPointerCapture(evt.pointerId); evt.preventDefault();
-      })
-      .on('pointerup', (evt: PointerEvent) => {
-        if (dragX == null) return;
-        const px = d3.pointer(evt)[0], a = Math.min(px, dragX), b = Math.max(px, dragX); dragX = null; selR.attr('width', 0);
-        if (b - a > 8) {
+        evt.preventDefault();
+        cancelChartDrag?.();
+        const plotX = (event: PointerEvent) => Math.max(m.l, Math.min(W - m.r, d3.pointer(event, this)[0]));
+        const startX = plotX(evt);
+        const { pointerId } = evt;
+        const drag = new AbortController();
+        const cancel = () => {
+          drag.abort();
+          cancelChartDrag = undefined;
+          selR.attr('width', 0);
+        };
+        cancelChartDrag = cancel;
+        tip.hidden = true;
+        rule.attr('opacity', 0);
+
+        // 滑鼠移出繪圖區後，仍從頁面接收移動與放開事件。
+        const options = { capture: true, signal: drag.signal };
+        window.addEventListener('pointermove', (event) => {
+          if (event.pointerId !== pointerId) return;
+          if (!(event.buttons & 1)) { cancel(); return; }
+          const px = plotX(event);
+          selR.attr('x', Math.min(px, startX)).attr('width', Math.abs(px - startX));
+        }, options);
+        window.addEventListener('pointerup', (event) => {
+          if (event.pointerId !== pointerId) return;
+          const px = plotX(event);
+          cancel();
+          if (Math.abs(px - startX) <= 8) return;
           lastZoom = Date.now();
-          const start = bis(rows, x.invert(a)), end = bis(rows, x.invert(b));
+          const start = bis(rows, x.invert(Math.min(px, startX)));
+          const end = bis(rows, x.invert(Math.max(px, startX)));
           if (start < end) indexRange.setZoom([rows[start].t, rows[end].t]);
-        }
+        }, options);
+        window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) cancel(); }, options);
+        window.addEventListener('blur', cancel, { signal: drag.signal });
       })
-      .on('pointercancel', () => { dragX = null; selR.attr('width', 0); })
       .on('pointermove', (evt: PointerEvent) => {
-        if (evt.pointerType === 'touch') return;   // 手指在圖上是縮放與拖動；點一下看交易日
+        if (cancelChartDrag || evt.pointerType === 'touch') return;   // 手指在圖上是縮放與拖動；點一下看交易日
         const [px] = d3.pointer(evt);
-        if (dragX != null) { selR.attr('x', Math.min(px, dragX)).attr('width', Math.abs(px - dragX)); tip.hidden = true; return; }
         const r = rows[bis(rows, x.invert(px))];
         rule.attr('x1', x(r.t)).attr('x2', x(r.t)).attr('opacity', 1);
         const lit = all.filter(([k]) => k !== 'bigdrop' && r[`f_${k}`] === 1).map((s) => s[1]);
