@@ -24,6 +24,18 @@ type Range = typeof ranges[number];
 const signedReturn = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2);
 const excessPoints = (value: MaybeNumber, showUnit = false) => value == null ? '—' : signedReturn(value) + (showUnit ? ' 個百分點' : '');
 
+// 圖表提示框放在空間比較多的一側：游標在圖的左半邊就放右邊，右半邊就放左邊，不蓋住正在看的地方（最近的資料都在圖的右邊）。
+// from、to 是要露出來的範圍（游標與它對到的那一天；假日的空檔裡兩者會差一段），提示框放在範圍外。
+// 只看位置、不看提示框寬度，每天內容長短不同也不會在兩側之間來回跳；那一側放不下（圖太窄）才貼齊邊緣。
+// 先把 left 歸零再量寬度，不然絕對定位的寬度會被右邊剩下的空間壓窄
+function placeTipBeside(tip: HTMLElement, from: number, to: number, bound: number, gap = 12) {
+  const lo = Math.min(from, to), hi = Math.max(from, to);
+  tip.style.left = '0px';
+  const width = tip.offsetWidth;
+  const left = bound - hi >= lo ? Math.min(hi + gap, bound - width) : lo - gap - width;
+  tip.style.left = Math.max(0, left) + 'px';
+}
+
 function present<T>(value: T): value is NonNullable<T> {
   return value != null;
 }
@@ -1399,8 +1411,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         }
         if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
         tip.hidden = false;
-        const sx = x(r.t) / W * el.clientWidth;
-        tip.style.left = Math.min(Math.max(0, sx + 12), el.clientWidth - tip.offsetWidth) + 'px'; tip.style.top = '8px';
+        const k = el.clientWidth / W;
+        placeTipBeside(tip, px * k, x(r.t) * k, el.clientWidth); tip.style.top = '8px';
       })
       .on('pointerleave', () => { tip.hidden = true; rule.attr('opacity', 0); });
   });
@@ -1565,7 +1577,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           '之後 20 日報酬 ' + LB.pct(r[LB.ix === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])].forEach((t) => { const dv = document.createElement('div'); dv.textContent = t; tip.append(dv); });
         tip.hidden = false;
         const [px, py] = d3.pointer(evt, el);
-        tip.style.left = Math.min(Math.max(0, px + 12), el.clientWidth - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, py - 50) + 'px';
+        placeTipBeside(tip, px, x(r.offset) / W * el.clientWidth, el.clientWidth); tip.style.top = Math.max(0, py - 50) + 'px';
       })
       .on('pointerleave', () => { tip.hidden = true; });
     const s = dash.data('summary');
