@@ -896,6 +896,45 @@
 "tokens": 1004,
 "ts": 1657700331
 },
+"M.1657700982.A.359": {
+"confidence": 1.0,
+"id": "M.1657700982.A.359",
+"label": "entry",
+"labeled_at": "2026-12-01 22:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金12日已啟動護盤，屬既成事實。",
+"status": "ok",
+"title": "[新聞] 國安基金護盤太早？合庫金董座雷仲達：信心因素",
+"tokens": 1287,
+"ts": 1657700982
+},
+"M.1657713896.A.9D8": {
+"confidence": 1.0,
+"id": "M.1657713896.A.9D8",
+"label": "entry",
+"labeled_at": "2026-12-01 22:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金已召開臨時會並決議啟動護盤。",
+"status": "ok",
+"title": "[新聞] 國安基金急轉彎護盤原因　操盤手阮清華一次說清楚",
+"tokens": 1324,
+"ts": 1657713896
+},
+"M.1657753723.A.815": {
+"confidence": 1.0,
+"id": "M.1657753723.A.815",
+"label": "entry",
+"labeled_at": "2026-12-01 22:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金已決議進場護盤，並報導相關股票漲勢。",
+"status": "ok",
+"title": "[新聞] 國安基金護盤順風車／金控股全漲！躍市",
+"tokens": 1218,
+"ts": 1657753723
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
