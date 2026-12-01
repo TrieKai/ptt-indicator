@@ -1364,6 +1364,45 @@
 "tokens": 1329,
 "ts": 1743894489
 },
+"M.1743921542.A.1FA": {
+"confidence": 1.0,
+"id": "M.1743921542.A.1FA",
+"label": "other",
+"labeled_at": "2026-12-02 04:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導稱最快明日開會討論，屬預測與備戰，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 卓揆召集財金首長開會 國安基金最快明開",
+"tokens": 1188,
+"ts": 1743921542
+},
+"M.1744018260.A.72F": {
+"confidence": 1.0,
+"id": "M.1744018260.A.72F",
+"label": "other",
+"labeled_at": "2026-12-02 04:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確表示「不排除召開」，屬備戰或討論階段，非已決議進場。",
+"status": "ok",
+"title": "[情報] 國安基金不排除召開國安基金臨時委員會",
+"tokens": 1120,
+"ts": 1744018260
+},
+"M.1744020714.A.77B": {
+"confidence": 1.0,
+"id": "M.1744020714.A.77B",
+"label": "other",
+"labeled_at": "2026-12-02 04:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "官方僅表示不排除開會討論，未決議進場",
+"status": "ok",
+"title": "[新聞] 台股重挫近10%、期貨夜盤繼續殺，國安基",
+"tokens": 1308,
+"ts": 1744020714
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
