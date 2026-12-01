@@ -1520,6 +1520,45 @@
 "tokens": 1090,
 "ts": 1744168757
 },
+"M.1744179544.A.27D": {
+"confidence": 1.0,
+"id": "M.1744179544.A.27D",
+"label": "other",
+"labeled_at": "2026-12-02 06:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導農業關稅議題，國安指國家安全，非金融基金",
+"status": "ok",
+"title": "[新聞] 零關稅衝擊農業 農民重申恐成國安危機",
+"tokens": 1177,
+"ts": 1744179544
+},
+"M.1744270283.A.535": {
+"confidence": 1.0,
+"id": "M.1744270283.A.535",
+"label": "other",
+"labeled_at": "2026-12-02 06:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導缺工問題，國安指國家安全，非金融基金",
+"status": "ok",
+"title": "[新聞] 晶華董座潘思亮：缺工國安危機將引爆",
+"tokens": 1299,
+"ts": 1744270283
+},
+"M.1752485359.A.AE3": {
+"confidence": 1.0,
+"id": "M.1752485359.A.AE3",
+"label": "entry",
+"labeled_at": "2026-12-02 06:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財政部公告決議持續執行護盤任務",
+"status": "ok",
+"title": "[情報] 國安基金決定繼續執行安定市場任務",
+"tokens": 853,
+"ts": 1752485359
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
