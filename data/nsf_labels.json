@@ -350,6 +350,45 @@
 "tokens": 1337,
 "ts": 1610452340
 },
+"M.1610546617.A.1D6": {
+"confidence": 0.95,
+"id": "M.1610546617.A.1D6",
+"label": "other",
+"labeled_at": "2026-12-01 15:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導的是去年10月進場、11月已退場的歷史績效，非當前進場。",
+"status": "ok",
+"title": "[新聞] 國安基金護盤19檔曝光！靠台積電賺1.2億",
+"tokens": 1028,
+"ts": 1610546617
+},
+"M.1620798974.A.61A": {
+"confidence": 1.0,
+"id": "M.1620798974.A.61A",
+"label": "other",
+"labeled_at": "2026-12-01 15:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導僅提及可能召開臨時會，屬預測與備戰狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 蘇建榮：國安基金最近可能會召開臨時會",
+"tokens": 790,
+"ts": 1620798974
+},
+"M.1621127787.A.30C": {
+"confidence": 1.0,
+"id": "M.1621127787.A.30C",
+"label": "other",
+"labeled_at": "2026-12-01 15:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章明確指出國安基金「待命」，尚未決議進場。",
+"status": "ok",
+"title": "[新聞] 雙北三級抗疫 國安基金待命",
+"tokens": 1152,
+"ts": 1621127787
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
