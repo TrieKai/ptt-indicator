@@ -409,13 +409,19 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const sourceDate = (r: StatusRow) => r.source_asof || r.asof;
   const displayDate = (date: string | null | undefined) => date ? LB.date(LB.parse(date)) : '—';
   const signalThreshold = (r: StatusRow, sig: StatusSignal) => r.rule === '=' ? '條件同時成立' : r.threshold == null ? '—' : r.rule + ' ' + UNIT[sig](r.threshold);
+  // 最新交易日還沒有這個訊號的數值：成交金額約 18:00 後才定稿（外資大賣、外資大買、量能爆量要等它），融資、違約晚上 22:10 才更新，VIX 要等隔天 08:50
+  const awaitingData = (r: StatusRow | null | undefined, dl: DailyRow | null) => !!r && !!dl && r.asof < dl.date;
+  // 燈號要跟分數對得上：近 5 個交易日亮過的訊號都算進分數，最新一天的數值還沒到也一樣畫成圈中有點（同 card.ts 的 lamp）
   const lampState = (sig: LampSignal, dl: DailyRow | null): LampState => {
     const r = statusRow(sig);
-    if (!r || !dl || r.asof !== dl.date || r.threshold == null) return 'missing';
+    if (!r || !dl || r.threshold == null || r.asof > dl.date) return 'missing';
+    if (awaitingData(r, dl)) return r.lit5 === 1 ? 'recent' : 'missing';
     if (dl[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
-  const stateText = (s: LampState, day: string) => ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 待資料' })[s];
+  // 待資料的那一天不說「未亮」：還不知道有沒有亮
+  const stateText = (s: LampState, day: string, awaiting = false) => awaiting ? day + ' 待資料' + (s === 'recent' ? '，近 5 個交易日亮過' : '')
+    : ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 待資料' })[s];
   // 點燈看的白話說明（門檻都是跟過去 250 個交易日比，約一年）
   const EXPLAIN: Partial<Record<StatusSignal, string>> = {
     vix_high: '美國 VIX 是美股的「恐慌指數」，從 S&P 500 選擇權價格算出市場預期的波動。高到過去一年最高的 5%，代表美股很恐慌。',
@@ -424,14 +430,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     pc_low: 'P/C＝台指選擇權「賣權」成交量 ÷「買權」成交量。比值低到過去一年最低的 5%，代表幾乎都在買看漲的買權、很少人避險，市場偏樂觀。這裡用成交量比，跟常聽到的「未平倉量比」解讀方向相反。',
     foreign: '外資最近 5 天合計賣超，佔同期成交金額的比例，賣得比過去一年 95% 的日子都兇。',
     foreign_buy: '外資最近 5 天合計買超，佔同期成交金額的比例，買得比過去一年 95% 的日子都多。',
-    margin: '上市融資張數 5 天內大減，減幅是過去一年最大的 5%。常見於斷頭、追繳後被迫賣出。',
+    margin: '上市融資金額 5 天內大減，減幅是過去一年最大的 5%。常見於斷頭、追繳後被迫賣出。',
     margin_up: '融資金額 20 天內大增，增幅是過去一年最大的 5%，代表借錢買股的人變多。',
     default: '投資人違約交割（買了股票付不出錢）的金額佔成交金額的比例，高到過去一年最高的 5%。',
     loss: 'PTT 股票版有人發〔心得〕文說自己做多賠錢「畢業」，而且附對帳單或寫出金額；5 個交易日內 3 篇以上。由 AI 讀內文判斷。',
-    creative: 'PTT 股票版〔創作〕文（打油詩、梗圖之類，大跌時常爆量）當天 5 篇以上，而且是前 60 個交易日平均的 4 倍以上。',
+    creative: 'PTT 股票版〔創作〕文（打油詩、梗圖之類，大跌時常爆量）當天 5 篇以上，而且是前 60 個交易日平均的 4 倍以上。連假前最後一個交易日會算進整個連假的文章，篇數容易偏高。',
     fut_long: '外資在台指期貨的淨多單（多單減空單）口數，多到過去一年最多的 5%。',
     turnover: '最近 5 天平均成交金額比前 120 天平均放大，放大幅度是過去一年最大的 5%。',
-    hot_ptt: 'PTT 股票版標題有財富自由、歐印、噴、翻倍、創新高、賺爛、上車這類字的文章，5 天內 5 篇以上，而且是平常的 3 倍以上。',
+    hot_ptt: 'PTT 股票版標題有財富自由、歐印、噴、翻倍、創新高、賺爛、上車這類字的文章，5 天內 5 篇以上，而且是平常的 3 倍以上。連假前最後一個交易日會算進整個連假的文章，篇數容易偏高。',
     stretch: '加權指數比 120 日均線高出的幅度（乖離），大到過去一年最大的 5%，代表短期漲太快。',
     fut_short: '外資在台指期貨的淨空單，比自己前 60 天的平均多出的口數，大到過去一年最大的 5%。看的是最近突然變空，不受外資避險部位逐年變大影響。只當警示。',
     fut_ratio_short: '外資淨空單佔全市場台指期未平倉的比例，比自己前 60 天的平均高出的幅度，大到過去一年最大的 5%。只當警示。',
@@ -489,7 +495,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       btn.append(i, lampLabel(short)); li.append(btn);
       const full = r ? r.name : plainLabel(short);
       const val = r && r.value != null ? '最新值 ' + UNIT[sig](r.value) + '（' + displayDate(sourceDate(r)) + '），門檻 ' + signalThreshold(r, sig) : '';
-      const state = stateText(s, dl ? shortDay(dl.date) : '最新交易日') + (s === 'missing' && r?.lit5 === 1 ? '，近 5 個交易日亮過' : '');
+      const state = stateText(s, dl ? shortDay(dl.date) : '最新交易日', awaitingData(r, dl));
       btn.setAttribute('aria-label', full + '，' + state + '。點一下看說明');
       btn.addEventListener('click', () => {
         const h = document.createElement('b'); h.textContent = full;
@@ -1123,9 +1129,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 大跌段：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤（規則與資料在 build_dashboard_data.py）
   type DropEvent = Extract<EventRow, { signal: 'drop' }>;
   const dropPct = (r: DropEvent) => r.depth.toFixed(1) + '%';
+  const tpDropPct = (r: DropEvent) => r.tp_depth == null ? '' : (r.tp_depth > 0 ? '+' : '') + r.tp_depth.toFixed(1) + '%';
+  const bothDrops = (r: DropEvent) => '加權 ' + dropPct(r) + (r.tp_depth == null ? '' : '、櫃買同期 ' + tpDropPct(r));
   const dropSpan = (r: DropEvent) => displayDate(r.start) + '–' + (r.start.slice(0, 4) === r.end.slice(0, 4) ? displayDate(r.end).slice(5) : displayDate(r.end));
-  // 圖上只標跌幅（短，才放得下每一段）；「進行中」與人工說明放在提示框與「查看圖上事件」
-  const dropLabel = (r: DropEvent) => dropPct(r);
+  // 圖上只標跌幅（短，才放得下每一段）；「進行中」與人工說明放在提示框與「查看圖上事件」。
+  // 大跌段一律用加權認定；圖切到櫃買時最低點畫在櫃買線上，所以標櫃買同一段的漲跌，數字才對得上畫的那條線
+  const dropLabel = (r: DropEvent, index: Market) => index !== 'TPEx' ? dropPct(r) : r.tp_depth != null ? tpDropPct(r) : '加權 ' + dropPct(r);
   // 最低點通常是局部低點：先試下方，放不下再往上找（最低點貼著底邊、V 形很陡時要找遠一點）
   const DROP_OFFSETS = [20, 34, 48, 62, -14, -28, -42, -56, -70, -84, -98] as const;
   // 數字都來自本站資料：最大單日跌幅、外資累計買賣超、融資金額變化、恐慌溫度最高（含最低點後 5 個交易日）
@@ -1137,11 +1146,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     r.margin == null ? '' : '融資 ' + signedPct1(r.margin),
   ].filter(Boolean).join('・');
   // 提示框用：三行以內
-  const dropLines = (r: DropEvent) => ['大跌段 ' + dropSpan(r) + '（' + r.days + ' 個交易日）：加權 ' + dropPct(r) + (r.ongoing ? '・進行中' : ''),
+  const dropLines = (r: DropEvent) => ['大跌段 ' + dropSpan(r) + '（' + r.days + ' 個交易日）：' + bothDrops(r) + (r.ongoing ? '・進行中' : ''),
     dropFacts(r), r.note ? '說明：' + r.note : ''].filter(Boolean);
   // 「查看圖上事件」用：完整列出
   const dropDetail = (r: DropEvent) => [
-    displayDate(r.start) + ' 高點到 ' + displayDate(r.end) + ' 最低收盤，共 ' + r.days + ' 個交易日，加權 ' + dropPct(r) + (r.ongoing ? '；目前仍比 60 日高點低 10% 以上' : ''),
+    displayDate(r.start) + ' 高點到 ' + displayDate(r.end) + ' 最低收盤，共 ' + r.days + ' 個交易日，' + bothDrops(r) + (r.ongoing ? '；目前仍比 60 日高點低 10% 以上' : ''),
     '最大單日跌幅：' + displayDate(r.worst_date) + ' ' + LB.pct(r.worst),
     r.foreign == null ? '' : '外資累計' + (r.foreign < 0 ? '賣超' : '買超') + '：' + money(r.foreign),
     r.margin == null ? '' : '融資金額：' + signedPct1(r.margin),
@@ -1183,7 +1192,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
     const events = [...marks].sort((a, b) => b.date.localeCompare(a.date));
     const key = (event: EventRow) => event.date + ',' + event.signal;
-    const name = (event: EventRow) => event.signal === 'drop' ? '大跌 ' + dropPct(event) + (event.note ? ' ' + event.note : '')
+    const name = (event: EventRow) => event.signal === 'drop' ? '大跌 ' + dropLabel(event, index) + (index === 'TPEx' && event.tp_depth != null ? '（櫃買同期）' : '') + (event.note ? ' ' + event.note : '')
       : event.signal === 'nsf' ? event.name : LB.SHORT[event.signal] || event.name;
     const select = document.createElement('select');
     select.setAttribute('aria-label', '選擇圖上的事件');
@@ -1265,7 +1274,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
     const ixName = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度首次達 90、95 與雙重確認的日子、大跌段、國安基金決議進場日' + (stripsOn ? '，以及各訊號亮燈日' : ''));
+      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度達 90、95 與雙重確認的事件日、大跌段、國安基金決議進場日' + (stripsOn ? '，以及各訊號亮燈日' : ''));
     const lab = svg.append('g');
     labels.forEach((t, i) => lab.append('text').attr('y', stripTop + i * rowH + rowH - 3).style('font-size', '11px').text(t));
     const [lo, hi] = d3.extent(rows, (r) => r.price);
@@ -1317,7 +1326,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       return [{ event, day, x: x(LB.parse(event.end)), y: y(price), radius: 4, alternates: [{ x: x(mid.t), y: y(mid.price) }] }];
     });
     // 國安基金決議進場日：頂端一顆小菱形（ink 色），點線連到當天收盤。標在頂端是因為它都出現在大跌、價格線偏低的時候，
-    // 也不會蓋住同一天本站的燈號（例如 2020/3/19 的雙重確認）
+    // 也不會蓋住同一天本站的燈號（例如同一天的雙重確認或溫度標記）
     const FUND_Y = 34;   // 菱形中心；旁邊的標籤方框上緣要在圖的上界（20）以下
     const funds = e.data.flatMap((r) => {
       if (r.signal !== 'nsf') return [];
@@ -1339,12 +1348,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     });
     mk.selectAll<SVGCircleElement, unknown>('circle.lb-drop-low').data(lows).join('circle').attr('class', 'lb-drop-low')
       .attr('cx', (marker) => marker.x).attr('cy', (marker) => marker.y).attr('r', 2.5);
-    ev.forEach((q) => {   // 溫度區也標出溫度首次達 95 的那天
+    ev.forEach((q) => {   // 溫度區也標出溫度達 95 的事件日
       const fear = rows[q.day].fear;
       if (q.signal === 'thermo95' && fear != null) LB.lampSvg(mk, x(LB.parse(q.date)), yT(fear), 5, 'var(--lamp-blue)', 'on');
     });
     drawChartLabels(svg, [
-      ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
+      ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event, LB.ix), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
       ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
       // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
@@ -1534,6 +1543,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     }
   });
   const sampleNote = (n: MaybeNumber) => n == null ? '' : n + ' 筆';
+  // p 值由 4000 次隨機抽樣估計，資料存到小數 3 位：不到 0.0005 會存成 0，顯示「<0.001」，不寫成「0.000」
+  const pValue = (p: MaybeNumber) => p == null ? '—' : p < 0.0005 ? '<0.001' : p.toFixed(3);
   const backtestSampleCell = (r: SummaryRow): Cell => [sampleNote(r.n20) || '—', null, '共 ' + r.n + ' 次'];
   const linkTotalEvents = (cell: HTMLTableCellElement, row: SummaryRow) => {
     cell.classList.add('lb-backtest-sample');
@@ -1560,8 +1571,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
       writeCells(tr, headers, [[r.name], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
-        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [r.p20 == null ? '—' : r.p20.toFixed(3)],
-        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [r.p60 == null ? '—' : r.p60.toFixed(3)]]);
+        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [pValue(r.p20)],
+        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [pValue(r.p60)]]);
       linkTotalEvents(tr.cells[1], r);
     });
   });
@@ -1884,9 +1895,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const r = isOption(backtestSignals, signal) ? sumRow(signal, 'TAIEX') : null;
     if (!r) { el.textContent = '回測資料暫時無法顯示。'; return; }
     const dual = r.signal === 'dual';
-    const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度首次達 95';
+    const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度達 95';
     const count = (n: MaybeNumber) => n == null ? '' : '（' + n + ' 筆）';
-    el.replaceChildren(h, ' 2019 年以來共 ' + r.n + ' 次。加權指數 20 日平均報酬 ', colored(LB.pct(r.ret20), r.ret20), count(r.n20) + '，',
+    el.replaceChildren(h, ' 2021 年 3 月以來共 ' + r.n + ' 次。加權指數 20 日平均報酬 ', colored(LB.pct(r.ret20), r.ret20), count(r.n20) + '，',
       ...(dual ? versusPeers(r.excess20, r.n20 == null ? '' : r.n20 + ' 筆') : ['20 日平均最低收盤報酬 ', colored(LB.pct(r.further_mean), r.further_mean), count(r.further_n)]),
       '。低點在亮燈前後 5 個交易日內 ' + LB.within5(r) + '。');
   });

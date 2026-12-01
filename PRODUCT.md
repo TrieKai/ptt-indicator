@@ -12,7 +12,7 @@ Anyone on the public web, often arriving from a link posted on PTT or social med
 
 ## Product Purpose
 
-A public, non-commercial dashboard titled 「台股落底訊號回測」 (repo: ptt-indicator). It turns PTT 股票版 post titles into a fear thermometer, combines it with market signals into 落底分數 (/7), 過熱分數 (/8), and 偏空警示 (/3), and shows how each signal performed historically on 加權指數 and 櫃買指數 since 2019. Success: a first-time visitor understands today's reading and its historical context within seconds, and leaves with honest expectations: small samples, no prediction, not investment advice.
+A public, non-commercial dashboard titled 「台股落底訊號回測」 (repo: ptt-indicator). It turns PTT 股票版 post titles into a fear thermometer, combines it with market signals into 落底分數 (/7), 過熱分數 (/8), and 偏空警示 (/3), and shows how each signal performed historically on 加權指數 and 櫃買指數 since 2019 (鄉民恐慌溫度 and 雙重確認 only since 2021-03-29, because the 〔創作〕 posts need 250 trading days of history). Success: a first-time visitor understands today's reading and its historical context within seconds, and leaves with honest expectations: small samples, no prediction, not investment advice.
 
 ## Positioning
 
@@ -20,16 +20,15 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
 
 ## Operating Context
 
-- PTT posts are fetched every 15 minutes by a Mac on an ordinary home network. PTT blocks cloud hosts.
+- PTT posts are fetched at :00 and :30 every hour by a Mac on an ordinary home network. PTT blocks cloud hosts.
 - Market data updates on GitHub Actions at 15:40 on weekdays and 22:10 daily, Taiwan time.
 - The site is static, on GitHub Pages: https://triekai.github.io/ptt-indicator/
-- A PTT day runs from 09:00 to 09:00 the next day.
-- Posts made after the close count toward the next trading day and are shown as pending until then.
+- A PTT day runs from 09:00 on a trading day to 09:00 on the next trading day, so posts after the close, overnight and over weekends or holidays count toward the earlier trading day. Posts after 09:00 of a day that has no closing data yet are shown as pending.
 
 ## Capabilities and Constraints
 
-- Static page: `scripts/build_site.py` combines `dashboard/index.html` with the TypeScript build in `dashboard/src/`. The site validates its JSON data and loads D3 when a chart comes into view.
-- Data comes from `data/{daily,events,summary,status,posts}.json`. There is no server.
+- Static pages: `scripts/build_site.py` combines `dashboard/layout.html` and `dashboard/pages/*.html` with the TypeScript build in `dashboard/src/`. The site validates its JSON data and loads D3 when a chart comes into view.
+- Data comes from `dashboard/data/{daily,events,summary,status,posts,post_days}.json`, built from the raw files in `data/`. There is no server.
 - Interactive charts:
   - main price chart with signal markers and event labels
   - thermometer chart
@@ -57,7 +56,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
 
 ## Evidence on Hand
 
-- Real computed data in `data/*.json`, rebuilt automatically.
+- Real computed data in `dashboard/data/*.json`, rebuilt automatically from the raw files in `data/`.
 - Human-annotated event notes: for example 「Fed 激進升息＋外資撤離」 for 2022/10.
 - Live PTT post titles with push counts.
 - No testimonials, user counts, or performance claims exist, and none may be invented.

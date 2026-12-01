@@ -53,12 +53,15 @@ def loss_posts():
         if ok: out.append(p)
     return out
 loss_d = daily(loss_posts())
-crea_d = daily([p for p in seen.values() if p["title"].startswith("[創作]") and not re.match(r"(Re|RE|Fw|FW)\s*:", p["title"])])
+from loss_rules import CAT
+crea_d = daily([p for p in seen.values() if CAT(p["title"]) == "創作" and not re.match(r"(Re|RE|Fw|FW)\s*:", p["title"])])   # 半形、全形括號都算
+CREATIVE_SINCE = next(i for i in range(N) if crea_d[i])   # 跟儀表板一樣：〔創作〕第一次出現（2020/3/19）之後滿 250 個交易日才算創作文熱度
 start = days.index(next(d for d in days if d >= "2019-01-02"))
 roll = lambda c, w: [sum(c[max(0, i - w + 1):i + 1]) for i in range(N)]
-def heat(series):
+def heat(series, since=0):
+    """since：這個序列從哪一天才有意義（創作文傳 CREATIVE_SINCE）；過去 250 天都要在那之後才算"""
     out = [None] * N
-    for i in range(250, N):
+    for i in range(max(250, since + 250), N):
         past = series[i - 250:i]; out[i] = sum(x < series[i] for x in past) / 250
     return out
 def events(cond):
@@ -68,12 +71,12 @@ def events(cond):
     return ev
 by_year = collections.defaultdict(list)
 for i in range(start, N): by_year[days[i][:4]].append(i)
-def stats(ev, ix):
+def stats(ev, ix, min_n=3):
     o, c = PX[ix]
     f = lambda i: c[i + 20] / o[i + 1] - 1 if i + 20 < N and o[i + 1] and c[i + 20] else None
     r5 = lambda i: c[i] / c[i - 5] - 1 if c[i] and c[i - 5] else None
     e = [i for i in ev if f(i) is not None and r5(i) is not None]
-    if len(e) < 3: return None
+    if len(e) < min_n or not e: return None
     r = [f(i) for i in e]
     ctrl = [st.mean(f(j) for j in sorted((j for j in by_year[days[i][:4]] if abs(j - i) > 5 and f(j) is not None and r5(j) is not None),
                                          key=lambda j: abs(r5(j) - r5(i)))[:10]) for i in e]
@@ -84,9 +87,9 @@ def main():
     print(f"期間 {days[start]} ~ {days[-1]}｜欄位：次數、後 20 日報酬、超額、贏過配對、低點在 ±5 天內\n")
     print(f"{'訊號':<22}{'天數':>4} | {'加權':^34} | {'櫃買':^34}")
     for W in [1, 3, 5, 7, 10, 20]:
-        lh, ch = heat(roll(loss_d, W)), heat(roll(crea_d, W))
+        lh, ch = heat(roll(loss_d, W)), heat(roll(crea_d, W), CREATIVE_SINCE)
         rows = [("畢業文熱度 ≥95", events(lambda i: lh[i] is not None and lh[i] >= 0.95)),
-                ("恐慌溫度 ≥95", events(lambda i: lh[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95))]
+                ("恐慌溫度 ≥95", events(lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95))]
         lw = roll(loss_d, W)
         rows.append((f"畢業文 {W} 日 ≥3 篇" + ("（現行）" if W == 5 else ""), events(lambda i: lw[i] >= 3)))
         for name, ev in rows:

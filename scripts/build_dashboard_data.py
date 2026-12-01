@@ -11,10 +11,12 @@
 用法: python3 -I build_dashboard_data.py data out_dir
 
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
-  creative  PTT [創作] 原文當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天開盤進場）
+  creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天開盤進場）
   loss      PTT 多方畢業／虧損文（loss_rules.py：排除問句、市場機制、空軍畢業、不相關），5 日內 >= 3 篇（09:00 分界，隔天開盤進場）
-  margin    融資張數 5 日變化 <= 第 5 百分位（晚上公布 → 隔天開盤進場）
+  margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天開盤進場）
+            （2026/12/1 前用張數：2024/12 元大台灣50反1 七合一反分割、2026/11 主動式 ETF 短線融資都讓張數失真，改成跟 margin_up 一樣用金額）
   default   違約金額（買賣相抵後）÷ 成交日成交金額 >= 第 95 百分位（隔天開盤進場）
+            農曆年前「只交割、不交易」的營業日申報的違約，併到之前最後一個交易日（隔天開盤進場時已經公告），同一天有好幾筆時取比率最高的
   foreign   外資 5 日累計買賣超 ÷ 5 日成交金額 <= 第 5 百分位（隔天開盤進場）
 過熱訊號：
   hot_ptt   PTT 財富自由／人生畢業／歐印／噴／翻倍／創新高／賺爛／上車 原文，5 日內 >= 5 篇且 >= 3 倍前 60 日的 5 日平均（09:00 分界，隔天開盤進場）
@@ -24,7 +26,7 @@
   stretch   加權收盤 ÷ 120 日均線 − 1 >= 第 95 百分位（當天收盤進場）
 選擇權、期貨與國外恐慌指數（落底／過熱各一邊，隔天開盤進場）：
   pc_high / pc_low     臺指選擇權 P/C 成交量比 >= 第 95 ／ <= 第 5 百分位（期交所）
-  fut_short / fut_long 外資臺股期貨淨未平倉口數 <= 第 5 ／ >= 第 95 百分位（FinMind，與期交所比對一致）
+  fut_long             外資臺股期貨淨未平倉口數 >= 第 95 百分位（FinMind，與期交所比對一致；淨空單那一邊是偏空警示，見下方）
   vix_high / vix_low   美國 CBOE VIX >= 第 95 ／ <= 第 5 百分位（美股收盤在台灣隔天開盤前）
 對照：bigdrop 加權單日跌 >= 3%
 合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天開盤進場）
@@ -54,7 +56,9 @@ days = sorted(d for d in tw if d >= dt.date(2017, 6, 1))
 N = len(days)
 PX = {"TAIEX": ([tw[d][0] for d in days], [tw[d][1] for d in days]),
       "TPEx": ([tp.get(d, (None, None))[0] for d in days], [tp.get(d, (None, None))[1] for d in days])}
-TV = [turn.get(d) for d in days]
+TV = [turn.get(d) or None for d in days]          # 成交金額是 0 當成缺值（FinMind 曾有整月是 0；2026/12 起改抓證交所 FMTQIK）
+if any(TV[i] is None for i in range(bisect.bisect_left(days, dt.date(2019, 1, 2)) - 130, N - 1)):
+    print("警告：成交金額有缺值或 0：", [days[i].isoformat() for i in range(N - 1) if TV[i] is None][:5], file=sys.stderr)
 start = bisect.bisect_left(days, SINCE)
 cut = [dt.datetime.combine(d, dt.time(13, 30), TZ).timestamp() for d in days]
 def pctile(xs, q): xs = sorted(xs); return xs[min(len(xs) - 1, int(q * len(xs)))]
@@ -78,18 +82,17 @@ seen = {}
 for f in [f"{D}/graduation_search.json", f"{D}/creative_search.json"] + glob.glob(f"{D}/kw_*.json") + glob.glob(f"{D}/greed_*.json") + glob.glob(f"{D}/ptt_latest.json"):
     for p in json.load(open(f)): seen[p["id"]] = p
 orig = [p for p in seen.values() if not re.match(r"(Re|RE|Fw|FW):", p["title"])]
-cat = lambda t: (re.match(r"\[([^\]]+)\]", t) or [None, ""])[1]
 LOSS = ["畢業", "斷頭", "歸零", "賠光", "追繳", "爆倉", "違約交割"]
 META = ["太少", "這麼少", "很少", "沒有畢業", "人生", "財富自由", "退休", "畢業生", "畢業典禮", "大學", "研究所", "想畢業"]
 GREED = ["財富自由", "人生畢業", "歐印", "噴", "翻倍", "創新高", "賺爛", "上車"]
-creative_posts = [p for p in orig if p["title"].startswith("[創作]")]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loss_rules import classify as loss_classify              # 只留下鄉民自己做多賠錢的文章（規則與排除原因見 loss_rules.py）
+from loss_rules import CAT as loss_cat                        # 標題分類，半形 [ ] 與全形［］都認得
+creative_posts = [p for p in orig if loss_cat(p["title"]) == "創作"]
 loss_posts = [p for p in orig if loss_classify(p["title"])[0]]
 # 畢業文改用內文判斷（2026/11/27 起）：只算〔心得〕原文，內文要是作者本人做多認賠或重大虧損、而且有截圖或具體金額。
 # 歷史（cutoff 之前）用參考標記 loss_labels_ref.json（Claude 判斷＋複核）；cutoff 之後的新文章用 loss_labels.json（Groq 判斷）；
 # 還沒判斷到的新文章暫時照標題規則算。JUDGE 記下每篇的判斷來源，文章列表會標出來。
-from loss_rules import CAT as loss_cat
 JUDGE = {}
 if os.path.exists(f"{D}/loss_labels_ref.json"):
     _ref = json.load(open(f"{D}/loss_labels_ref.json", encoding="utf-8"))
@@ -111,7 +114,7 @@ if os.path.exists(f"{D}/loss_labels_ref.json"):
 if os.environ.get("LOSS_IDS"):   # 實驗用：指定要算進畢業文的文章 id（例如只算內文有依據的），正式建置不會設定
     _ids = set(json.load(open(os.environ["LOSS_IDS"], encoding="utf-8")))
     loss_posts = [seen[i] for i in _ids if i in seen]
-hot_posts = [p for p in orig if cat(p["title"]) not in ("新聞", "情報", "公告")
+hot_posts = [p for p in orig if loss_cat(p["title"]) not in ("新聞", "情報", "公告")
              and any(k in p["title"] for k in GREED) and not any(k in p["title"] for k in ["斷頭", "賠光", "歸零", "追繳", "爆倉"])]
 cc, lc, hc = bucket(creative_posts), bucket(loss_posts), bucket(hot_posts)
 
@@ -121,15 +124,30 @@ c5c, l5c = roll5(cc), roll5(lc)
 def heat(series, i):
     past = series[max(0, i - 250):i]
     return sum(x < series[i] for x in past) / len(past) if len(past) >= 250 else None
-fear = [None if heat(c5c, i) is None else (heat(c5c, i) + heat(l5c, i)) / 2 * 100 for i in range(N)]
+# 〔創作〕分類在資料期間內第一次出現的交易日（2020/3/19）。之前的 0 篇是分類還沒有人用，不是「不恐慌」，
+# 拿來當基期的話，分類剛出現時只要 1 篇熱度就是 100。所以創作文熱度要等過去 250 個交易日都在這天之後才算（2021/3 起），
+# 在那之前沒有創作文熱度，也就沒有恐慌溫度與雙重確認。
+CREATIVE_SINCE = next(i for i in range(N) if cc[i])
+def cheat(i): return heat(c5c, i) if i - 250 >= CREATIVE_SINCE else None
+fear = [None if cheat(i) is None else (cheat(i) + heat(l5c, i)) / 2 * 100 for i in range(N)]
 
 # ---------- 融資、違約、外資 ----------
-mgu, mga = {}, {}
+mga = {}                                                           # 融資金額（元）；張數會被低價股、ETF 短線融資與反分割扭曲，不用
 for r in csv.DictReader(open(f"{D}/margin.csv")):
-    d = dt.date.fromisoformat(r["date"])
-    if r["margin_units"]: mgu[d] = int(r["margin_units"])
-    if r["margin_amount"]: mga[d] = int(r["margin_amount"])
+    if r["margin_amount"]: mga[dt.date.fromisoformat(r["date"])] = int(r["margin_amount"])
 ddn = {dt.date.fromisoformat(r["date"]): int(r["net_amount"]) for r in csv.DictReader(open(f"{D}/default_daily.csv"))}
+# 農曆年前「只交割、不交易」的營業日也有違約申報（例如 2024/2/6、2/7），併到之前最後一個交易日；
+# 成交日 = 申報日往前第 2 個營業日（營業日 = 交易日加上違約資料裡的只交割日），分母用那天的成交金額。
+# 違約資料第一天之前的只交割日不知道，所以成交日早於違約資料第一天的申報不併（只有 2019/2/1，還在門檻暖機期）
+_tv_of, _trading = dict(zip(days, TV)), set(days)
+_biz = sorted(_trading | {d for d in ddn if d >= days[0]})
+dd_extra = collections.defaultdict(list)                         # 交易日 i → [(違約淨額, 成交日的成交金額)]
+for d in sorted(ddn):
+    if d in _trading or d < days[0]: continue
+    if d > days[-1] and (d in tp or d in turn): continue          # 櫃買或成交金額有這天：是加權還沒進檔的交易日，不是只交割日
+    b = _biz.index(d)
+    if b < 2 or _biz[b - 2] < min(ddn): continue
+    dd_extra[bisect.bisect_left(days, d) - 1].append((ddn[d], _tv_of.get(_biz[b - 2])))
 fi = {}
 for r in csv.DictReader(open(f"{D}/foreign_inst.csv")):            # 外資（不含自營）買賣超，元；FinMind TaiwanStockTotalInstitutionalInvestors 的 Foreign_Investor
     fi[dt.date.fromisoformat(r["date"])] = int(r["foreign_net"])
@@ -161,6 +179,9 @@ def dev60(arr, i):
     if arr[i] is None or i < 60 or None in arr[i - 60:i]: return None
     return arr[i] - sum(arr[i - 60:i]) / 60
 def pct_rule(k, i, x, low):
+    if isinstance(x, list):                     # 同一個交易日有好幾筆（違約的只交割日）：取最極端的一筆，歷史仍是每個交易日一筆
+        x = [v for v in x if v is not None]
+        x = (min(x) if low else max(x)) if x else None
     if x is None: return
     if len(hist[k]) >= 250:
         thr[k][i] = pctile(hist[k][-250:], 0.05 if low else 0.95)
@@ -179,14 +200,14 @@ for i in range(N):
         h5 = sum(hc[i - 4:i + 1]); base5 = sum(hc[i - 64:i - 4]) / 60 * 5
         val["hot_ptt"][i], thr["hot_ptt"][i] = h5, max(5, 3 * max(base5, 0.1))
         flag["hot_ptt"][i] = h5 >= thr["hot_ptt"][i]
-    u, u5 = mgu.get(d), (mgu.get(days[i - 5]) if i >= 5 else None)
-    pct_rule("margin", i, (u / u5 - 1) if u and u5 else None, True)
+    ma, ma5 = mga.get(d), (mga.get(days[i - 5]) if i >= 5 else None)
+    pct_rule("margin", i, (ma / ma5 - 1) if ma and ma5 else None, True)
     a, a20 = mga.get(d), (mga.get(days[i - 20]) if i >= 20 else None)
     pct_rule("margin_up", i, (a / a20 - 1) if a and a20 else None, False)
     # 違約申報日 = 成交日後第 2 個營業日 → 用成交日（i-2）的成交金額
-    x = ddn.get(d); tv2 = TV[i - 2] if i >= 2 else None
-    pct_rule("default_raw", i, x, False)
-    pct_rule("default", i, (x / tv2) if x is not None and tv2 else None, False)
+    obs = [(ddn.get(d), TV[i - 2] if i >= 2 else None)] + dd_extra.get(i, [])
+    pct_rule("default_raw", i, [x for x, _ in obs], False)
+    pct_rule("default", i, [x / tv if x is not None and tv else None for x, tv in obs], False)
     w = [fi.get(days[j]) for j in range(i - 4, i + 1)] if i >= 4 else [None]
     t5 = [TV[j] for j in range(i - 4, i + 1)] if i >= 4 else [None]
     f5 = sum(w) if None not in w else None
@@ -221,8 +242,9 @@ score, gscore, wscore = score_of(BOT), score_of(TOP), score_of(WARN)
 flag["combo3"] = [s >= 3 for s in score]; flag["combo4"] = [s >= 4 for s in score]
 for t in (95, 90, 85, 80): flag[f"thermo{t}"] = [f is not None and f >= t for f in fear]      # 溫度分級
 # 雙重確認：畢業文 5 日 >= 3 篇（有人認賠出場），同時創作文 5 日熱度 >= 0.90（大家正在恐慌），
-#           而且加權指數距 60 日高點至少跌 5%（大盤真的有跌；排除像 2020/7/20 合一重挫這種單一個股事件）
-ch5 = [heat(c5c, i) for i in range(N)]
+#           而且加權指數距 60 日高點至少跌 5%（大盤真的有跌；當初為了排除 2020/7/20 合一重挫這種單一個股事件而加。
+#           畢業文改讀內文後那天只剩 1 篇，目前資料中這個條件沒有擋掉任何一天）
+ch5 = [cheat(i) for i in range(N)]
 dd60 = [ctw[i] / max(ctw[max(0, i - 60):i + 1]) - 1 for i in range(N)]
 dual_checks = [{"loss": l5c[i] >= 3, "creative": ch5[i] is not None and ch5[i] >= 0.90,
                 "drawdown": dd60[i] <= -0.05} for i in range(N)]
@@ -233,7 +255,7 @@ flag["gcombo3"] = [s >= 3 for s in gscore]; flag["gcombo4"] = [s >= 4 for s in g
 ENTRY = {k: "open1" for k in ALL + ["combo3", "combo4", "combo5_3", "gcombo3", "gcombo4"]}
 ENTRY.update({f"thermo{t}": "open1" for t in (95, 90, 85, 80)}); ENTRY["dual"] = "open1"
 ENTRY.update({"stretch": "close0", "bigdrop": "close0"})          # PTT 訊號（創作文、畢業文、過熱文、溫度）用隔天開盤
-NAMES = {"creative": "PTT 創作文爆量", "loss": "PTT 畢業／虧損文", "margin": "融資張數 5 日大減", "default": "違約金額爆量（佔成交額）",
+NAMES = {"creative": "PTT 創作文爆量", "loss": "PTT 畢業／虧損文", "margin": "融資金額 5 日大減", "default": "違約金額爆量（佔成交額）",
          "foreign": "外資 5 日大賣超（佔成交額）", "bigdrop": "加權單日跌 ≥3%（對照）", "dual": "雙重確認", "thermo95": "鄉民恐慌溫度 ≥95", "thermo90": "鄉民恐慌溫度 ≥90", "thermo85": "鄉民恐慌溫度 ≥85", "thermo80": "鄉民恐慌溫度 ≥80", "combo3": "落底分數 ≥3", "combo4": "落底分數 ≥4", "combo5_3": "原 5 訊號落底分數 ≥3（對照）",
          "hot_ptt": "PTT 過熱文爆量", "turnover": "成交金額爆量", "margin_up": "融資金額 20 日大增", "foreign_buy": "外資 5 日大買超（佔成交額）",
          "stretch": "加權乖離 120 日線", "gcombo3": "過熱分數 ≥3", "gcombo4": "過熱分數 ≥4",
@@ -298,11 +320,11 @@ def summarize(k, ix):
         ctrl = []
         for i, p in zip(ev, pools):
             near = sorted((j for j in p if abs(j - i) > 5 and ret5(ix, j) is not None), key=lambda j: abs(ret5(ix, j) - ret5(ix, i)))[:10]
-            ctrl.append(st.mean(fwd(ix, j, h, e) for j in near))
-        exc = [a - b for a, b in zip(r, ctrl)]
+            ctrl.append(st.mean(fwd(ix, j, h, e) for j in near) if near else None)   # 年初前幾天的事件，同年度可能還沒有相隔 5 天以上的配對日
+        exc = [a - b for a, b in zip(r, ctrl) if b is not None]
         row.update({f"ret{h}": r2(m), f"win{h}": r2(sum(x > 0 for x in r) / len(r), 0), f"rand{h}": r2(st.mean(sims)),
                     f"p{h}": round(sum((s <= m) if neg else (s >= m) for s in sims) / len(sims), 3),
-                    f"excess{h}": r2(st.mean(exc)), f"beat{h}": r2(sum((x < 0) if neg else (x > 0) for x in exc) / len(exc), 0)})
+                    f"excess{h}": r2(st.mean(exc)) if exc else None, f"beat{h}": r2(sum((x < 0) if neg else (x > 0) for x in exc) / len(exc), 0) if exc else None})
     offs = [turn_off(ix, i, max if top else min) for i in events[k]]; offs = [x for x in offs if x is not None]
     further = [ext20(ix, i, e, max if top else min) for i in events[k]]; further = [x for x in further if x is not None]
     within5 = sum(abs(x) <= 5 for x in offs)
@@ -344,6 +366,9 @@ NOTES = [("2020-03-09", "2020-03-31", "新冠疫情全球股災"), ("2021-05-10"
          ("2026-03-02", "2026-03-31", "美伊開戰、油價暴漲"),
          ("2026-07-01", "2026-07-30", "韓國槓桿 ETF 危機＋AI 股估值疑慮、去槓桿"),
          ("2026-10-06", "2026-11-27", "AI 泡沫疑慮＋輝達執行長異動、外資撤出")]
+# 成因比說明的日期範圍晚出現時，之前的訊號事件改用不含它的說明（大跌段仍用完整說明）：
+# 黃仁勳 2026/11/12 晚上（台灣時間）辭去輝達執行長，11/12 以前的事件不能寫成因為它
+NOTE_BEFORE = {"AI 泡沫疑慮＋輝達執行長異動、外資撤出": ("2026-11-12", "AI 泡沫疑慮、外資撤出")}
 loss_idx, crea_idx = collections.defaultdict(list), collections.defaultdict(list)
 for p in loss_posts: loss_idx[bucket_idx(p["ts"])].append(p)
 for p in creative_posts: crea_idx[bucket_idx(p["ts"])].append(p)
@@ -358,6 +383,7 @@ def context(i):
         for name, kws in THEMES.items():
             if any(k in p["title"] for k in kws): cnt[name] += 1
     note = next((n for a, b, n in NOTES if a <= days[i].isoformat() <= b), "")
+    if note in NOTE_BEFORE and days[i].isoformat() < NOTE_BEFORE[note][0]: note = NOTE_BEFORE[note][1]
     strip = lambda t: re.sub(r"^[\[［][^\]］}]+[\]］}]\s*", "", t).strip()
     return {"note": note, "themes": "、".join(f"{n}×{c}" for n, c in cnt.most_common(3) if c >= 2),
             "loss_titles": "｜".join(strip(p["title"])[:30] for p in lp[:4]), "creative_n5": len(cp),
@@ -408,8 +434,10 @@ for p, t, last in drops:
     fsum = [fi[days[k]] for k in span if days[k] in fi]
     m0, m1 = mga.get(days[p]), mga.get(days[t])
     fk = max((k for k in range(p, min(t + 5, N - 1) + 1) if fear[k] is not None), key=lambda k: fear[k], default=None)
+    tp0, tp1 = PX["TPEx"][1][p], PX["TPEx"][1][t]                 # 櫃買在同一段（加權的高點到最低點）的漲跌，櫃買走勢圖標這個
     ev_rows.append({"signal": "drop", "name": "大跌段", "side": "bottom", "date": days[t].isoformat(), "start": s, "end": days[t].isoformat(),
-                    "depth": r2(ctw[t] / ctw[p] - 1), "ongoing": last == N - 1, "note": "、".join(notes),
+                    "depth": r2(ctw[t] / ctw[p] - 1), "tp_depth": r2(tp1 / tp0 - 1) if tp0 and tp1 else None,
+                    "ongoing": last == N - 1, "note": "、".join(notes),
                     "days": t - p, "worst_date": days[worst].isoformat(), "worst": r2(ctw[worst] / ctw[worst - 1] - 1),
                     "foreign": round(sum(fsum) / 1e8) if fsum else None, "margin": r2(m1 / m0 - 1, 1) if m0 and m1 else None,
                     "fear_max": round(fear[fk], 1) if fk is not None else None, "fear_date": days[fk].isoformat() if fk is not None else None,
@@ -496,7 +524,7 @@ t_last = max((i for i in range(N) if flag["thermo95"][i]), default=None)
 status.append({"signal": "thermo", "name": "鄉民恐慌溫度", "side": "bottom", "asof": days[-1].isoformat(), "value": round(fear[-1], 1),
                "threshold": 95, "unit": "/100", "rule": "≥", "lit5": int(any(flag["thermo95"][j] for j in range(N - 5, N))),
                "last_lit": days[t_last].isoformat() if t_last is not None else None, "c5": c5c[-1], "l5": l5c[-1],
-               "creative_heat": None if heat(c5c, N - 1) is None else round(heat(c5c, N - 1) * 100, 1),
+               "creative_heat": None if cheat(N - 1) is None else round(cheat(N - 1) * 100, 1),
                "loss_heat": None if heat(l5c, N - 1) is None else round(heat(l5c, N - 1) * 100, 1),
                "ptt_asof": dt.datetime.fromtimestamp(max(p["ts"] for p in seen.values()), TZ).strftime("%Y-%m-%d %H:%M"),
                **({"ptt_checked": open(f"{D}/ptt_checked_at.txt").read().strip()} if os.path.exists(f"{D}/ptt_checked_at.txt") else {}),
@@ -557,7 +585,7 @@ for i in range(N):
         if lit or score[i]: print(f"  {days[i]} 加權 {ctw[i]:>9.2f} 落底分數 {score[i]} 亮燈 {lit}")
 
 meta = [{"label": "build_dashboard_data.py", "value": SRC, "type": "code", "lang": "python"},
-        {"label": "輸入", "value": "taifex_pc.csv（期交所 Put/Call Ratio）、futures_foreign.csv（FinMind，與期交所三大法人期貨比對一致）、cboe_vix.csv（CBOE VIX History）、ptt_latest.json（PTT 列表頁最新文章）、taiex.csv（證交所 MI_5MINS_HIST）、tpex.csv（櫃買中心 indexInfo/inx）、turnover.csv（FinMind，與證交所 FMTQIK 抽樣一致）、PTT 股票版站內搜尋（只比對標題）、margin.csv（FinMind，整理自證交所 MI_MARGN）、default_daily.csv（證交所違約公告專區 BFIGTU）、foreign_inst.csv（FinMind，整理自證交所 BFI82U）"},
+        {"label": "輸入", "value": "taifex_pc.csv（期交所 Put/Call Ratio）、futures_foreign.csv（FinMind，與期交所三大法人期貨比對一致）、cboe_vix.csv（CBOE VIX History）、ptt_latest.json（PTT 列表頁最新文章）、taiex.csv（證交所 MI_5MINS_HIST）、tpex.csv（櫃買中心 indexInfo/inx）、turnover.csv（證交所 FMTQIK；2026/11 以前取自 FinMind，抽樣與 FMTQIK 一致，FinMind 是 0 的 52 天改用 FMTQIK）、PTT 股票版站內搜尋（只比對標題）、margin.csv（FinMind，整理自證交所 MI_MARGN）、default_daily.csv（證交所違約公告專區 BFIGTU）、foreign_inst.csv（FinMind，整理自證交所 BFI82U）"},
         {"label": "產生時間", "value": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}]
 os.makedirs(OUT, exist_ok=True)
 for name, rows in [("daily", daily), ("events", ev_rows), ("summary", summary), ("status", status), ("posts", posts), ("post_days", day_posts)]:

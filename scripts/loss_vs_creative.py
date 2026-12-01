@@ -6,7 +6,7 @@ import sys, os, statistics as st
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import window_sensitivity as w
 L5, C5 = w.roll(w.loss_d, 5), w.roll(w.crea_d, 5)
-lh, ch = w.heat(L5), w.heat(C5)
+lh, ch = w.heat(L5), w.heat(C5, w.CREATIVE_SINCE)
 def timing(ev):
     c = w.PX["加權"][1]
     e = [i for i in ev if i + 20 < w.N]
@@ -20,7 +20,7 @@ tests = [
     ("畢業文 ≥3 且 創作文熱度 ≥90（同時）", lambda i: L5[i] >= 3 and ch[i] is not None and ch[i] >= 0.90),
     ("畢業文 ≥3 但 創作文熱度 <90（只有畢業文）", lambda i: L5[i] >= 3 and ch[i] is not None and ch[i] < 0.90),
     ("創作文熱度 ≥95 但 畢業文 5 日 0 篇（只有創作文）", lambda i: ch[i] is not None and ch[i] >= 0.95 and L5[i] == 0),
-    ("恐慌溫度 ≥95（兩者平均，現行）", lambda i: lh[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95),
+    ("恐慌溫度 ≥95（兩者平均，現行）", lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95),
 ]
 print(f"期間 {w.days[w.start]} ~ {w.days[-1]}\n")
 for name, cond in tests:

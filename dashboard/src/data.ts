@@ -80,9 +80,9 @@ const backtestEvent = v.object({
 });
 const eventRow = v.variant('signal', [
   backtestEvent,
-  // 大跌段：加權比 60 日高點跌 10% 以上，start 是高點、end（＝date）是最低點；note 是人工說明，可能是空字串
+  // 大跌段：加權比 60 日高點跌 10% 以上，start 是高點、end（＝date）是最低點；note 是人工說明，可能是空字串；tp_depth 是櫃買在同一段的漲跌
   v.object({
-    ...eventBase, signal: v.literal('drop'), note: v.string(), start: date, end: date, depth: v.number(), ongoing: v.boolean(),
+    ...eventBase, signal: v.literal('drop'), note: v.string(), start: date, end: date, depth: v.number(), tp_depth: maybeNumber, ongoing: v.boolean(),
     days: count, worst_date: date, worst: number, foreign: maybeNumber, margin: maybeNumber, fear_max: maybeNumber, fear_date: v.nullable(date),
     lit: v.optional(v.never()),
   }),

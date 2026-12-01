@@ -3,7 +3,7 @@
     <p class="lb-cap lb-stamp lb-stamp-m"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a><small class="lb-stamp-note" data-report-notice hidden></small></p>
     <h1>回測</h1>
     <p class="lb-lede">每個訊號亮燈後，加權指數與櫃買指數接下來 5、20、60 個交易日的表現，並和同年、前 5 日漲跌相近的日子比較。</p>
-    <p class="lb-cap">回測期間 2019/1 起，樣本少，請保守看待。報酬數字紅色是漲、綠色是跌（台股習慣）；燈號顏色只代表訊號類別。歷史統計不代表未來，也不是投資建議。</p>
+    <p class="lb-cap">回測期間 2019/1 起；鄉民恐慌溫度與雙重確認 2021/3/29 起（〔創作〕原文要累積滿 250 個交易日）。樣本少，請保守看待。報酬數字紅色是漲、綠色是跌（台股習慣）；燈號顏色只代表訊號類別。歷史統計不代表未來，也不是投資建議。</p>
   </div>
 </div>
 <div class="lb-tabbar">
@@ -69,7 +69,7 @@
         <summary>樣本與比較怎麼看</summary>
         <p>可算出報酬的事件至少 3 筆才列報酬與比較。樣本少，請保守看待。</p>
         <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「贏過配對」是表現比對照日好的事件比例。</p>
-        <p>p 值是同年度隨機抽樣中，平均報酬不低於亮燈事件的比例。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
+        <p>p 值是同年度隨機抽樣中，平均報酬不低於亮燈事件的比例，由 4000 次抽樣估計，四捨五入後是 0 時顯示「<0.001」。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
       </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="bottom" data-source="summary"></div>
       <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。紅色為正、綠色為負。</p>
@@ -111,7 +111,7 @@
         <summary>樣本與比較怎麼看</summary>
         <p>可算出報酬的事件至少 3 筆才列報酬與比較。樣本少，請保守看待。</p>
         <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「跑輸配對」是表現比對照日差的事件比例。</p>
-        <p>p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
+        <p>p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例，由 4000 次抽樣估計，四捨五入後是 0 時顯示「<0.001」。這裡同時比較多組訊號與期間，請搭配樣本數解讀。</p>
       </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="top" data-source="summary"></div>
       <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。綠色表示表現比對照日差。</p>
@@ -151,9 +151,9 @@
       </div>
       <details class="lb-more">
         <summary>亮燈條件與欄位怎麼看</summary>
-        <p>三個項目都看外資臺股期貨部位。淨空單、淨空單佔全市場未平倉的比例，以及 5 日內淨部位的變化，各項低於或等於過去 250 筆資料的第 5 百分位時亮燈。</p>
+        <p>三個項目都看外資臺股期貨部位：淨空單比自己前 60 日平均多出的口數、淨空單佔全市場未平倉的比例比前 60 日平均高出的幅度，以及 5 日內淨部位的變化，任一項落在過去 250 筆資料最空的 5% 時亮燈。</p>
         <p>每筆事件都跟同年、前 5 日漲跌最接近的 10 個交易日比。「超額」是平均相差幾個百分點，「跑輸配對」是表現比對照日差的事件比例。</p>
-        <p>可算出報酬的事件至少 3 筆才列報酬與比較。p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例。請搭配樣本數解讀。</p>
+        <p>可算出報酬的事件至少 3 筆才列報酬與比較。p 值是同年度隨機抽樣中，平均報酬不高於亮燈事件的比例，由 4000 次抽樣估計，四捨五入後是 0 時顯示「<0.001」。請搭配樣本數解讀。</p>
       </details>
       <div class="lb-chart dash-skeleton" data-draw="excess-bars" data-side="warn" data-source="summary"></div>
       <p class="lb-cap">每組三條由淺到深是後 5、20、60 日的超額，單位是百分點。綠色表示表現比對照日差。</p>
@@ -188,7 +188,7 @@
             <option value="vix_high">美國 VIX 恐慌</option>
             <option value="pc_high">選擇權 P/C 成交量比偏高</option>
             <option value="foreign">外資 5 日大賣超（佔成交額）</option>
-            <option value="margin">融資張數 5 日大減</option>
+            <option value="margin">融資金額 5 日大減</option>
             <option value="default">違約金額爆量（佔成交額）</option>
             <option value="loss">PTT 畢業／虧損文</option>
             <option value="creative">PTT 創作文爆量</option>

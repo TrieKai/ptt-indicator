@@ -21,9 +21,11 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
   const sm = (k: SummaryRow['signal']) => (summary || []).find((r) => r.signal === k && r.index === 'TAIEX') || null;
   const t = st('thermo'); if (!t) return null;
   const level = [...LEVELS].reverse().find(([lv]) => t.value >= lv) ?? LEVELS[0];
+  // 同 view.ts 的 lampState：最新一天的數值還沒到（融資、違約晚上才更新，VIX 隔天早上）時，近 5 個交易日亮過的仍算進分數，畫成圈中有點
   const lamp = (sig: LampSignal): LampState => {
     const r = st(sig);
-    if (!r || !dailyLast || r.asof !== dailyLast.date || r.threshold == null) return 'missing';
+    if (!r || !dailyLast || r.threshold == null || r.asof > dailyLast.date) return 'missing';
+    if (r.asof < dailyLast.date) return r.lit5 === 1 ? 'recent' : 'missing';
     if (dailyLast[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
@@ -62,7 +64,7 @@ export const text = (m: CardModel) => '鄉民恐慌溫度 ' + m.thermo.toFixed(1
 
 // 圖卡上出現的字（先載入字型的對應字集）
 const glyphs = (m: CardModel) => ['台股落底訊號回測資料日鄉民恐慌溫度/100（）≥平常留意偏恐慌極度0123456789.+-–%<>',
-  '2019 年起達 95 共次，低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
+  '2021 年 3 月起達 95 共次，低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
   dualName + dualDetail + '日一二三四五六已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待資料收盤',
   'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.fams.map((f) => f.name + f.chip + f.lamps.map((l) => l.label).join('')).join('') : '',
   'VIXP/C高低外資賣買融資減增違約期貨多單量能乖離淨空佔比警示亮燈未達參考面'].join('');
@@ -163,7 +165,8 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     const count = (n: number | null | undefined) => n == null ? '' : '（' + n + ' 筆）';
     g.font = '400 18px ' + FONT; g.fillStyle = C.ink2;
     const cav = [
-      '2019 年起達 95 共 ' + m.t95.n + ' 次。低點在亮燈前後 5 個交易日內 ' + m.t95.low + '。',
+      '2021 年 3 月起達 95 共 ' + m.t95.n + ' 次。',          // 分兩行：接在同一行會超過 LW，「次。」被擠成孤字
+      '低點在亮燈前後 5 個交易日內 ' + m.t95.low + '。',
       '20 日平均報酬 ' + m.t95.ret + count(m.t95.n20) + '，平均最低收盤 ' + m.t95.dd + count(m.t95.nDrawdown) + '。',
       '樣本少，請保守看待。',
     ];

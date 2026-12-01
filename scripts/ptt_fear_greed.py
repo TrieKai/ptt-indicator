@@ -26,7 +26,7 @@ orig = [p for p in seen.values() if not re.match(r"(Re|RE|Fw|FW)\s*:", p["title"
 cat = lambda t: (re.match(r"[\[［]([^\]］}]+)[\]］}]", t) or [None, ""])[1]
 GREED = ["財富自由", "人生畢業", "歐印", "噴", "翻倍", "創新高", "賺爛", "上車"]
 groups = {
-    "creative": [p for p in orig if p["title"].startswith("[創作]")],
+    "creative": [p for p in orig if cat(p["title"]) == "創作"],          # 半形、全形括號都算
     "loss": [p for p in orig if classify(p["title"])[0]],
     "hot": [p for p in orig if cat(p["title"]) not in ("新聞", "情報", "公告") and any(k in p["title"] for k in GREED)
             and not any(k in p["title"] for k in ["斷頭", "賠光", "歸零", "追繳", "爆倉"])],
@@ -35,6 +35,7 @@ N = len(days)
 def counts(plist):
     c = [0] * N
     for p in plist:
+        if p["ts"] < cut[0] - 86400: continue                       # 資料期間（2017/6）以前的舊文章不算，以免全部擠到第一天
         i = bisect.bisect_left(cut, p["ts"])
         if i < N: c[i] += 1
     return [sum(c[max(0, i - 4):i + 1]) for i in range(N)]          # 5 日篇數
@@ -42,9 +43,11 @@ c5 = {k: counts(v) for k, v in groups.items()}
 def heat(series, i):
     past = series[max(0, i - 250):i]
     return sum(x < series[i] for x in past) / len(past) if len(past) >= 250 else None
+CSINCE = next(i for i in range(N) if c5["creative"][i])          # 跟儀表板一樣：〔創作〕第一次出現之後滿 250 個交易日才算創作文熱度
 rows = []
 for i in range(N):
     h = {k: heat(c5[k], i) for k in c5}
+    if i - 250 < CSINCE: h["creative"] = None
     if None in h.values(): continue
     fear = (h["creative"] + h["loss"]) / 2
     idx = max(0, min(100, 50 + 50 * (h["hot"] - fear)))
