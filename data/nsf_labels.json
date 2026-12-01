@@ -857,6 +857,45 @@
 "tokens": 1114,
 "ts": 1657638867
 },
+"M.1657662501.A.BB6": {
+"confidence": 1.0,
+"id": "M.1657662501.A.BB6",
+"label": "entry",
+"labeled_at": "2026-12-01 21:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金臨時會決議授權進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金準備護盤 台指期瞬間飆漲超過280",
+"tokens": 832,
+"ts": 1657662501
+},
+"M.1657690613.A.575": {
+"confidence": 1.0,
+"id": "M.1657690613.A.575",
+"label": "entry",
+"labeled_at": "2026-12-01 21:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金已決議授權進場護盤",
+"status": "ok",
+"title": "[新聞] 政院：國安基金護盤基於專業考量",
+"tokens": 967,
+"ts": 1657690613
+},
+"M.1657700331.A.A4F": {
+"confidence": 1.0,
+"id": "M.1657700331.A.A4F",
+"label": "entry",
+"labeled_at": "2026-12-01 21:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金決定進場護盤，屬已發生事實。",
+"status": "ok",
+"title": "[新聞] 護盤！國安基金入場 4次都挑這10檔股票",
+"tokens": 1004,
+"ts": 1657700331
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
