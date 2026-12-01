@@ -1169,6 +1169,45 @@
 "tokens": 1049,
 "ts": 1671692252
 },
+"M.1681380502.A.F4B": {
+"confidence": 1.0,
+"id": "M.1681380502.A.F4B",
+"label": "exit",
+"labeled_at": "2026-12-02 01:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確決議自即日起停止執行安定市場任務",
+"status": "ok",
+"title": "[情報] 國安基金退場！",
+"tokens": 732,
+"ts": 1681380502
+},
+"M.1681386060.A.567": {
+"confidence": 1.0,
+"id": "M.1681386060.A.567",
+"label": "exit",
+"labeled_at": "2026-12-02 01:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已獲授權停止護盤並開始退場",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金操盤手親曝退場原則",
+"tokens": 1175,
+"ts": 1681386060
+},
+"M.1681386200.A.EDB": {
+"confidence": 1.0,
+"id": "M.1681386200.A.EDB",
+"label": "exit",
+"labeled_at": "2026-12-02 01:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議停止護盤任務",
+"status": "ok",
+"title": "[新聞] 國安基金護盤超省！第一季「一股都沒買」",
+"tokens": 905,
+"ts": 1681386200
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
