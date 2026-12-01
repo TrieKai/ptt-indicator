@@ -69,6 +69,17 @@ mkdir -p ~/.config/ptt-indicator && chmod 700 ~/.config/ptt-indicator && read -r
 
 另一台電腦若也裝過 `setup_mac_analyzer.sh` 的排程，請停掉，避免兩台同時判斷：`launchctl bootout gui/$(id -u)/com.ptt-indicator.analyze`
 
+### 國安基金偵測
+
+`scripts/nsf_watch.py` 每輪接在畢業文判斷後面執行，記下國安基金進場、退場的事件；有新事件時 GitHub Actions（`.github/workflows/nsf-notify.yml`）會開 issue 並指派給 repo 擁有者，GitHub 會寄通知。
+
+- 財政部：每輪讀「國家金融安定基金訊息 > 新聞稿」列表（<https://www.mof.gov.tw/multiplehtml/383>，約 80 KB）。標題含「啟動安定市場任務」算進場、「停止執行安定市場任務」算退場（2020、2022、2025、2026 四次進場的標題一字不差），出現新的就開 issue。
+- PTT：標題含「國安」的 `[新聞]`、`[情報]` 原文（不含 Re:），用同一把 Groq 金鑰讀內文，判斷是否報導「國安基金已決議進場或正在護盤」或「已決議退場」，結果存在 `data/nsf_labels.json`。24 小時內有 2 篇以上判斷為進場（護盤期間則看退場），6 小時後財政部仍沒有對應的新聞稿，也會開 issue，標明未經財政部確認。每輪最多 6 篇（`NSF_MAX` 可調）；沒有金鑰時只看財政部。
+- 偵測本身壞掉也會開 issue：財政部列表讀得到卻解析不出內容（網頁改版）、Groq 拒絕金鑰。修好後自動恢復，不會再開。
+- 狀態與事件在 `data/nsf_watch.json`。第一次執行時，財政部列表上已有的新聞稿只記下、不通知；PTT 只看第一次執行之後發的文章。
+- 通知只是提醒：以財政部新聞稿確認後，再到 `scripts/build_dashboard_data.py` 的 `NSF` 加一列，網站不會自動加。
+- 準確度：`data/nsf_overlap.json` 是 161 篇歷史對照樣本（參考標記是 2026/11/30 用 Claude Haiku 讀同樣內文判斷的，不是標準答案），沒有新文章時每輪判斷 3 篇，約一天判斷完；結果用 `python3 -I scripts/nsf_eval.py data` 看。
+
 ## 重現研究
 
 完整歷史資料（日常更新不需要）：
