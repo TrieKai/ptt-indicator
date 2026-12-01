@@ -272,6 +272,45 @@
 "tokens": 865,
 "ts": 1596610932
 },
+"M.1600915263.A.F09": {
+"confidence": 1.0,
+"id": "M.1600915263.A.F09",
+"label": "other",
+"labeled_at": "2026-12-01 14:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導指出10月12日將開會討論是否繼續護盤，屬未來預測與待決事項，非已發生事實。",
+"status": "ok",
+"title": "[新聞] 台股震盪國安基金是否繼續護盤　10月12日",
+"tokens": 893,
+"ts": 1600915263
+},
+"M.1602463538.A.064": {
+"confidence": 0.95,
+"id": "M.1602463538.A.064",
+"label": "other",
+"labeled_at": "2026-12-01 14:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為開會前的預期與猜測，非已決議事實",
+"status": "ok",
+"title": "[新聞] 疫情＋美大選 國安基金恐續護盤",
+"tokens": 895,
+"ts": 1602463538
+},
+"M.1602490260.A.3EE": {
+"confidence": 1.0,
+"id": "M.1602490260.A.3EE",
+"label": "exit",
+"labeled_at": "2026-12-01 14:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議終止授權護盤並退場",
+"status": "ok",
+"title": "[新聞] 國安基金達成護盤任務 決定退場",
+"tokens": 840,
+"ts": 1602490260
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
