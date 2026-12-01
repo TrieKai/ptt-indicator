@@ -1403,6 +1403,45 @@
 "tokens": 1308,
 "ts": 1744020714
 },
+"M.1744025228.A.A54": {
+"confidence": 1.0,
+"id": "M.1744025228.A.A54",
+"label": "other",
+"labeled_at": "2026-12-02 04:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導稱是否進場最快明日下午見分曉，屬預測與待決狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 國安基金沙盤推演三重點 是否進場護盤明",
+"tokens": 1025,
+"ts": 1744025228
+},
+"M.1744106207.A.639": {
+"confidence": 1.0,
+"id": "M.1744106207.A.639",
+"label": "other",
+"labeled_at": "2026-12-02 04:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "行政院長明確表示沒有做任何預定行為，否認進場。",
+"status": "ok",
+"title": "[新聞] 台股重挫國安基金進場護盤？　卓榮泰：沒",
+"tokens": 1205,
+"ts": 1744106207
+},
+"M.1744108465.A.7DA": {
+"confidence": 1.0,
+"id": "M.1744108465.A.7DA",
+"label": "entry",
+"labeled_at": "2026-12-02 04:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確記載決議授權執行秘書動用資金執行市場安定任務。",
+"status": "ok",
+"title": "[情報] 國安基金開會授權進場",
+"tokens": 781,
+"ts": 1744108465
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
