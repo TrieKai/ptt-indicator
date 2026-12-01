@@ -1286,6 +1286,45 @@
 "tokens": 1040,
 "ts": 1713510325
 },
+"M.1713528712.A.9C0": {
+"confidence": 1.0,
+"id": "M.1713528712.A.9C0",
+"label": "other",
+"labeled_at": "2026-12-02 03:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "陳建仁僅表示如有必要會採取措施，屬備戰或預測，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 台股暴跌774點！國安基金護盤？　陳建仁",
+"tokens": 1041,
+"ts": 1713528712
+},
+"M.1713771759.A.BE6": {
+"confidence": 1.0,
+"id": "M.1713771759.A.BE6",
+"label": "other",
+"labeled_at": "2026-12-02 03:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長僅表示密切關注，強調需符合要件並經授權，未決議進場。",
+"status": "ok",
+"title": "[新聞] 台股重挫國安基金是否出手？財長這樣回",
+"tokens": 755,
+"ts": 1713771759
+},
+"M.1743402894.A.DB9": {
+"confidence": 1.0,
+"id": "M.1743402894.A.DB9",
+"label": "other",
+"labeled_at": "2026-12-02 03:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "官員表示會評估、必要時開會討論，屬預測與備戰，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 台股嚇剉急叩國安基金護盤 阮清華：會",
+"tokens": 1112,
+"ts": 1743402894
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
