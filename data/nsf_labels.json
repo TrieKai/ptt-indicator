@@ -818,6 +818,45 @@
 "tokens": 813,
 "ts": 1657628924
 },
+"M.1657631957.A.067": {
+"confidence": 1.0,
+"id": "M.1657631957.A.067",
+"label": "entry",
+"labeled_at": "2026-12-01 21:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已決議授權進場護盤",
+"status": "ok",
+"title": "[新聞] 跟進國安基金護盤？ 金管會「限空令」暫",
+"tokens": 1147,
+"ts": 1657631957
+},
+"M.1657632703.A.8BB": {
+"confidence": 1.0,
+"id": "M.1657632703.A.8BB",
+"label": "entry",
+"labeled_at": "2026-12-01 21:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導財政部宣布啟動國安基金護盤",
+"status": "ok",
+"title": "[新聞] 沒套好？金管會才說台股ok　下一秒國安",
+"tokens": 1147,
+"ts": 1657632703
+},
+"M.1657638867.A.909": {
+"confidence": 1.0,
+"id": "M.1657638867.A.909",
+"label": "entry",
+"labeled_at": "2026-12-01 21:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金決議進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金急轉彎護盤 小股東怒：誤賣找誰",
+"tokens": 1114,
+"ts": 1657638867
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
