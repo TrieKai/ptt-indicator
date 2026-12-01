@@ -38,6 +38,45 @@
 "tokens": 784,
 "ts": 1583723162
 },
+"M.1584326722.A.D95": {
+"confidence": 1.0,
+"id": "M.1584326722.A.D95",
+"label": "other",
+"labeled_at": "2026-12-01 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導稱「不排除召開」，屬備戰或預測，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 美降息4碼、道瓊期貨重挫 國安基金不排",
+"tokens": 740,
+"ts": 1584326722
+},
+"M.1584332493.A.DCE": {
+"confidence": 1.0,
+"id": "M.1584332493.A.DCE",
+"label": "other",
+"labeled_at": "2026-12-01 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅為部長評論過去經驗與假設情境，未報導已決議進場",
+"status": "ok",
+"title": "[新聞] 台股摜破萬點 蘇建榮：國安基金若啟動",
+"tokens": 1228,
+"ts": 1584332493
+},
+"M.1584518726.A.E85": {
+"confidence": 1.0,
+"id": "M.1584518726.A.E85",
+"label": "other",
+"labeled_at": "2026-12-01 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "標題與內文明確指出國安基金「待命」，屬備戰狀態而非已進場。",
+"status": "ok",
+"title": "[新聞] 台股守9400大關　國安基金待命",
+"tokens": 1285,
+"ts": 1584518726
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
