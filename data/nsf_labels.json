@@ -1442,6 +1442,45 @@
 "tokens": 781,
 "ts": 1744108465
 },
+"M.1744114220.A.BC7": {
+"confidence": 1.0,
+"id": "M.1744114220.A.BC7",
+"label": "other",
+"labeled_at": "2026-12-02 05:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅回顧過往績效，未報導已決議或正在進場",
+"status": "ok",
+"title": "[新聞] 前國安基金主委嘆「沒見這麼嚴重」 曝",
+"tokens": 1238,
+"ts": 1744114220
+},
+"M.1744114830.A.488": {
+"confidence": 1.0,
+"id": "M.1744114830.A.488",
+"label": "other",
+"labeled_at": "2026-12-02 05:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導2022年過去績效，非當前進場",
+"status": "ok",
+"title": "[情報] 前次國安基金進場 點火穩盤概念股",
+"tokens": 645,
+"ts": 1744114830
+},
+"M.1744122961.A.F09": {
+"confidence": 1.0,
+"id": "M.1744122961.A.F09",
+"label": "entry",
+"labeled_at": "2026-12-02 05:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金今天決議第9度執行市場安定任務。",
+"status": "ok",
+"title": "[新聞] 美股回神、國安基金助攻！台股夜盤大爆",
+"tokens": 1051,
+"ts": 1744122961
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
