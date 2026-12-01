@@ -116,6 +116,45 @@
 "tokens": 1264,
 "ts": 1584578103
 },
+"M.1584604431.A.034": {
+"confidence": 1.0,
+"id": "M.1584604431.A.034",
+"label": "other",
+"labeled_at": "2026-12-01 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金處於「備戰狀態」，屬預測或待命，非已進場。",
+"status": "ok",
+"title": "[新聞] 蔡英文霸氣護盤：國安基金備戰狀態",
+"tokens": 816,
+"ts": 1584604431
+},
+"M.1584614204.A.C56": {
+"confidence": 1.0,
+"id": "M.1584614204.A.C56",
+"label": "entry",
+"labeled_at": "2026-12-01 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金今日開會宣布進場護盤。",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金宣布進場　史上第7度灑",
+"tokens": 846,
+"ts": 1584614204
+},
+"M.1584617503.A.5E2": {
+"confidence": 1.0,
+"id": "M.1584617503.A.5E2",
+"label": "entry",
+"labeled_at": "2026-12-01 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金委員會已決議授權進場護盤。",
+"status": "ok",
+"title": "[新聞] 救台股放大絕 國安基金五千億最快明天進",
+"tokens": 986,
+"ts": 1584617503
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
