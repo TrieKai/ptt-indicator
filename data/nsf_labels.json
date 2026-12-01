@@ -155,6 +155,45 @@
 "tokens": 986,
 "ts": 1584617503
 },
+"M.1584623192.A.7BF": {
+"confidence": 1.0,
+"id": "M.1584623192.A.7BF",
+"label": "entry",
+"labeled_at": "2026-12-01 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金委員會今日拍板啟動護盤機制，屬已發生事實。",
+"status": "ok",
+"title": "[新聞] 〈國安基金來了〉六次進場全獲利 專挑這",
+"tokens": 811,
+"ts": 1584623192
+},
+"M.1584624862.A.B29": {
+"confidence": 1.0,
+"id": "M.1584624862.A.B29",
+"label": "entry",
+"labeled_at": "2026-12-01 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已決議授權進場執行安定市場任務",
+"status": "ok",
+"title": "[新聞] 授權國安基金進場 蘇建榮：授權期間「沒",
+"tokens": 1256,
+"ts": 1584624862
+},
+"M.1584674203.A.00A": {
+"confidence": 1.0,
+"id": "M.1584674203.A.00A",
+"label": "entry",
+"labeled_at": "2026-12-01 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金於20日進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金股市點火 網看盤大驚：穩了！",
+"tokens": 1167,
+"ts": 1584674203
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
