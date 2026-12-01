@@ -229,7 +229,7 @@ Colour carries two separate meanings that must never cross. Lamp colours name th
 - Lamps are the signature: solid = lit today, dot inside a ring = lit within 5 days, hollow gray ring = off.
 - Heavy 900-weight numerals and headings over 2px ink rules; everything else light and gray.
 - Tabular figures everywhere numbers appear.
-- Flat: one soft shadow in the whole system, on floating tooltips only.
+- Flat: one soft shadow in the whole system, on floating layers only (tooltips and the share popover).
 
 ## Colors
 
@@ -310,10 +310,10 @@ Four pages share one top bar: 今天 (home), 回測, PTT 文章, 方法與來源
 
 ## Elevation & Depth
 
-Flat. Depth is the step from gray ground to white panel plus 1px rules. The one shadow lives on floating tooltips. Horizontally scrolling tables use a scroll-shadow gradient (panel-coloured fades with a 12px radial edge shade) to signal overflow.
+Flat. Depth is the step from gray ground to white panel plus 1px rules. The one shadow lives on floating layers: tooltips and the share popover. Horizontally scrolling tables use a scroll-shadow gradient (panel-coloured fades with a 12px radial edge shade) to signal overflow.
 
 ### Shadow Vocabulary
-- **Tooltip lift** (`box-shadow: 0 6px 20px rgba(20, 24, 30, 0.16)`; dark `rgba(0,0,0,0.5)`): chart and matrix tooltips only.
+- **Tooltip lift** (`box-shadow: 0 6px 20px rgba(20, 24, 30, 0.16)`; dark `rgba(0,0,0,0.5)`): chart, matrix and lamp tooltips, and the desktop share popover. The phone share sheet has no shadow; it sits over a `rgba(15, 17, 19, 0.38)` scrim instead.
 
 ### Named Rules
 **The Ruled Not Raised Rule.** Separate with rules (1px rule, 2px ink under headings), never with shadow, on any resting surface.
@@ -357,6 +357,9 @@ Inline 13px 700 labels, 3px radius, line-height 1.7, padding 0 8px. A chip with 
 ### Controls
 Select, button and date inputs share 14px type, 1px rule border, 4px radius, 34px min-height. Buttons sit on panel-2 and press to rule-2; selects draw a two-gradient chevron in ink-3. Hover darkens the border to ink-3. Links styled as buttons drop the underline. 分享 is an outline button at every width: the page has no primary call to action.
 
+### Share panel
+分享 opens a floating panel (`<dialog>`) instead of expanding in place, because the button sits at the bottom edge of the first screen and an inline panel landed its actions below the fold. On desktop and tablet it is a 400px popover anchored to the button's left edge: it opens upward when it fits under the top bar, otherwise toward the side with more room, then scrolls into view; outside click, Escape and tabbing out close it. At ≤720px it is a bottom sheet (`showModal`, full width, 4px top corners, safe-area bottom padding) over the scrim. Contents in order: 「分享今天的圖卡」 at 16px 700 with a close icon, the card thumbnail (1200:630, 1px rule, a same-size 「正在產生圖卡…」 box while it renders), 分享到 with LINE, Facebook, Threads and X as equal-width buttons, then 分享圖卡 (solid ink, only where the browser can share files), 複製文字和連結 and 下載圖卡, the status line and the caption. The trigger shows its open state on panel-2 with an ink-3 border. The panel fades up 4px in 160ms (the sheet rises 32px in 200ms); reduced motion turns both off.
+
 ### Navigation
 The top-bar data stamp keeps its date line on one line (`white-space: nowrap`, max 24rem); only the warning line under it may wrap.
 
@@ -395,6 +398,6 @@ Panel background, 1px rule border, 4px radius, 8px 10px padding, 13px lh 1.55, m
 - **Don't** colour a lamp, marker or family chip by return direction, or a return figure by family.
 - **Don't** use lamp-green or lamp-yr outside the five-lamp brand mark.
 - **Don't** draw 偏空 as a plain amber lamp; it is always the amber/blue split.
-- **Don't** add shadows to resting panels, chips or controls; only floating tooltips lift.
+- **Don't** add shadows to resting panels, chips or controls; only floating layers (tooltips, the share popover) lift.
 - **Don't** introduce a second typeface; weight carries hierarchy.
 - **Don't** replace the lamp-row score with a gauge or a metric card.

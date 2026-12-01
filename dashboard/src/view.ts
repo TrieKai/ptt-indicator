@@ -537,13 +537,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   });
 
   // 分享今天的圖卡：畫法在 card.js（連結預覽圖用的是同一份）
+  // 面板浮在按鈕旁邊，不推開頁面：桌機往上開（按鈕在第一個畫面的下緣），上面放不下才往下；手機從畫面底部升起
   (() => {
     const btn = document.querySelector<HTMLButtonElement>('#lb-share-btn'), panel = document.getElementById('lb-share-panel');
-    if (!btn || !panel) return;
+    if (!btn || !(panel instanceof HTMLDialogElement)) return;
     const loadCard = dash.loadCard;
     if (!loadCard) { const share = btn.closest<HTMLElement>('.lb-share'); if (share) share.hidden = true; return; }
-    const prev = byId('lb-share-prev', HTMLElement), go = byId('lb-share-go', HTMLButtonElement);
-    const dl = byId('lb-share-dl', HTMLElement), cp = byId('lb-share-copy', HTMLElement), msg = byId('lb-share-msg', HTMLElement);
+    const prev = byId('lb-share-prev', HTMLElement), go = byId('lb-share-go', HTMLButtonElement), shut = byId('lb-share-close', HTMLButtonElement);
+    const dl = byId('lb-share-dl', HTMLButtonElement), cp = byId('lb-share-copy', HTMLElement), msg = byId('lb-share-msg', HTMLElement);
+    const copyText = byId('lb-share-text', HTMLTextAreaElement);
+    const asSheet = window.matchMedia('(max-width: 720px)');
     const pageUrl = () => location.origin + location.pathname;
     // 分享到社群：各平台的分享網址只帶文字與連結；圖卡由連結預覽（og:image，同一張圖）顯示
     const FALLBACK = '台股落底訊號回測：PTT 股票版鄉民恐慌溫度與歷史回測';
@@ -557,7 +560,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const a = document.getElementById('lb-share-' + key);
       if (a instanceof HTMLAnchorElement) a.href = link(text, pageUrl());
     });
-    let card: Awaited<ReturnType<typeof make>> | null = null;
+    let card: Awaited<ReturnType<typeof make>> | null = null, cardFor: unknown[] = [], run = 0;
     const say = (t: string) => { msg.textContent = t; };
     const make = async () => {
       const st = dash.data('status'), sm = dash.data('summary');
@@ -571,22 +574,81 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const name = 'ptt-indicator-' + m.asof.replaceAll('/', '') + '.png';
       return { description: renderer.text(m), name, file: new File([blob], name, { type: 'image/png' }), url: URL.createObjectURL(blob) };
     };
-    btn.addEventListener('click', async () => {
-      if (!panel.hidden) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
-      btn.disabled = true; say('');
+    // 支援分享檔案的瀏覽器（多半是手機）才放「分享圖卡」，交給系統的分享選單
+    const canShareFile = (file: File) => !!navigator.canShare && navigator.canShare({ files: [file] });
+    go.hidden = !canShareFile(new File([''], 'card.png', { type: 'image/png' }));
+    // 資料沒變就沿用上一張圖卡；畫圖卡要等字型，先放同尺寸的佔位框，面板可以馬上打開
+    const fill = async () => {
+      const st = dash.data('status'), sm = dash.data('summary');
+      const key = [st.status === 'ok' ? st.data : null, sm.status === 'ok' ? sm.data : null, lastDaily()];
+      if (cardFor.length && key.every((k, i) => k === cardFor[i])) return;
+      const mine = ++run; cardFor = key;
+      if (card) { URL.revokeObjectURL(card.url); card = null; }
+      const wait = document.createElement('p'); wait.className = 'lb-cap lb-share-wait'; wait.textContent = '正在產生圖卡…';
+      prev.hidden = false; prev.replaceChildren(wait);
+      dl.hidden = false; dl.disabled = true; go.disabled = true; setLinks(FALLBACK);
       try {
-        if (card) URL.revokeObjectURL(card.url);
-        card = await make();
-        const img = new Image(1200, 630); img.src = card.url; img.alt = '今日圖卡：' + card.description; prev.replaceChildren(img);
-        go.hidden = !(navigator.canShare && navigator.canShare({ files: [card.file] }));
-        setLinks(card.description); dl.hidden = false;
-        panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        const made = await make();
+        if (mine !== run) { URL.revokeObjectURL(made.url); return; }
+        card = made;
+        const img = new Image(1200, 630); img.src = made.url; img.alt = '今日圖卡：' + made.description; prev.replaceChildren(img);
+        go.hidden = !canShareFile(made.file); dl.disabled = false; go.disabled = false;
+        setLinks(made.description);
       } catch (e) {
-        card = null; prev.replaceChildren(); go.hidden = true; dl.hidden = true; setLinks(FALLBACK);
-        say('產生圖卡失敗：' + (e instanceof Error ? e.message : String(e)) + '。仍可分享連結。'); panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        if (mine !== run) return;
+        cardFor = [];   // 下次打開再試一次
+        prev.replaceChildren(); prev.hidden = true; go.hidden = true; dl.hidden = true;
+        say('產生圖卡失敗：' + (e instanceof Error ? e.message : String(e)) + '。仍可分享連結。');
       }
-      finally { btn.disabled = false; }
+    };
+    // 桌機：上面放得下就往上開；放不下就開在空間比較大的那一邊，再捲到看得見
+    const place = () => {
+      if (!panel.open || panel.dataset.mode === 'sheet') return;
+      panel.dataset.side = 'up';
+      const bar = document.querySelector('.lb-top')?.getBoundingClientRect().bottom ?? 0;
+      const b = btn.getBoundingClientRect(), h = panel.offsetHeight;
+      const above = b.top - bar - 16, below = window.innerHeight - b.bottom - 16;
+      if (h > above && below > above) panel.dataset.side = 'down';
+      const r = panel.getBoundingClientRect();
+      if (r.top < bar || r.bottom > window.innerHeight) panel.scrollIntoView({ block: 'nearest' });
+    };
+    // close 事件是非同步送出的，快速開關時可能在重新打開之後才到：一律照面板當下開著沒有
+    const sync = () => btn.setAttribute('aria-expanded', String(panel.open));
+    const open = () => {
+      say(''); copyText.hidden = true;
+      panel.dataset.mode = asSheet.matches ? 'sheet' : 'pop';
+      // show() 會把焦點移進面板；面板還沒決定往上或往下開，瀏覽器可能先捲頁面去追焦點，捲回原位再由 place() 決定
+      const y = window.scrollY;
+      if (asSheet.matches) panel.showModal(); else { panel.show(); window.scrollTo(window.scrollX, y); }
+      sync();
+      void fill();   // 先放進佔位框，量到的高度才是最後的高度
+      place();
+    };
+    const close = (refocus = false) => {
+      if (!panel.open) return;
+      const inside = panel.contains(document.activeElement);   // 焦點不能留在收起來的面板裡
+      panel.close(); sync();
+      if (refocus || inside) btn.focus({ preventScroll: true });
+    };
+    panel.addEventListener('close', sync);   // 手機按 Esc 或返回時由瀏覽器關閉
+    btn.addEventListener('click', () => { if (panel.open) close(); else open(); });
+    shut.addEventListener('click', () => close(true));
+    // 點面板以外的地方就收起來；手機點的是面板外的半透明底（點擊落在 dialog 本身、但在面板範圍外）
+    document.addEventListener('click', (e) => {
+      if (!panel.open || !(e.target instanceof Node)) return;
+      if (panel.dataset.mode === 'sheet') {
+        const r = panel.getBoundingClientRect();
+        if (e.target === panel && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) close(true);
+      } else if (!panel.contains(e.target) && !btn.contains(e.target)) close();
     });
+    // 手機的面板用 showModal，Esc 由瀏覽器處理；桌機的自己收，用 Tab 移到面板外也收起來
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.open && panel.dataset.mode !== 'sheet') close(true); });
+    panel.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget;
+      if (panel.dataset.mode !== 'sheet' && to instanceof Node && !panel.contains(to) && !btn.contains(to)) close();
+    });
+    asSheet.addEventListener('change', () => close());
+    window.addEventListener('resize', place);
     go.addEventListener('click', async () => {
       if (!card) return;
       try { await navigator.share({ files: [card.file], title: '台股落底訊號回測', text: card.description + ' ' + pageUrl() }); say('已開啟分享'); }
@@ -597,7 +659,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const a = document.createElement('a'); a.href = card.url; a.download = card.name; document.body.append(a); a.click(); a.remove();
       say('已下載 ' + card.name);
     });
-    const copyText = byId('lb-share-text', HTMLTextAreaElement);
     cp.addEventListener('click', async () => {
       const text = (card?.description ?? FALLBACK) + '\n' + pageUrl();
       try { await navigator.clipboard.writeText(text); copyText.hidden = true; say('已複製文字和連結'); }

@@ -183,7 +183,8 @@
   .lb-lampbtn:hover span { text-decoration: underline dotted; text-underline-offset: 3px; }
   .lb-lampbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .lb-lampbtn[aria-expanded="true"] { background: var(--panel-2); }
-  .lb-ltip { pointer-events: auto; max-width: min(300px, calc(100vw - 16px)); }
+  /* 燈號說明框裡有「看歷史上每一次亮燈」連結，要能點；寫成兩個 class，後面通用提示框的 pointer-events: none 才蓋不掉 */
+  .lb-tip.lb-ltip { pointer-events: auto; max-width: min(300px, calc(100vw - 16px)); }
   .lb-ltip b { display: block; margin-bottom: 2px; }
   .lb-ltip-s { color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .lb-ltip p { margin: 6px 0 0; color: var(--ink-2); }
@@ -197,20 +198,40 @@
   .lb-key em { font-style: normal; }
   .lb-sm { display: none; }
   .lb-disclaim { padding-top: 12px; padding-bottom: 14px; }
-  .lb-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 16px; }
+  .lb-share { position: relative; display: flex; align-items: center; margin-top: 16px; }
+  .lb-share[hidden], .lb-share-panel .lb-btn[hidden] { display: none; }   /* 按鈕的 inline-flex 會蓋掉 hidden，不支援分享檔案時「分享圖卡」才藏得起來 */
   .lb-btn.lb-btn--primary { display: inline-flex; align-items: center; gap: 7px; background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 700; padding: 5px 14px; }
   .lb-btn.lb-btn--primary:hover { background: var(--ink-2); border-color: var(--ink-2); }
   .lb-btn.lb-btn--primary:active { background: var(--ink); }
   .lb-btn:disabled { opacity: 0.55; cursor: progress; }
   .lb-share > .lb-btn--primary { background: var(--panel); border-color: var(--rule); color: var(--ink-2); font-weight: 500; }
-  .lb-share > .lb-btn--primary:hover { background: var(--panel-2); border-color: var(--ink-3); color: var(--ink); }
-  .lb-share-panel { flex-basis: 100%; display: grid; gap: 10px; padding-top: 4px; }
-  .lb-share-panel[hidden] { display: none; }
+  .lb-share > .lb-btn--primary:hover, .lb-share > .lb-btn--primary[aria-expanded="true"] { background: var(--panel-2); border-color: var(--ink-3); color: var(--ink); }
+  /* 分享面板浮在按鈕旁邊，不推開頁面：桌機往上開（按鈕在第一個畫面的下緣），上面放不下才往下（data-side）；
+     手機從畫面底部升起，蓋一層半透明底（data-mode="sheet"，用 showModal） */
+  .lb-share-panel { position: absolute; inset: auto auto calc(100% + 8px) 0; z-index: 8; box-sizing: border-box; width: 400px; max-width: calc(100vw - 32px); margin: 0;
+                    padding: 10px 16px 16px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-tip); }
+  .lb-share-panel[open] { display: flex; flex-direction: column; gap: 12px; animation: lb-share-in 160ms ease-out; }
+  .lb-share-panel[data-side="down"] { inset: calc(100% + 8px) auto auto 0; }
+  .lb-share-panel[data-mode="sheet"] { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px);
+                                       overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px calc(16px + env(safe-area-inset-bottom));
+                                       border-width: 1px 0 0; border-radius: 4px 4px 0 0; box-shadow: none; animation-name: lb-share-up; animation-duration: 200ms; }
+  .lb-share-panel::backdrop { background: rgba(15, 17, 19, 0.38); }
+  @keyframes lb-share-in { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes lb-share-up { from { opacity: 0.6; transform: translateY(32px); } }
+  .lb-share-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .lb-share-head h2 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
+  .lb-share-close { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; margin-right: -8px; padding: 0; border: 0; border-radius: 4px;
+                    background: none; color: var(--ink-2); cursor: pointer; }
+  .lb-share-close:hover { background: var(--panel-2); color: var(--ink); }
+  .lb-share-prev img, .lb-share-wait { display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: contain;
+                                       border: 1px solid var(--rule); border-radius: 3px; background: var(--panel-2); }
+  .lb-share-wait { display: grid; place-items: center; margin: 0; }
+  .lb-share-to { display: grid; gap: 6px; }
   .lb-share-to a.lb-btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
-  .lb-share-to .lb-cap { margin-right: 2px; }
+  .lb-share-to .lb-btn, .lb-share-act .lb-btn { flex: 1 1 auto; justify-content: center; }
+  .lb-share-msg:empty { margin-top: -12px; }   /* 沒有訊息時不多佔一段間距；元素留著，螢幕報讀器才會唸出之後的訊息 */
   .lb-share-text { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; font-size: var(--fs-sm); resize: vertical; }
   .lb-share-text[hidden] { display: none; }
-  .lb-share-panel #lb-share-prev img { display: block; width: 100%; max-width: 640px; height: auto; border: 1px solid var(--rule); border-radius: 3px; background: var(--panel-2); }
 
   /* 回測、PTT 文章、方法與來源的頁首 */
   .lb-pagehead { background: var(--panel); border-bottom: 1px solid var(--rule); padding: 28px 0 24px; }
@@ -446,7 +467,8 @@
     .lb-reading-trend { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
     select, .lb-btn, .lb-date input { min-height: 44px; }   /* 手機的觸控目標 */
     details > summary { min-height: 40px; }
-    .lb-share { padding-top: 4px; }
+    .lb-share { margin-top: 4px; }
+    .lb-share-close { width: 44px; height: 44px; margin-right: -12px; }
     .lb-fam { padding: 10px 0; gap: 6px; }
     .lb-fam:first-child { padding-top: 10px; }
     .lb-fam-n b { font-size: 1.625rem; }
@@ -512,7 +534,7 @@
     .lb-level { margin-left: 0; padding-inline: 6px; }
   }
   @media print { .lb-top { position: static; } .lb-bar select { display: none; } }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 
 <a class="lb-skip" href="#lb-root">跳到主要內容</a>

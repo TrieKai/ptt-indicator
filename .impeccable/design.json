@@ -752,7 +752,7 @@
       {
         "name": "tooltip-lift",
         "value": "0 6px 20px rgba(20, 24, 30, 0.16)",
-        "purpose": "Floating tooltips only; dark mode uses rgba(0,0,0,0.5)."
+        "purpose": "Floating layers only (tooltips and the desktop share popover); dark mode uses rgba(0,0,0,0.5)."
       },
       {
         "name": "scroll-edge",
@@ -860,7 +860,7 @@
       "Lamps are the signature: solid = lit today, dot inside a ring = lit within 5 days, hollow gray ring = off.",
       "Heavy 900-weight numerals and headings over 2px ink rules; everything else light and gray.",
       "Tabular figures everywhere numbers appear.",
-      "Flat: one soft shadow in the whole system, on floating tooltips only."
+      "Flat: one soft shadow in the whole system, on floating layers only (tooltips and the share popover)."
     ],
     "rules": [
       {
@@ -901,7 +901,7 @@
       "Don't colour a lamp, marker or family chip by return direction, or a return figure by family.",
       "Don't use lamp-green or lamp-yr outside the five-lamp brand mark.",
       "Don't draw 偏空 as a plain amber lamp; it is always the amber/blue split.",
-      "Don't add shadows to resting panels, chips or controls; only floating tooltips lift.",
+      "Don't add shadows to resting panels, chips or controls; only floating layers (tooltips, the share popover) lift.",
       "Don't introduce a second typeface; weight carries hierarchy.",
       "Don't replace the lamp-row score with a gauge or a metric card."
     ]
