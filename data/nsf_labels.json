@@ -428,6 +428,45 @@
 "tokens": 1089,
 "ts": 1621251627
 },
+"M.1633315997.A.8D8": {
+"confidence": 1.0,
+"id": "M.1633315997.A.8D8",
+"label": "other",
+"labeled_at": "2026-12-01 16:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅提及將開會討論，未決議進場",
+"status": "ok",
+"title": "[新聞] 台股大跌「國安基金進場護盤？」　財長",
+"tokens": 898,
+"ts": 1633315997
+},
+"M.1633327634.A.F11": {
+"confidence": 1.0,
+"id": "M.1633327634.A.F11",
+"label": "other",
+"labeled_at": "2026-12-01 16:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅提及10月14日將開會，屬未來預測，非已決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金是否進場護盤？財長這麼說",
+"tokens": 930,
+"ts": 1633327634
+},
+"M.1638150898.A.65D": {
+"confidence": 1.0,
+"id": "M.1638150898.A.65D",
+"label": "other",
+"labeled_at": "2026-12-01 16:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長明確表示目前還不到開會決議進場的程度，屬否認或暫不進場。",
+"status": "ok",
+"title": "[新聞] 國安基金召開臨時會議？財長：目前還不",
+"tokens": 994,
+"ts": 1638150898
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
