@@ -1130,6 +1130,45 @@
 "tokens": 1350,
 "ts": 1664701836
 },
+"M.1665033761.A.F1F": {
+"confidence": 0.95,
+"id": "M.1665033761.A.F1F",
+"label": "other",
+"labeled_at": "2026-12-02 01:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導會議即將召開及過去進場紀錄，未報導當日已決議進場或持續護盤的事實。",
+"status": "ok",
+"title": "[新聞] 國安基金第3季例會今照常召開　砸多少銀",
+"tokens": 925,
+"ts": 1665033761
+},
+"M.1666662735.A.4A2": {
+"confidence": 0.95,
+"id": "M.1666662735.A.4A2",
+"label": "other",
+"labeled_at": "2026-12-02 01:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示會持續採取措施及調整策略，未明確報導已決議進場或正在執行護盤的具體事實。",
+"status": "ok",
+"title": "[新聞] 台積電盤中市值失守10兆！　國安基金認護",
+"tokens": 1011,
+"ts": 1666662735
+},
+"M.1671692252.A.1AD": {
+"confidence": 0.95,
+"id": "M.1671692252.A.1AD",
+"label": "entry",
+"labeled_at": "2026-12-02 01:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金7月進場後「至今未退場」，屬正在執行護盤。",
+"status": "ok",
+"title": "[新聞] 穩台股 阮清華：國安基金會陪大家過年",
+"tokens": 1049,
+"ts": 1671692252
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
