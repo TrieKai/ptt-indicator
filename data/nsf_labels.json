@@ -1,0 +1,80 @@
+{
+"M.1795255044.A.C3A": {
+"confidence": 1.0,
+"id": "M.1795255044.A.C3A",
+"label": "entry",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金已進場護盤，維護股市穩定。",
+"status": "ok",
+"title": "[新聞] 救台股！國安基金：跨部會維護股市穩定 請投資人保",
+"tokens": 957,
+"ts": 1795255044
+},
+"M.1795339180.A.036": {
+"confidence": 0.95,
+"id": "M.1795339180.A.036",
+"label": "other",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導券商會議及建議擴大國安基金規模，非決議進場事實",
+"status": "ok",
+"title": "[新聞] 獨家／不只國安基金！證交所急找開會出招",
+"tokens": 825,
+"ts": 1795339180
+},
+"M.1795424363.A.A14": {
+"confidence": 1.0,
+"id": "M.1795424363.A.A14",
+"label": "entry",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金11月6日已啟動執行安定市場任務。",
+"status": "ok",
+"title": "[新聞] 擴大國安基金規模 卓榮泰：正面樂觀全面",
+"tokens": 1017,
+"ts": 1795424363
+},
+"M.1795429132.A.462": {
+"confidence": 1.0,
+"id": "M.1795429132.A.462",
+"label": "other",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅討論擴大規模修法，未決議進場",
+"status": "ok",
+"title": "[新聞] 財長: 國安基金規模擴大 有助股市穩定",
+"tokens": 1018,
+"ts": 1795429132
+},
+"M.1795433155.A.326": {
+"confidence": 1.0,
+"id": "M.1795433155.A.326",
+"label": "other",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為討論擴大規模與鬆綁，非決議進場",
+"status": "ok",
+"title": "[新聞] 不只擴大國安基金 卓榮泰：「處置股」研",
+"tokens": 1248,
+"ts": 1795433155
+},
+"M.1795434185.A.027": {
+"confidence": 1.0,
+"id": "M.1795434185.A.027",
+"label": "entry",
+"labeled_at": "2026-12-01 09:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金適時進場點火，發揮穩盤功能。",
+"status": "ok",
+"title": "[情報] 財政部督導公股支持產業 國安基金進場",
+"tokens": 1120,
+"ts": 1795434185
+}
+}
