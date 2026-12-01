@@ -311,6 +311,45 @@
 "tokens": 840,
 "ts": 1602490260
 },
+"M.1602560994.A.DD0": {
+"confidence": 1.0,
+"id": "M.1602560994.A.DD0",
+"label": "exit",
+"labeled_at": "2026-12-01 14:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金宣布退場，並討論其引發的市場反應。",
+"status": "ok",
+"title": "[新聞] 國安基金退場引發恐慌殺盤？法人：免驚！",
+"tokens": 845,
+"ts": 1602560994
+},
+"M.1602597048.A.4CD": {
+"confidence": 1.0,
+"id": "M.1602597048.A.4CD",
+"label": "exit",
+"labeled_at": "2026-12-01 14:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議護盤退場",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金收兵賺3成退場!估台股先蹲",
+"tokens": 671,
+"ts": 1602597048
+},
+"M.1610452340.A.DC2": {
+"confidence": 1.0,
+"id": "M.1610452340.A.DC2",
+"label": "exit",
+"labeled_at": "2026-12-01 14:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已出清持股並報告退場損益",
+"status": "ok",
+"title": "[新聞] 國安基金出清持股 這波護盤淨賺2.58億元",
+"tokens": 1337,
+"ts": 1610452340
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
