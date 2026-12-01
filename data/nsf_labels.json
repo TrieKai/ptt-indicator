@@ -1052,6 +1052,45 @@
 "tokens": 1300,
 "ts": 1662469506
 },
+"M.1663914932.A.343": {
+"confidence": 0.95,
+"id": "M.1663914932.A.343",
+"label": "other",
+"labeled_at": "2026-12-02 00:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金防線被跌破，屬市場現況描述，非決議進場或退場。",
+"status": "ok",
+"title": "[新聞] 台股今摜破國安基金防線 面臨萬四保衛戰",
+"tokens": 790,
+"ts": 1663914932
+},
+"M.1664160402.A.5F6": {
+"confidence": 0.95,
+"id": "M.1664160402.A.5F6",
+"label": "entry",
+"labeled_at": "2026-12-02 00:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文提及國安基金7月已宣布進場，且操盤手表示將盡量穩定秩序，視為正在執行護盤。",
+"status": "ok",
+"title": "[新聞] 台股摜破國安基金進場點 操盤手阮清華信",
+"tokens": 996,
+"ts": 1664160402
+},
+"M.1664170930.A.66E": {
+"confidence": 1.0,
+"id": "M.1664170930.A.66E",
+"label": "other",
+"labeled_at": "2026-12-02 00:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導指出目前看不到國安基金防線，屬否認或預測，非已進場事實。",
+"status": "ok",
+"title": "[新聞] 國安基金防線在哪裡？法人三個字回應",
+"tokens": 1308,
+"ts": 1664170930
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
