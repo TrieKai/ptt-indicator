@@ -662,6 +662,45 @@
 "tokens": 692,
 "ts": 1657086681
 },
+"M.1657152879.A.A2F": {
+"confidence": 1.0,
+"id": "M.1657152879.A.A2F",
+"label": "other",
+"labeled_at": "2026-12-01 19:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為預測可能提前開會，尚未決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金進場護盤？不排除提前今日開會",
+"tokens": 872,
+"ts": 1657152879
+},
+"M.1657338457.A.A4B": {
+"confidence": 1.0,
+"id": "M.1657338457.A.A4B",
+"label": "other",
+"labeled_at": "2026-12-01 19:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金將開會討論，屬預測與歷史回顧，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 國安基金必買股 法人點將",
+"tokens": 1112,
+"ts": 1657338457
+},
+"M.1657423636.A.8D6": {
+"confidence": 1.0,
+"id": "M.1657423636.A.8D6",
+"label": "other",
+"labeled_at": "2026-12-01 19:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導預測護盤機率不大，屬猜測非既成事實",
+"status": "ok",
+"title": "[新聞] 國安基金護盤 法人：機率不大",
+"tokens": 1171,
+"ts": 1657423636
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
