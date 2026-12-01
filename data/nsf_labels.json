@@ -584,6 +584,45 @@
 "tokens": 1263,
 "ts": 1655939944
 },
+"M.1656037251.A.DA5": {
+"confidence": 1.0,
+"id": "M.1656037251.A.DA5",
+"label": "other",
+"labeled_at": "2026-12-01 18:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導指出台股反彈，國安基金未進場，屬未發生事實。",
+"status": "ok",
+"title": "[新聞] 差一點！國安基金就創第8度進場護盤紀錄",
+"tokens": 1016,
+"ts": 1656037251
+},
+"M.1656638836.A.7B3": {
+"confidence": 1.0,
+"id": "M.1656638836.A.7B3",
+"label": "other",
+"labeled_at": "2026-12-01 18:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為預測開會可能性，非已決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金 不排除下周開會",
+"tokens": 1213,
+"ts": 1656638836
+},
+"M.1656677403.A.355": {
+"confidence": 1.0,
+"id": "M.1656677403.A.355",
+"label": "other",
+"labeled_at": "2026-12-01 18:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示不排除開會、密切關注，未決議進場",
+"status": "ok",
+"title": "[新聞] 台股跌過頭 國安基金︰不排除召開臨時會",
+"tokens": 840,
+"ts": 1656677403
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
