@@ -1091,6 +1091,45 @@
 "tokens": 1308,
 "ts": 1664170930
 },
+"M.1664237881.A.5CC": {
+"confidence": 1.0,
+"id": "M.1664237881.A.5CC",
+"label": "entry",
+"labeled_at": "2026-12-02 00:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已進場並全力執行護盤任務。",
+"status": "ok",
+"title": "[新聞] 國安基金 全力護盤",
+"tokens": 1201,
+"ts": 1664237881
+},
+"M.1664679592.A.5C6": {
+"confidence": 0.95,
+"id": "M.1664679592.A.5C6",
+"label": "other",
+"labeled_at": "2026-12-02 00:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導分析護盤效果及未來會議，非決議進場事實",
+"status": "ok",
+"title": "[新聞] 國安基金為何擋不住下跌？前小組成員嘆",
+"tokens": 1307,
+"ts": 1664679592
+},
+"M.1664701836.A.F7F": {
+"confidence": 0.95,
+"id": "M.1664701836.A.F7F",
+"label": "other",
+"labeled_at": "2026-12-02 00:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導謝金河曾勸阻國安基金太早進場，屬過去建議與評論，非決議進場事實。",
+"status": "ok",
+"title": "[新聞] 謝金河爆曾勸沈榮津「國安基金不該太早護",
+"tokens": 1350,
+"ts": 1664701836
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
