@@ -9,7 +9,7 @@ roc = lambda s, sep: dt.date(int(s.split(sep)[0]) + 1911, int(s.split(sep)[1]), 
 daily, stocks = [], []
 while (y, m) <= (ey, em):
     last = min(dt.date(y, m, calendar.monthrange(y, m)[1]), dt.date.today()).day   # 結束日不能超過今天，否則整月回傳空的
-    url = f"https://www.twse.com.tw/rwd/zh/announcement/BFIGTU?startDate={y}{m:02d}01&endDate={y}{m:02d}{last}&response=json"
+    url = f"https://www.twse.com.tw/rwd/zh/announcement/BFIGTU?startDate={y}{m:02d}01&endDate={y}{m:02d}{last:02d}&response=json"   # 日期一定要 8 碼，1–9 日少補 0 會被當成日期錯誤
     for attempt in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as r:
@@ -19,6 +19,9 @@ while (y, m) <= (ey, em):
             print(f"{y}-{m:02d} retry {attempt+1}: {e}", flush=True); time.sleep(15 * (attempt + 1))
     else:
         sys.exit(f"failed at {y}-{m:02d}")
+    stat = j.get("stat") or ""
+    if stat != "OK" and "沒有符合條件的資料" not in stat:   # 「沒有符合條件的資料」是當月還沒有公告（例如月初）；其他訊息都是查詢錯誤，不能當成 0 筆
+        sys.exit(f"{y}-{m:02d} 證交所回傳：{stat}")
     for t in j.get("tables", []):
         if "違約金額" in (t.get("title") or ""):
             for r in t.get("data", []):
