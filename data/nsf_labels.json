@@ -1598,6 +1598,45 @@
 "tokens": 1300,
 "ts": 1763523145
 },
+"M.1763713759.A.CA4": {
+"confidence": 1.0,
+"id": "M.1763713759.A.CA4",
+"label": "entry",
+"labeled_at": "2026-12-02 07:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金持續在場內執行任務，屬正在護盤。",
+"status": "ok",
+"title": "[新聞] 台股重挫　阮清華：國安基金還沒退場大家",
+"tokens": 1168,
+"ts": 1763713759
+},
+"M.1768125888.A.5A4": {
+"confidence": 0.95,
+"id": "M.1768125888.A.5A4",
+"label": "other",
+"labeled_at": "2026-12-02 07:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導聚焦於即將召開的會議及退場議題討論，非決議進場事實。",
+"status": "ok",
+"title": "[新聞] 國安基金第九次進場至今 加權指數漲逾60%",
+"tokens": 1028,
+"ts": 1768125888
+},
+"M.1768207576.A.03C": {
+"confidence": 0.95,
+"id": "M.1768207576.A.03C",
+"label": "other",
+"labeled_at": "2026-12-02 07:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導例會將舉行及專家預測，未提及已決議進場或退場",
+"status": "ok",
+"title": "[新聞] 護盤279天創紀錄 國安基金今舉行例會",
+"tokens": 1260,
+"ts": 1768207576
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
