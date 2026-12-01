@@ -24,5 +24,5 @@ for k in [2, 3, 4]:
         for name, lo, hi in [("全期", "2019", "2026-12-31"), ("2019–2022", "2019", "2022-12-31"), ("2023–2026", "2023", "2026-12-31")]:
             e = [i for i in ev if lo <= w.days[i] <= hi]
             print(f"  畢業文≥{k} 熱度≥{int(h * 100)} {name:<9}｜加權 {show(e, '加權'):<34}｜櫃買 {show(e, '櫃買')}")
-r_all = [w.PX['加權'][1][i + 20] / w.PX['加權'][0][i + 1] - 1 for i in range(w.start, w.N - 20)]
-print(f"\n對照：任一天隔天開盤買進，後 20 日平均 {st.mean(r_all)*100:+.2f}%")
+r_all = [w.PX['加權'][1][i + 21] / w.PX['加權'][1][i + 1] - 1 for i in range(w.start, w.N - 21)]
+print(f"\n對照：任一天隔天收盤買進，後 20 日平均 {st.mean(r_all)*100:+.2f}%")

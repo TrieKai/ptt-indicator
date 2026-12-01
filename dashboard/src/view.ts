@@ -1174,7 +1174,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return [r.note, r.value,
       r.pending20 ? name + '後 20 日：尚未滿 20 日' : name + '後 20 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])
         + '、後 60 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret60' : 'tp_ret60']),
-      low == null ? '' : '之後 20 日內最低收盤比進場價（隔天開盤）' + LB.pct(low),
+      low == null ? '' : '之後 20 日內最低收盤比進場價（隔天收盤）' + LB.pct(low),
       FUND_NOTE].filter(Boolean);
   };
 
@@ -1729,7 +1729,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (r.pending20 || (r.trading_days_elapsed != null && r.trading_days_elapsed < 60)) {
         const timing = document.createElement('small'); timing.className = 'lb-cell-note lb-event-progress';
         if (!r.pending20) timing.classList.add('lb-minor');
-        timing.textContent = r.trading_days_elapsed == null ? '尚未滿 20 日' : '已過 ' + r.trading_days_elapsed + ' 日';
+        timing.textContent = r.trading_days_elapsed == null ? '尚未進場' : '進場後已過 ' + r.trading_days_elapsed + ' 日';
         dateCell.append(timing);
       }
       const evidence = eventEvidence(r);

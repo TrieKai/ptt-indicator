@@ -11,25 +11,25 @@
 用法: python3 -I build_dashboard_data.py data out_dir
 
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
-  creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天開盤進場）
-  loss      PTT 多方畢業／虧損文（loss_rules.py：排除問句、市場機制、空軍畢業、不相關），5 日內 >= 3 篇（09:00 分界，隔天開盤進場）
-  margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天開盤進場）
+  creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天收盤進場）
+  loss      PTT 多方畢業／虧損文（loss_rules.py：排除問句、市場機制、空軍畢業、不相關），5 日內 >= 3 篇（09:00 分界，隔天收盤進場）
+  margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天收盤進場）
             （2026/12/1 前用張數：2024/12 元大台灣50反1 七合一反分割、2026/11 主動式 ETF 短線融資都讓張數失真，改成跟 margin_up 一樣用金額）
-  default   違約金額（買賣相抵後）÷ 成交日成交金額 >= 第 95 百分位（隔天開盤進場）
-            農曆年前「只交割、不交易」的營業日申報的違約，併到之前最後一個交易日（隔天開盤進場時已經公告），同一天有好幾筆時取比率最高的
-  foreign   外資 5 日累計買賣超 ÷ 5 日成交金額 <= 第 5 百分位（隔天開盤進場）
+  default   違約金額（買賣相抵後）÷ 成交日成交金額 >= 第 95 百分位（隔天收盤進場）
+            農曆年前「只交割、不交易」的營業日申報的違約，併到之前最後一個交易日（隔天收盤進場時已經公告），同一天有好幾筆時取比率最高的
+  foreign   外資 5 日累計買賣超 ÷ 5 日成交金額 <= 第 5 百分位（隔天收盤進場）
 過熱訊號：
-  hot_ptt   PTT 財富自由／人生畢業／歐印／噴／翻倍／創新高／賺爛／上車 原文，5 日內 >= 5 篇且 >= 3 倍前 60 日的 5 日平均（09:00 分界，隔天開盤進場）
-  turnover  5 日平均成交金額 ÷ 前 120 日平均 >= 第 95 百分位（隔天開盤進場）
-  margin_up 融資金額 20 日變化 >= 第 95 百分位（隔天開盤進場）
-  foreign_buy 外資 5 日累計買賣超 ÷ 5 日成交金額 >= 第 95 百分位（隔天開盤進場）
+  hot_ptt   PTT 財富自由／人生畢業／歐印／噴／翻倍／創新高／賺爛／上車 原文，5 日內 >= 5 篇且 >= 3 倍前 60 日的 5 日平均（09:00 分界，隔天收盤進場）
+  turnover  5 日平均成交金額 ÷ 前 120 日平均 >= 第 95 百分位（隔天收盤進場）
+  margin_up 融資金額 20 日變化 >= 第 95 百分位（隔天收盤進場）
+  foreign_buy 外資 5 日累計買賣超 ÷ 5 日成交金額 >= 第 95 百分位（隔天收盤進場）
   stretch   加權收盤 ÷ 120 日均線 − 1 >= 第 95 百分位（當天收盤進場）
-選擇權、期貨與國外恐慌指數（落底／過熱各一邊，隔天開盤進場）：
+選擇權、期貨與國外恐慌指數（落底／過熱各一邊，隔天收盤進場）：
   pc_high / pc_low     臺指選擇權 P/C 成交量比 >= 第 95 ／ <= 第 5 百分位（期交所）
   fut_long             外資臺股期貨淨未平倉口數 >= 第 95 百分位（FinMind，與期交所比對一致；淨空單那一邊是偏空警示，見下方）
   vix_high / vix_low   美國 CBOE VIX >= 第 95 ／ <= 第 5 百分位（美股收盤在台灣隔天開盤前）
 對照：bigdrop 加權單日跌 >= 3%
-合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天開盤進場）
+合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天收盤進場）
 偏空警示（不算進分數）：fut_short（淨部位 − 自己前 60 日平均）、fut_ratio_short（淨部位 ÷ 全市場未平倉，再減前 60 日平均）、fut_chg_short（5 日淨部位變化）<= 第 5 百分位
   （2026/11/29 起前兩項改成跟自己前 60 日平均比：外資淨空單隨現貨避險逐年變大，直接比水位會一直亮，2019 年淨多 2.5 萬口也算極端）
 事件去重：距上一個事件不到 10 個交易日略過。回測期間 2019/1 起（之前的資料只用來算門檻）。
@@ -67,7 +67,7 @@ ctw = PX["TAIEX"][1]
 # ---------- PTT ----------
 open_cut = [dt.datetime.combine(d, dt.time(9, 0), TZ).timestamp() for d in days]
 # PTT 文章歸屬：當天 09:00 到下一個交易日 09:00 前發的文都算當天（盤中、收盤後、隔天開盤前、週末都算進前一個交易日）
-# 當天的篇數要到下一個交易日 09:00 才完整，所以 PTT 訊號一律用隔天開盤進場
+# 當天的篇數要到下一個交易日 09:00 才完整，所以 PTT 訊號一律用隔天收盤進場
 _nd = days[-1] + dt.timedelta(days=1)
 while _nd.weekday() >= 5: _nd += dt.timedelta(days=1)
 next_open = dt.datetime.combine(_nd, dt.time(9, 0), TZ).timestamp()   # 下一個交易日（以平日估計）09:00；之後的文章屬於還沒收盤的那一天
@@ -252,9 +252,13 @@ flag["dual"] = [all(checks.values()) for checks in dual_checks]
 score5 = score_of(BOT[:5]); flag["combo5_3"] = [s >= 3 for s in score5]   # 對照：加入選擇權／期貨／VIX 前的 5 訊號版本
 flag["gcombo3"] = [s >= 3 for s in gscore]; flag["gcombo4"] = [s >= 4 for s in gscore]
 
-ENTRY = {k: "open1" for k in ALL + ["combo3", "combo4", "combo5_3", "gcombo3", "gcombo4"]}
-ENTRY.update({f"thermo{t}": "open1" for t in (95, 90, 85, 80)}); ENTRY["dual"] = "open1"
-ENTRY.update({"stretch": "close0", "bigdrop": "close0"})          # PTT 訊號（創作文、畢業文、過熱文、溫度）用隔天開盤
+ENTRY = {k: "close1" for k in ALL + ["combo3", "combo4", "combo5_3", "gcombo3", "gcombo4"]}
+ENTRY.update({f"thermo{t}": "close1" for t in (95, 90, 85, 80)}); ENTRY["dual"] = "close1"
+ENTRY.update({"stretch": "close0", "bigdrop": "close0"})
+# 其餘訊號都用隔天收盤進場（2026/12/1 起，之前是隔天開盤）：指數的「開盤」是 09:00:05 第一筆揭示值，
+# 很多股票還沒成交、先用前一天收盤計算，跳空日只反映一部分缺口，實際買不到這個價格
+ENTRY_NAME = {"close0": "當天收盤", "close1": "隔天收盤", "open1": "隔天開盤"}
+LAG = {"close0": 0, "open1": 0, "close1": 1}     # 進場比亮燈日晚幾個收盤：h 日報酬一律是進場後持有 h 個交易日
 NAMES = {"creative": "PTT 創作文爆量", "loss": "PTT 畢業／虧損文", "margin": "融資金額 5 日大減", "default": "違約金額爆量（佔成交額）",
          "foreign": "外資 5 日大賣超（佔成交額）", "bigdrop": "加權單日跌 ≥3%（對照）", "dual": "雙重確認", "thermo95": "鄉民恐慌溫度 ≥95", "thermo90": "鄉民恐慌溫度 ≥90", "thermo85": "鄉民恐慌溫度 ≥85", "thermo80": "鄉民恐慌溫度 ≥80", "combo3": "落底分數 ≥3", "combo4": "落底分數 ≥4", "combo5_3": "原 5 訊號落底分數 ≥3（對照）",
          "hot_ptt": "PTT 過熱文爆量", "turnover": "成交金額爆量", "margin_up": "融資金額 20 日大增", "foreign_buy": "外資 5 日大買超（佔成交額）",
@@ -274,18 +278,19 @@ SIDE.update({k: "top" for k in TORDER + ["pc_oi_low", "fut_ratio_long", "fut_chg
 def entry_px(ix, i, e):
     o, c = PX[ix]
     if e == "close0": return c[i]
+    if e == "close1": return c[i + 1] if i + 1 < N else None
     return o[i + 1] if i + 1 < N else None
 def fwd(ix, i, h, e):
-    c = PX[ix][1]; p0 = entry_px(ix, i, e)
-    if i + h >= N or p0 is None or c[i + h] is None: return None
-    return c[i + h] / p0 - 1
+    c = PX[ix][1]; p0 = entry_px(ix, i, e); x = i + h + LAG[e]
+    if x >= N or p0 is None or c[x] is None: return None
+    return c[x] / p0 - 1
 def ret5(ix, i):
     c = PX[ix][1]
     return c[i] / c[i - 5] - 1 if i >= 5 and c[i] and c[i - 5] else None
 def ext20(ix, i, e, fn):
-    c = PX[ix][1]; p0 = entry_px(ix, i, e)
-    if p0 is None or i + 20 >= N or None in c[i + 1:i + 21]: return None
-    return fn(c[i + 1:i + 21]) / p0 - 1
+    c = PX[ix][1]; p0 = entry_px(ix, i, e); s = i + 1 + LAG[e]     # 進場之後的 20 個收盤
+    if p0 is None or s + 19 >= N or None in c[s:s + 20]: return None
+    return fn(c[s:s + 20]) / p0 - 1
 def turn_off(ix, i, fn):
     c = PX[ix][1]
     if i + 20 >= N: return None
@@ -309,7 +314,7 @@ r2 = lambda x, n=2: None if x is None else round(x * 100, n)
 def summarize(k, ix):
     e, top = ENTRY[k], SIDE[k] == "top"
     neg = SIDE[k] in ("top", "warn")      # 過熱與偏空警示：亮燈後偏弱才算「準」
-    row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "index": ix, "entry": "當天收盤" if e == "close0" else "隔天開盤", "n": len(events[k])}
+    row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "index": ix, "entry": ENTRY_NAME[e], "n": len(events[k])}
     for h in H:
         ev = [i for i in events[k] if fwd(ix, i, h, e) is not None]
         row[f"n{h}"] = len(ev)
@@ -396,8 +401,9 @@ for k in BORDER + TORDER + WORDER:
     keys = TOP if k.startswith("g") and k[1:5] == "comb" else (BOT[:5] if k == "combo5_3" else BOT)
     for i in events[k]:
         row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "date": days[i].isoformat(), "value": vtext(k, i),
-               "pending20": i + 20 >= N, "trading_days_elapsed": N - 1 - i,
+               "pending20": i + 20 + LAG[e] >= N, "trading_days_elapsed": N - 1 - i - LAG[e],   # 從進場算
                "lit": "、".join(NAMES[s] for s in keys if any(flag[s][j] for j in range(i - 4, i + 1))) if "combo" in k else ""}
+        if row["trading_days_elapsed"] < 0: del row["trading_days_elapsed"]   # 今天才亮燈、隔天收盤才進場：還沒進場
         if k in CTX: row.update(context(i))
         for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
             row[f"{tag}_close"] = PX[ix][1][i]
@@ -454,18 +460,18 @@ for a, b, n in NOTES:
 #   第 8 次 2022/7/12 傍晚臨時會議，7/13 進場（科技新報 2022/10/6、中央社 2022/10/13）
 #   第 9 次 2025/4/8 第 124 次委員會議，4/9 起執行（Yahoo 股市 2025/4/8）
 #   第 10 次 2026/11/6 下午第 131 次臨時委員會議，授權執行秘書視情況動用資金（聯合新聞網 2026/11/6）
-# 決議都在盤後或傍晚，後續報酬跟其他事件一樣從隔天開盤算；決議日不是交易日時標在下一個交易日。
+# 決議都在盤後或傍晚，後續報酬跟其他事件一樣從隔天收盤算；決議日不是交易日時標在下一個交易日。
 NSF = [("2020-03-19", 7, "盤後臨時會議決議，3/20 起可進場"), ("2022-07-12", 8, "傍晚臨時會議決議，7/13 進場"),
        ("2025-04-08", 9, "第 124 次委員會議決議，4/9 起執行"), ("2026-11-06", 10, "第 131 次臨時委員會議決議授權，實際買進金額未公布")]
 for ds, n, note in NSF:
     i = bisect.bisect_left(days, dt.date.fromisoformat(ds))
     if not start <= i < N: continue
     row = {"signal": "nsf", "name": f"國安基金第 {n} 次進場", "side": "bottom", "date": days[i].isoformat(), "n": n, "note": note,
-           "value": f"決議當天加權距 60 日高點 {dd60[i] * 100:.1f}%", "pending20": i + 20 >= N}
+           "value": f"決議當天加權距 60 日高點 {dd60[i] * 100:.1f}%", "pending20": i + 20 + LAG["close1"] >= N}
     for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
         row[f"{tag}_close"] = PX[ix][1][i]
-        for h in [5, 20, 60]: row[f"{tag}_ret{h}"] = r2(fwd(ix, i, h, "open1"))
-        row[f"{tag}_further"] = r2(ext20(ix, i, "open1", min))
+        for h in [5, 20, 60]: row[f"{tag}_ret{h}"] = r2(fwd(ix, i, h, "close1"))
+        row[f"{tag}_further"] = r2(ext20(ix, i, "close1", min))
         row[f"{tag}_ext"] = turn_off(ix, i, min)
     ev_rows.append(row)
 print("== 國安基金進場（決議日，走勢圖的對照標記）")

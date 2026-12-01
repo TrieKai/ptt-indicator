@@ -86,7 +86,7 @@ const eventRow = v.variant('signal', [
     days: count, worst_date: date, worst: number, foreign: maybeNumber, margin: maybeNumber, fear_max: maybeNumber, fear_date: v.nullable(date),
     lit: v.optional(v.never()),
   }),
-  // 國安基金決議進場的日子（依公開報導整理）：只當走勢圖的對照標記，不是訊號、不進回測；報酬欄位跟其他事件一樣從隔天開盤算
+  // 國安基金決議進場的日子（依公開報導整理）：只當走勢圖的對照標記，不是訊號、不進回測；報酬欄位跟其他事件一樣從隔天收盤算
   v.object({
     ...eventBase, ...eventFields, signal: v.literal('nsf'), n: count, note: v.string(), value: v.string(), pending20: v.boolean(),
     lit: v.optional(v.never()),
@@ -104,7 +104,7 @@ const metricFields = Object.fromEntries(metrics.flatMap((metric) =>
   Record<`${typeof metrics[number]}${typeof horizons[number]}`, typeof optionalNumber>;
 const summaryRow = v.object({
   signal: v.picklist(backtestSignals), name: v.string(), side, index: v.picklist(markets),
-  entry: v.picklist(['當天收盤', '隔天開盤']), n: count, ...sampleFields, ...metricFields,
+  entry: v.picklist(['當天收盤', '隔天收盤']), n: count, ...sampleFields, ...metricFields,
   ext_median: maybeNumber, ext_n: count, ext_within5_n: count, ext_within5: maybeNumber,
   ext_after: maybeNumber, further_mean: maybeNumber, further_n: count, further_big: maybeNumber, off_ext: maybeNumber,
 });

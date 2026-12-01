@@ -12,7 +12,7 @@ base = lambda i: L5[i] >= 3 and ch[i] is not None and ch[i] >= 0.90
 print("== 雙重確認每一次：亮燈當天距 60 日高點")
 for i in w.events(base):
     o, c = w.PX["加權"]
-    r20 = f"{(c[i+20]/o[i+1]-1)*100:+.1f}%" if i + 20 < w.N else "—"
+    r20 = f"{(c[i+21]/c[i+1]-1)*100:+.1f}%" if i + 21 < w.N else "—"
     print(f"  {w.days[i]}  加權距高點 {dd('加權', i)*100:+.1f}%  櫃買距高點 {dd('櫃買', i)*100:+.1f}%  加權後 20 日 {r20}")
 days_both = [i for i in range(w.start, w.N) if base(i)]
 if days_both:

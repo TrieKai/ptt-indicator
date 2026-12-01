@@ -56,7 +56,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - **改一個用語要全部一起改**：`dashboard/layout.html`、`dashboard/pages/*.html`、`dashboard/src/view.ts`、`dashboard/src/signals.ts`／`card.ts`（圖卡），以及 `scripts/build_site.py`（meta 與 og 文字）。
 - **頁面原始檔的連結以網站根目錄為準**：寫 `backtest/`、`posts/?post=…#lb-posts`、`./#lb-report-times`；`build_site.py` 會替子資料夾的頁面補上 `../`。同一頁的區段直接寫 `#id`。搬動區段到別頁時，`dashboard/src/pages.ts` 的 `sectionPages` 與 `build_site.py` 的 `LEGACY_SECTIONS` 要一起改。
 - **不加沒有資料根據的說法**：數字都來自計算結果，不要自己寫績效或預測。免責聲明保留。
-- **訊號只用當時已知的資料**：PTT 以 09:00 分界、隔天開盤進場；門檻用過去 250 個交易日的百分位。改訊號定義就要重跑回測並更新說明。
+- **訊號只用當時已知的資料**：PTT 以 09:00 分界、隔天收盤進場；門檻用過去 250 個交易日的百分位。改訊號定義就要重跑回測並更新說明。
 - **日期**：`YYYY-MM-DD` 一律當成 UTC 零點解析（`LB.parse`），取星期、日期用 `getUTC*`，不然在其他時區會差一天。
 - **顏色**：燈號顏色只代表訊號類別；報酬數字紅漲綠跌。偏空燈一定是黃藍對切，不是純黃色。
 

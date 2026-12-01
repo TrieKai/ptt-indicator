@@ -108,7 +108,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 - PTT 的兩支抓取腳本會併進既有檔案、不覆蓋。PTT 看板篇數滿了會自動刪掉最舊、沒被板主標記的文章（股票版 2019/3 以前的一般文章已經被刪），刪掉的就抓不回來，只剩這裡存的標題。要從頭重抓請先自己刪檔。
 - 融資：FinMind `TaiwanStockTotalMarginPurchaseShortSale`；`scripts/fetch_margin.py` 可直接從證交所抓（較慢，每天一次請求）。融資當晚才公布，只用隔天進場。融資大減、融資大增都用金額（`margin_amount`）；張數會被低價股、ETF 短線融資與分割扭曲，`margin_units` 欄位保留但不用。
 - 成交金額：證交所「市場成交資訊」FMTQIK（`scripts/fetch_turnover.py`），2026/12 起改抓證交所。之前用 FinMind `TaiwanStockPrice`（data_id=TAIEX）的 `Trading_money`，2017/12、2018/9、2026/2 整月是 0；`update_data.py` 每次更新都會檢查，加權指數有收盤、成交金額卻是 0 或缺漏的日子（檢查到加權最新一天的前一個交易日），會重抓那幾個月補上，補不到就把這一步記成「部分成功」。收盤後到約 18:00，證交所當天的成交金額是不含鉅額交易的暫定值，`fetch_turnover.py` 這時先不寫入當天，定稿後的下一次更新才補上。
-- 三大法人：FinMind `TaiwanStockTotalInstitutionalInvestors`。收盤後才公布，只用隔天開盤進場；自營商受權證、ETF 避險影響大，未納入。
+- 三大法人：FinMind `TaiwanStockTotalInstitutionalInvestors`。收盤後才公布，只用隔天收盤進場；自營商受權證、ETF 避險影響大，未納入。
 - 違約交割：證交所「違約公告專區」<https://www.twse.com.tw/zh/announcement/bfigtu.html>，申報日期 = 成交日後第 2 個營業日，金額單位為元；用成交日的成交金額正規化。
 - 外資臺股期貨：期交所下載只提供近 3 年（`fetch_taifex.py fut 2017 2026 data/taifex_fut.csv` 用來核對），完整歷史用 FinMind `TaiwanFuturesInstitutionalInvestors`（data_id=TX）存成 `data/futures_foreign.csv`。
 - 臺指 VIX 歷史要到期交所 E-Data Shop 付費申購，網站只提供近 3 個月，所以沒有放進回測。
@@ -116,10 +116,10 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 研究腳本：
 
 - 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起。
-- 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。
+- 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字。
 - 畢業／虧損文的標題規則在 `scripts/loss_rules.py`（`classify()` 回傳保留與否和排除原因，可隨時對任何標題重算；沒有另外輸出成檔案）。內文判斷的結果在 `data/loss_labels_ref.json`（2026/11/26 以前）與 `data/loss_labels.json`（之後）。被標題規則（問句、市場機制、空軍、不相關）擋下的〔心得〕原文不會送去讀內文，所以不在這兩個檔裡；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
-- 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
+- 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。
 - 國安基金決議進場日在 `build_dashboard_data.py` 的 `NSF`（決議日、第幾次、說明，出處寫在註解），走勢圖頂端畫成菱形。再進場時加一列；決議日不是交易日會標在下一個交易日。
 
