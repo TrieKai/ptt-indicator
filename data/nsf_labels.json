@@ -1208,6 +1208,45 @@
 "tokens": 905,
 "ts": 1681386200
 },
+"M.1681483208.A.03A": {
+"confidence": 1.0,
+"id": "M.1681483208.A.03A",
+"label": "exit",
+"labeled_at": "2026-12-02 02:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金昨日宣布即日起退場。",
+"status": "ok",
+"title": "[新聞] 國安基金退場後首日 台股昨天跌今全回補!",
+"tokens": 856,
+"ts": 1681483208
+},
+"M.1682132529.A.B80": {
+"confidence": 1.0,
+"id": "M.1682132529.A.B80",
+"label": "exit",
+"labeled_at": "2026-12-02 02:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金於13日決議退場。",
+"status": "ok",
+"title": "[新聞] 國安基金退場 專家：看好台股長線行情",
+"tokens": 1098,
+"ts": 1682132529
+},
+"M.1688429198.A.342": {
+"confidence": 1.0,
+"id": "M.1688429198.A.342",
+"label": "other",
+"labeled_at": "2026-12-02 02:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已停止護盤並獲利出清，非進場事實",
+"status": "ok",
+"title": "[新聞] 國安基金8度護盤大豐收 估利益逾2~3百億",
+"tokens": 1120,
+"ts": 1688429198
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
