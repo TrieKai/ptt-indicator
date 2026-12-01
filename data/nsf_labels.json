@@ -1,4 +1,43 @@
 {
+"M.1553741769.A.BE6": {
+"confidence": 1.0,
+"id": "M.1553741769.A.BE6",
+"label": "other",
+"labeled_at": "2026-12-01 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為立法院審查條例及財部表態備而不用，非已決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金護盤保留四大基金額度　財部表態",
+"tokens": 877,
+"ts": 1553741769
+},
+"M.1583148746.A.C7B": {
+"confidence": 1.0,
+"id": "M.1583148746.A.C7B",
+"label": "entry",
+"labeled_at": "2026-12-01 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已在盤中進場護盤。",
+"status": "ok",
+"title": "[新聞] 國安基金進場！「萬一」穩了 台股盤中挑",
+"tokens": 909,
+"ts": 1583148746
+},
+"M.1583723162.A.995": {
+"confidence": 1.0,
+"id": "M.1583723162.A.995",
+"label": "other",
+"labeled_at": "2026-12-01 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長表示國安基金隨時待命，屬備戰狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 台股大跌　財長蘇建榮：國安基金隨時待命",
+"tokens": 784,
+"ts": 1583723162
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
