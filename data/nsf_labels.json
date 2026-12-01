@@ -1,4 +1,43 @@
 {
+"M.1795167540.A.49C": {
+"confidence": 0.95,
+"id": "M.1795167540.A.49C",
+"label": "other",
+"labeled_at": "2026-12-01 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金護盤失靈，非決議進場或退場",
+"status": "ok",
+"title": "[新聞] 國安基金與限空令2.0全部失靈！",
+"tokens": 883,
+"ts": 1795167540
+},
+"M.1795231846.A.2FD": {
+"confidence": 0.95,
+"id": "M.1795231846.A.2FD",
+"label": "other",
+"labeled_at": "2026-12-01 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為研議修法擴編基金規模，屬規劃與預測，非已決議進場事實。",
+"status": "ok",
+"title": "[新聞] 卓揆急研第3波護盤！國安基金倍增至1兆",
+"tokens": 1420,
+"ts": 1795231846
+},
+"M.1795247485.A.556": {
+"confidence": 1.0,
+"id": "M.1795247485.A.556",
+"label": "entry",
+"labeled_at": "2026-12-01 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已進場護盤",
+"status": "ok",
+"title": "[新聞] 快訊/國安基金罕見假日喊話！財部喊「已",
+"tokens": 916,
+"ts": 1795247485
+},
 "M.1795255044.A.C3A": {
 "confidence": 1.0,
 "id": "M.1795255044.A.C3A",
