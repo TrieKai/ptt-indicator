@@ -545,6 +545,45 @@
 "tokens": 900,
 "ts": 1651046194
 },
+"M.1653229835.A.633": {
+"confidence": 1.0,
+"id": "M.1653229835.A.633",
+"label": "other",
+"labeled_at": "2026-12-01 17:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導白宮國安顧問談印太經濟架構，與金融市場護盤無關",
+"status": "ok",
+"title": "[新聞] 白宮國安顧問：台灣不會列入「印太經濟架",
+"tokens": 872,
+"ts": 1653229835
+},
+"M.1655218879.A.E9C": {
+"confidence": 1.0,
+"id": "M.1655218879.A.E9C",
+"label": "other",
+"labeled_at": "2026-12-01 17:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "官員明確表示目前沒有召開臨時會計畫，僅表示持續關注，未決議進場。",
+"status": "ok",
+"title": "[新聞] 國安基金要開臨時會討論護盤？官員這麼說",
+"tokens": 1033,
+"ts": 1655218879
+},
+"M.1655939944.A.72A": {
+"confidence": 1.0,
+"id": "M.1655939944.A.72A",
+"label": "other",
+"labeled_at": "2026-12-01 17:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章明確指出國安基金未出手，僅在研擬開會方案，屬備戰狀態。",
+"status": "ok",
+"title": "[新聞] 台股6月暴跌 國安基金伺機進場",
+"tokens": 1263,
+"ts": 1655939944
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
