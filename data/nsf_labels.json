@@ -1481,6 +1481,45 @@
 "tokens": 1051,
 "ts": 1744122961
 },
+"M.1744154897.A.C9A": {
+"confidence": 1.0,
+"id": "M.1744154897.A.C9A",
+"label": "entry",
+"labeled_at": "2026-12-02 05:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已決議授權進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金5千億銀彈護盤！15檔上次大買名",
+"tokens": 976,
+"ts": 1744154897
+},
+"M.1744160522.A.1B4": {
+"confidence": 1.0,
+"id": "M.1744160522.A.1B4",
+"label": "entry",
+"labeled_at": "2026-12-02 05:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金今日正式挾5000億銀彈奉命護盤。",
+"status": "ok",
+"title": "[新聞]  幫國安基金添柴火　證交所盤前宣告：通",
+"tokens": 886,
+"ts": 1744160522
+},
+"M.1744168757.A.A12": {
+"confidence": 1.0,
+"id": "M.1744168757.A.A12",
+"label": "entry",
+"labeled_at": "2026-12-02 05:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已宣布啟動護盤，5000億銀彈上膛。",
+"status": "ok",
+"title": "[新聞] 不只國安基金要進場！證交所盤前緊急再射",
+"tokens": 1090,
+"ts": 1744168757
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
