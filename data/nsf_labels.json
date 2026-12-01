@@ -701,6 +701,45 @@
 "tokens": 1171,
 "ts": 1657423636
 },
+"M.1657508243.A.2CA": {
+"confidence": 1.0,
+"id": "M.1657508243.A.2CA",
+"label": "other",
+"labeled_at": "2026-12-01 19:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章報導法人建議別期待護盤，屬預測與建議，非已進場事實。",
+"status": "ok",
+"title": "[新聞] 台股連彈兩天！法人：別期待國安基金護盤",
+"tokens": 980,
+"ts": 1657508243
+},
+"M.1657528284.A.C49": {
+"confidence": 1.0,
+"id": "M.1657528284.A.C49",
+"label": "other",
+"labeled_at": "2026-12-01 19:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "新聞明確報導決議「暫不進場」，屬於其他類別。",
+"status": "ok",
+"title": "[新聞] 資金移動並未失序 國安基金暫不進場",
+"tokens": 838,
+"ts": 1657528284
+},
+"M.1657529706.A.D62": {
+"confidence": 1.0,
+"id": "M.1657529706.A.D62",
+"label": "other",
+"labeled_at": "2026-12-01 19:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "決議暫不進場護盤，屬於other定義中的否認或暫不進場情形。",
+"status": "ok",
+"title": "[新聞] 基於三大理由！國安基金今拍板暫不進場護",
+"tokens": 1308,
+"ts": 1657529706
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
