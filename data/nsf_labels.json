@@ -389,6 +389,45 @@
 "tokens": 1152,
 "ts": 1621127787
 },
+"M.1621173778.A.A14": {
+"confidence": 1.0,
+"id": "M.1621173778.A.A14",
+"label": "other",
+"labeled_at": "2026-12-01 15:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金觀望、最快盤後開會，屬預測與備戰狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞]台股明開盤「投資人怕爆」　國安基金觀望",
+"tokens": 902,
+"ts": 1621173778
+},
+"M.1621249246.A.EFB": {
+"confidence": 1.0,
+"id": "M.1621249246.A.EFB",
+"label": "other",
+"labeled_at": "2026-12-01 15:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導說明會即將舉行，尚未決議進場",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金是否進場？ 財政部晚間7點30分說明",
+"tokens": 830,
+"ts": 1621249246
+},
+"M.1621251627.A.D6B": {
+"confidence": 1.0,
+"id": "M.1621251627.A.D6B",
+"label": "other",
+"labeled_at": "2026-12-01 15:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議「暫不進場」，非已進場或退場。",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金暫不進場！　財政部信心",
+"tokens": 1089,
+"ts": 1621251627
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
