@@ -77,6 +77,45 @@
 "tokens": 1285,
 "ts": 1584518726
 },
+"M.1584534477.A.E08": {
+"confidence": 1.0,
+"id": "M.1584534477.A.E08",
+"label": "other",
+"labeled_at": "2026-12-01 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導明天開會討論，屬預測與待命狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞]搶救台股10年線 國安基金明天開會討論護盤",
+"tokens": 876,
+"ts": 1584534477
+},
+"M.1584537815.A.FAE": {
+"confidence": 1.0,
+"id": "M.1584537815.A.FAE",
+"label": "other",
+"labeled_at": "2026-12-01 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金將開會討論是否進場，屬預測與待命狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 阻台股崩跌 國安基金19日開會討論進場護",
+"tokens": 1227,
+"ts": 1584537815
+},
+"M.1584578103.A.7AD": {
+"confidence": 1.0,
+"id": "M.1584578103.A.7AD",
+"label": "other",
+"labeled_at": "2026-12-01 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導內容為國安基金「將」召開會議討論是否啟動護盤，尚未決議進場。",
+"status": "ok",
+"title": "[新聞] 啟動護盤？國安基金今開會",
+"tokens": 1264,
+"ts": 1584578103
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
