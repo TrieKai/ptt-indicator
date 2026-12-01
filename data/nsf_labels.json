@@ -1637,6 +1637,45 @@
 "tokens": 1260,
 "ts": 1768207576
 },
+"M.1768212613.A.2A3": {
+"confidence": 1.0,
+"id": "M.1768212613.A.2A3",
+"label": "exit",
+"labeled_at": "2026-12-02 07:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "國安基金決議停止執行第9次進場護盤",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金不繼續護盤　伴隨台股創新",
+"tokens": 1389,
+"ts": 1768212613
+},
+"M.1768212698.A.890": {
+"confidence": 1.0,
+"id": "M.1768212698.A.890",
+"label": "exit",
+"labeled_at": "2026-12-02 07:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "新聞明確報導國安基金決議停止護盤任務。",
+"status": "ok",
+"title": "[新聞] 退場了！國安基金決議停止護盤",
+"tokens": 897,
+"ts": 1768212698
+},
+"M.1768305415.A.547": {
+"confidence": 1.0,
+"id": "M.1768305415.A.547",
+"label": "exit",
+"labeled_at": "2026-12-02 07:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議退場，停止執行安定市場任務。",
+"status": "ok",
+"title": "[新聞] 國安基金護盤279天退場 帳面獲利64.4億元",
+"tokens": 1257,
+"ts": 1768305415
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
