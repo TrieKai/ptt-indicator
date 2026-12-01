@@ -194,6 +194,45 @@
 "tokens": 1167,
 "ts": 1584674203
 },
+"M.1584688690.A.8FD": {
+"confidence": 0.95,
+"id": "M.1584688690.A.8FD",
+"label": "other",
+"labeled_at": "2026-12-01 13:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文僅稱「宣示已取得授權」，屬備戰狀態，非已決議進場事實。",
+"status": "ok",
+"title": "[新聞] 紅透透! 國安基金護盤 台股反彈大漲552點",
+"tokens": 896,
+"ts": 1584688690
+},
+"M.1584701601.A.776": {
+"confidence": 0.95,
+"id": "M.1584701601.A.776",
+"label": "other",
+"labeled_at": "2026-12-01 13:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導八大行庫買超金額少，質疑護盤力度，非確認決議進場事實",
+"status": "ok",
+"title": "[新聞] 國安基金還沒進場？八大行庫僅買超2億元",
+"tokens": 839,
+"ts": 1584701601
+},
+"M.1584717048.A.581": {
+"confidence": 0.95,
+"id": "M.1584717048.A.581",
+"label": "other",
+"labeled_at": "2026-12-01 13:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導八大行庫買超金額極少，質疑國安基金是否實際進場護盤，非確認已進場。",
+"status": "ok",
+"title": "[新聞] 國安基金還沒進場？八大行庫僅買超2億元",
+"tokens": 870,
+"ts": 1584717048
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
