@@ -779,6 +779,45 @@
 "tokens": 773,
 "ts": 1657623979
 },
+"M.1657624610.A.699": {
+"confidence": 1.0,
+"id": "M.1657624610.A.699",
+"label": "other",
+"labeled_at": "2026-12-01 20:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章僅回顧歷次績效並預測可能進場，未報導已決議或正在護盤。",
+"status": "ok",
+"title": "[新聞] 國安基金救得了台股？7次護盤績效一表看",
+"tokens": 1306,
+"ts": 1657624610
+},
+"M.1657627805.A.1CC": {
+"confidence": 1.0,
+"id": "M.1657627805.A.1CC",
+"label": "entry",
+"labeled_at": "2026-12-01 20:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金臨時會決議授權進場護盤。",
+"status": "ok",
+"title": "[新聞] 國安基金準備護盤 台指期瞬飆漲重返萬四",
+"tokens": 825,
+"ts": 1657627805
+},
+"M.1657628924.A.F6B": {
+"confidence": 1.0,
+"id": "M.1657628924.A.F6B",
+"label": "entry",
+"labeled_at": "2026-12-01 20:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金決定進場護盤，屬已發生事實。",
+"status": "ok",
+"title": "[新聞] 國安基金決定進場！台股期貨夜盤90度急",
+"tokens": 813,
+"ts": 1657628924
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
