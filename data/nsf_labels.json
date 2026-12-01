@@ -974,6 +974,45 @@
 "tokens": 1271,
 "ts": 1657784815
 },
+"M.1657787252.A.790": {
+"confidence": 0.95,
+"id": "M.1657787252.A.790",
+"label": "other",
+"labeled_at": "2026-12-01 23:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導金管會措施，僅提及跟進國安基金，未確認國安基金已決議進場或正在護盤。",
+"status": "ok",
+"title": "[新聞] 金管會跟進國安基金！　祭兩大招穩股市",
+"tokens": 1286,
+"ts": 1657787252
+},
+"M.1658100796.A.654": {
+"confidence": 1.0,
+"id": "M.1658100796.A.654",
+"label": "entry",
+"labeled_at": "2026-12-01 23:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已決議授權進場並發揮穩盤效果。",
+"status": "ok",
+"title": "[新聞] 國安撐盤、美股強漲 台股蓄勢戰萬五",
+"tokens": 1379,
+"ts": 1658100796
+},
+"M.1660916919.A.CD3": {
+"confidence": 1.0,
+"id": "M.1660916919.A.CD3",
+"label": "other",
+"labeled_at": "2026-12-01 23:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導南韓樂天撤出中國，文中「國安」指國家安全，與金融無關。",
+"status": "ok",
+"title": "[新聞] 「薩德」部署攸關國安、沒有妥協空間 南",
+"tokens": 1132,
+"ts": 1660916919
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
