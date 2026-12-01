@@ -1559,6 +1559,45 @@
 "tokens": 853,
 "ts": 1752485359
 },
+"M.1759677509.A.4DE": {
+"confidence": 1.0,
+"id": "M.1759677509.A.4DE",
+"label": "other",
+"labeled_at": "2026-12-02 06:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導中國對美投資提案，與國安基金護盤無關",
+"status": "ok",
+"title": "[新聞] 彭博：中國提巨額投資 盼降美國安限制",
+"tokens": 1190,
+"ts": 1759677509
+},
+"M.1760003713.A.E2A": {
+"confidence": 1.0,
+"id": "M.1760003713.A.E2A",
+"label": "entry",
+"labeled_at": "2026-12-02 06:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金持續執行安定市場任務",
+"status": "ok",
+"title": "[情報] 臺美貿易協議尚未底定，國安基金持續執行",
+"tokens": 628,
+"ts": 1760003713
+},
+"M.1763523145.A.66D": {
+"confidence": 1.0,
+"id": "M.1763523145.A.66D",
+"label": "entry",
+"labeled_at": "2026-12-02 06:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長證實國安基金自4月9日起持續執行護盤任務",
+"status": "ok",
+"title": "[新聞] 台股2天跌共近1200點 財長：國安基金持",
+"tokens": 1300,
+"ts": 1763523145
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
