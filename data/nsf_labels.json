@@ -623,6 +623,45 @@
 "tokens": 840,
 "ts": 1656677403
 },
+"M.1656724986.A.C57": {
+"confidence": 1.0,
+"id": "M.1656724986.A.C57",
+"label": "other",
+"labeled_at": "2026-12-01 18:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅為官員呼籲必要時研議，非已決議進場",
+"status": "ok",
+"title": "[新聞] 台股進入熊市 沈榮津:國安基金必要時進場",
+"tokens": 1065,
+"ts": 1656724986
+},
+"M.1656917290.A.4A0": {
+"confidence": 1.0,
+"id": "M.1656917290.A.4A0",
+"label": "other",
+"labeled_at": "2026-12-01 18:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導明確指出國安基金決定繼續觀察，暫時不開會，未決議進場。",
+"status": "ok",
+"title": "[新聞] 僅零星股票下跌 國安基金暫不開臨時會",
+"tokens": 980,
+"ts": 1656917290
+},
+"M.1657086681.A.177": {
+"confidence": 1.0,
+"id": "M.1657086681.A.177",
+"label": "other",
+"labeled_at": "2026-12-01 18:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章明確指出國安基金僅在備戰、討論是否進場，尚未決議或執行。",
+"status": "ok",
+"title": "[新聞] 台股跌破萬4！國安基金備戰 操盤手這麼說",
+"tokens": 692,
+"ts": 1657086681
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
