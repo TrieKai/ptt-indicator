@@ -18,7 +18,9 @@ def title(e):
     if e["kind"] == "health": return f"國安基金偵測失效：{e['title']}"
     how = e.get("how", "fixed")
     if e["source"] == "mof" and how == "fixed": return f"國安基金{KIND[e['kind']]}（財政部 {e['date']} 新聞稿）"
-    if e["source"] == "mof": return f"國安基金可能{KIND[e['kind']]}（財政部 {e['date']} 新聞稿，{'AI ' if how == 'ai' else '標題關鍵字'}判斷）"
+    if e["source"] == "mof":
+        note = ("；目前已在護盤中" if e["kind"] == "entry" else "；目前沒有護盤") if e.get("same_state") else ""
+        return f"國安基金可能{KIND[e['kind']]}（財政部 {e['date']} 新聞稿，{'AI ' if how == 'ai' else '標題關鍵字'}判斷{note}）"
     return f"國安基金可能已{KIND[e['kind']]}（PTT {e['date']}，財政部尚未公告）"
 
 
@@ -43,6 +45,11 @@ def body(e):
                       "請打開原文確認是不是國安基金委員會這次新做的決議。", ""]
             elif e.get("how") == "keyword":
                 L += ["標題不是以往的固定寫法，當時 Groq 不能用，只看標題關鍵字判斷。請打開原文確認是不是國安基金委員會這次新做的決議。", ""]
+            if e.get("same_state"):
+                L += [("偵測記錄的狀態是「護盤中」，所以這篇可能只是護盤期間的後續說明（判斷錯了），也可能之前漏抓了一次退場、這次是新的進場決議。"
+                       if e["kind"] == "entry" else
+                       "偵測記錄的狀態是「沒有護盤」，所以這篇可能只是說明過去的退場（判斷錯了），也可能之前漏抓了一次進場、這次是新的退場決議。"),
+                      "看完原文，如果只是說明，把這個 issue 關掉即可，不用改任何東西。", ""]
         else:
             L += [f"PTT 有 {len(e['ptt'])} 篇文章經 AI 判斷為國安基金{KIND[e['kind']]}，但 6 小時後重讀財政部的國安基金新聞稿列表，仍沒有對應的公告。",
                   "請自行查證，也可能是媒體誤傳或財政部網頁改版（見下方列表網址）。", ""]

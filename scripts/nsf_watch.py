@@ -4,14 +4,16 @@ GitHub 看到新事件就開 issue 通知維護者（.github/workflows/nsf-notif
 1. 財政部：每 6 小時讀一次「國家金融安定基金訊息 > 新聞稿」列表（約 80 KB，只有國安基金的新聞稿；讀不到就下一輪再試）。
    列表上沒看過的新聞稿，判斷是不是國安基金委員會新的進場／退場決議：
    - 標題是固定寫法：含「啟動安定市場任務」算進場、「停止執行安定市場任務」算退場（2020 年以來 4 次進場、3 次退場一字不差）。
-   - 其他標題：連同內文交給 Groq 判斷。Groq 不能用時先看標題關鍵字（進場類：啟動、進場、護盤；退場類：停止、退場、結束、出場；
-     含暫不、澄清、將召開、繼續、持續等字的不算），關鍵字也判斷不出來的，等 Groq 恢復再判斷。
-     這類只在狀態轉換時才算決議（沒在護盤時的進場、護盤中的退場），護盤期間的後續說明不會被當成新的決議。
+   - 其他標題：連同內文交給 Groq 判斷，判斷是進場或退場就記一筆。跟目前狀態不符的（護盤中又判斷為進場、沒在護盤時
+     判斷為退場）也記，但註明 same_state：可能是護盤期間的後續說明，也可能是之前漏抓了一次決議，交給人看原文。
+     Groq 不能用時先看標題關鍵字（進場類：啟動、進場、護盤；退場類：停止、退場、結束、出場；含暫不、澄清、將召開、
+     繼續、持續等字的不算）：符合狀態轉換的直接記；判斷不出來或跟狀態不符的，等 Groq 恢復再判斷。
+     判斷標準的回測：scripts/nsf_mof_eval.py（33 篇歷史新聞稿＋11 篇換過標題的）。
 2. PTT：data/ptt_latest.json 裡標題含「國安」的 [新聞]、[情報] 原文（不含 Re:／Fw:），用 Groq 讀內文，判斷是否把
    「國安基金已決議進場或正在護盤」（entry）或「已決議退場」（exit）當成事實報導。每篇只判斷一次，存在 data/nsf_labels.json。
    data/nsf_overlap.json 是驗證用的歷史對照樣本：沒有新文章要判斷時才判斷，用 scripts/nsf_eval.py 看準確度。
 3. 事件（data/nsf_watch.json 的 events）：
-   - 財政部新聞稿算成進場／退場決議 → 記一筆（註明是固定寫法、AI 還是關鍵字判斷的），附上同時段 AI 判斷相同的 PTT 文章
+   - 財政部新聞稿判斷為進場／退場 → 記一筆（註明是固定寫法、AI 還是關鍵字判斷的，跟目前狀態不符也註明），附上同時段 AI 判斷相同的 PTT 文章
    - PTT 文章 24 小時內有 2 篇以上判斷為進場（護盤期間則看退場），6 小時後財政部仍沒有對應的新聞稿 → 記一筆「未經財政部確認」
      （記之前會先重讀一次財政部列表，免得只是還沒輪到讀）
    - 財政部列表超過 12 小時讀不到或解析不出任何一筆，或 Groq 拒絕金鑰 → 記一筆「檢查失效」（恢復後只更新狀態，不另外通知）
@@ -161,8 +163,10 @@ def log_mof(state, r, label, counted, now, **extra):
 
 
 def classify(a, state, health, now, r):
-    """不是固定寫法的新聞稿：Groq 讀標題與內文判斷，Groq 不能用時看標題關鍵字；只在狀態轉換時算成決議。
-    回傳 (判斷完了沒, 算成決議的紀錄或 None)。"""
+    """不是固定寫法的新聞稿：Groq 讀標題與內文判斷，Groq 不能用時看標題關鍵字。判斷是進場或退場就記一筆；
+    跟目前狀態不符的（護盤中判進場、沒在護盤判退場）也記，但註明 same_state，不會因為之前漏抓一次就把之後的決議擋掉。
+    只看關鍵字時，判斷不出來或跟狀態不符的先不記，等 Groq 判斷（--no-ai 沒有 Groq 可等，照樣記）。
+    回傳 (判斷完了沒, 要通知的紀錄或 None)。"""
     ai, res = groq(a, health, now), None
     if ai:
         try:
@@ -177,12 +181,14 @@ def classify(a, state, health, now, r):
         extra = {"how": "ai", "model": ai[1], "prompt_version": MOF_PROMPT_VERSION, "confidence": res["confidence"], "reason": res["reason"]}
     else:
         label, extra = keyword_kind(r["title"]) or "other", {"how": "keyword"}
-        if label == "other" and not a.no_ai:
-            print("  關鍵字判斷不出來，等 Groq 恢復再判斷", flush=True); return False, None
-    counted = (label == "entry" and not state["active"]) or (label == "exit" and state["active"])
-    log_mof(state, r, label, counted, now, **extra)
-    print(f"  → {label}（{extra.get('reason') or '標題關鍵字'}）{'，算成新的決議' if counted else ''}", flush=True)
-    if not counted: return True, None
+        if not a.no_ai and (label == "other" or (label == "entry") == state["active"]):
+            print(f"  關鍵字{'判斷不出來' if label == 'other' else '判斷跟目前狀態不符'}，等 Groq 恢復再判斷", flush=True); return False, None
+    same = label != "other" and (label == "entry") == state["active"]   # 護盤中又判進場、沒在護盤時判退場
+    if same: extra["same_state"] = True
+    log_mof(state, r, label, label != "other", now, **extra)
+    print(f"  → {label}（{extra.get('reason') or '標題關鍵字'}）"
+          + ("" if label == "other" else "，跟目前狀態不符，照樣通知" if same else "，算成新的決議"), flush=True)
+    if label == "other": return True, None
     rec = dict(r, kind=label, **extra)
     state["mof"].append(rec); state["active"] = label == "entry"
     return True, rec
@@ -326,7 +332,7 @@ def mof_events(state, decided, judged, now):
         sup = [brief(l) for l in sorted(judged, key=lambda l: l["ts"]) if l.get("label") == r["kind"] and at(l["ts"]).date() >= d - dt.timedelta(days=1)]
         ev = {"key": f"mof-{r['id']}", "kind": r["kind"], "source": "mof", "how": r["how"], "date": r["date"], "title": r["title"], "url": r["url"],
               "ptt": sup, "found_at": fmt(now)}
-        ev.update({k: r[k] for k in ("confidence", "reason") if k in r})
+        ev.update({k: r[k] for k in ("confidence", "reason", "same_state") if k in r})
         add_event(state, ev)
 
 
