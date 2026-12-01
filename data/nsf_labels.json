@@ -467,6 +467,45 @@
 "tokens": 994,
 "ts": 1638150898
 },
+"M.1645683924.A.346": {
+"confidence": 1.0,
+"id": "M.1645683924.A.346",
+"label": "other",
+"labeled_at": "2026-12-01 16:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示不排除開會討論，未決議進場",
+"status": "ok",
+"title": "[新聞] 台股重挫461點 國安基金不排除開會因應",
+"tokens": 823,
+"ts": 1645683924
+},
+"M.1645856110.A.30A": {
+"confidence": 1.0,
+"id": "M.1645856110.A.30A",
+"label": "other",
+"labeled_at": "2026-12-01 16:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示必要時將開會討論，未決議進場",
+"status": "ok",
+"title": "[新聞] 政院:國安基金必要時進場 匯市採妥適管理",
+"tokens": 1348,
+"ts": 1645856110
+},
+"M.1646619657.A.352": {
+"confidence": 1.0,
+"id": "M.1646619657.A.352",
+"label": "other",
+"labeled_at": "2026-12-01 16:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章明確指出國安基金仍在「待命」、「密切關注」，尚未決議進場。",
+"status": "ok",
+"title": "[新聞] 股市狂殺超過500點！國安基金救市待命中",
+"tokens": 932,
+"ts": 1646619657
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
