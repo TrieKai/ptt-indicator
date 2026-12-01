@@ -233,6 +233,45 @@
 "tokens": 870,
 "ts": 1584717048
 },
+"M.1586771122.A.EED": {
+"confidence": 1.0,
+"id": "M.1586771122.A.EED",
+"label": "entry",
+"labeled_at": "2026-12-01 13:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已進場護盤並公布投入金額",
+"status": "ok",
+"title": "[新聞] 解密了！國安基金護盤僅投入7.5億就發揮",
+"tokens": 849,
+"ts": 1586771122
+},
+"M.1594804078.A.582": {
+"confidence": 1.0,
+"id": "M.1594804078.A.582",
+"label": "entry",
+"labeled_at": "2026-12-01 13:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議繼續授權護盤，屬持續執行任務。",
+"status": "ok",
+"title": "[新聞] 打破慣例！股市高點 國安基金仍決定繼續",
+"tokens": 1078,
+"ts": 1594804078
+},
+"M.1596610932.A.A41": {
+"confidence": 1.0,
+"id": "M.1596610932.A.A41",
+"label": "entry",
+"labeled_at": "2026-12-01 13:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長證實國安基金決議繼續授權護盤，屬已發生事實。",
+"status": "ok",
+"title": "[新聞] 台股高點國安基金仍護盤 財長透露原因",
+"tokens": 865,
+"ts": 1596610932
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
