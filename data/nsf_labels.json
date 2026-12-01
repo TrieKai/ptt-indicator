@@ -740,6 +740,45 @@
 "tokens": 1308,
 "ts": 1657529706
 },
+"M.1657595103.A.6FD": {
+"confidence": 1.0,
+"id": "M.1657595103.A.6FD",
+"label": "other",
+"labeled_at": "2026-12-01 20:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金決議不進場護盤，屬否認或暫不進場。",
+"status": "ok",
+"title": "[新聞] 國安基金不護盤！台股今日開殺又是亞股",
+"tokens": 857,
+"ts": 1657595103
+},
+"M.1657623799.A.54B": {
+"confidence": 1.0,
+"id": "M.1657623799.A.54B",
+"label": "other",
+"labeled_at": "2026-12-01 20:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "決議暫不進場，屬其他類別",
+"status": "ok",
+"title": "[新聞] 《金融》國安基金：台股有撐暫不進場",
+"tokens": 1125,
+"ts": 1657623799
+},
+"M.1657623979.A.7DE": {
+"confidence": 1.0,
+"id": "M.1657623979.A.7DE",
+"label": "entry",
+"labeled_at": "2026-12-01 20:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確記載國安基金已決議授權執行市場安定任務。",
+"status": "ok",
+"title": "[新聞] 國安基金今開臨時會 宣布明起護盤",
+"tokens": 773,
+"ts": 1657623979
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
