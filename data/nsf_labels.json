@@ -506,6 +506,45 @@
 "tokens": 932,
 "ts": 1646619657
 },
+"M.1646631830.A.73E": {
+"confidence": 0.95,
+"id": "M.1646631830.A.73E",
+"label": "other",
+"labeled_at": "2026-12-01 17:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導指出委員接獲口頭告知準備開會，尚未決議進場，屬備戰狀態。",
+"status": "ok",
+"title": "[新聞] 台股大跳水 國安基金進場倒數計時！",
+"tokens": 1170,
+"ts": 1646631830
+},
+"M.1646805574.A.313": {
+"confidence": 1.0,
+"id": "M.1646805574.A.313",
+"label": "other",
+"labeled_at": "2026-12-01 17:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導財政部研擬提高額度，屬評估階段，非已決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金護盤銀彈 財政部研擬提高",
+"tokens": 1050,
+"ts": 1646805574
+},
+"M.1651046194.A.D8B": {
+"confidence": 1.0,
+"id": "M.1651046194.A.D8B",
+"label": "other",
+"labeled_at": "2026-12-01 17:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "財長僅說明進場條件與可能開會，未決議進場",
+"status": "ok",
+"title": "[新聞] 國安基金護盤點 財長:台股重挫 量縮千億",
+"tokens": 900,
+"ts": 1651046194
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
