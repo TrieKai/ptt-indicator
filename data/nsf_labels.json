@@ -935,6 +935,45 @@
 "tokens": 1218,
 "ts": 1657753723
 },
+"M.1657755350.A.FA7": {
+"confidence": 1.0,
+"id": "M.1657755350.A.FA7",
+"label": "entry",
+"labeled_at": "2026-12-01 22:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "標題與內文明確報導國安基金已宣布護盤，屬進場事實。",
+"status": "ok",
+"title": "[新聞] 國安基金宣布護盤　八大行庫卻賣超",
+"tokens": 1341,
+"ts": 1657755350
+},
+"M.1657766094.A.D12": {
+"confidence": 0.95,
+"id": "M.1657766094.A.D12",
+"label": "entry",
+"labeled_at": "2026-12-01 22:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文稱指數在國安基金效應下翻紅，視為已進場護盤的事實。",
+"status": "ok",
+"title": "[新聞] 國安基金效應沒失靈！台股急拉逾200點",
+"tokens": 876,
+"ts": 1657766094
+},
+"M.1657784815.A.D3E": {
+"confidence": 0.95,
+"id": "M.1657784815.A.D3E",
+"label": "other",
+"labeled_at": "2026-12-01 22:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章為專家質疑護盤必要性，非報導已進場事實",
+"status": "ok",
+"title": "[新聞] 陳冲不解台股為何要護盤！　4問國安基金",
+"tokens": 1271,
+"ts": 1657784815
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
