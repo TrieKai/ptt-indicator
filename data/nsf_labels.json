@@ -1013,6 +1013,45 @@
 "tokens": 1132,
 "ts": 1660916919
 },
+"M.1661297377.A.756": {
+"confidence": 1.0,
+"id": "M.1661297377.A.756",
+"label": "entry",
+"labeled_at": "2026-12-01 23:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金仍在場內，屬正在執行護盤的事實。",
+"status": "ok",
+"title": "[新聞] 國安基金仍在場內 法人：本周將力守萬五",
+"tokens": 1146,
+"ts": 1661297377
+},
+"M.1661815625.A.ED5": {
+"confidence": 1.0,
+"id": "M.1661815625.A.ED5",
+"label": "entry",
+"labeled_at": "2026-12-01 23:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金29日進場護盤及買盤身影",
+"status": "ok",
+"title": "[新聞] 台股被「鮑」圍 國安基金打持久戰",
+"tokens": 1256,
+"ts": 1661815625
+},
+"M.1662469506.A.CD4": {
+"confidence": 0.95,
+"id": "M.1662469506.A.CD4",
+"label": "other",
+"labeled_at": "2026-12-01 23:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章為專家預測國安基金「可望」護盤，非報導已決議或正在進場的事實。",
+"status": "ok",
+"title": "[新聞] 台股萬五築底後露曙光？ 他說國安基金可",
+"tokens": 1300,
+"ts": 1662469506
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
