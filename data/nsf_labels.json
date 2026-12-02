@@ -1676,6 +1676,45 @@
 "tokens": 1257,
 "ts": 1768305415
 },
+"M.1772527785.A.C34": {
+"confidence": 1.0,
+"id": "M.1772527785.A.C34",
+"label": "other",
+"labeled_at": "2026-12-02 08:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "官員明確表示今天沒有開會，僅稱視情況待命，非已進場。",
+"status": "ok",
+"title": "[新聞] 快訊／台股跌771點國安基金進場？　卓榮",
+"tokens": 1122,
+"ts": 1772527785
+},
+"M.1772788193.A.4F3": {
+"confidence": 1.0,
+"id": "M.1772788193.A.4F3",
+"label": "other",
+"labeled_at": "2026-12-02 08:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章稱國安基金老神在在，未報導已決議或正在進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金老神在在 韓股卻靠政府100兆韓",
+"tokens": 1342,
+"ts": 1772788193
+},
+"M.1773294081.A.83E": {
+"confidence": 1.0,
+"id": "M.1773294081.A.83E",
+"label": "other",
+"labeled_at": "2026-12-02 08:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示隨時可開會討論，未決議進場",
+"status": "ok",
+"title": "[新聞] 中東戰事台股恐慌 卓揆:國安基金隨時可開會",
+"tokens": 1135,
+"ts": 1773294081
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
