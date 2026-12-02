@@ -900,6 +900,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const DUAL_LIT = '雙重確認：畢業文、創作文與大盤跌幅都達標';
   const PICK_HINT = '點圖可查這個交易日與文章';
   const dayPick: Record<ChartKey, string | null> = { chart: null };
+  const displayedDay: Record<ChartKey, string | null> = { chart: null };
   const articleLabels = { loss: '畢業／虧損文', creative: '創作文' };
   const dayKind: Record<ChartKey, ArticleKind> = { chart: 'loss' };
   let lastZoom = 0;
@@ -1010,7 +1011,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!picker) throw new Error('儀表板缺少交易日選單');
     const { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus } = picker;
     const price = market === 'TAIEX' ? 'taiex' : 'tpex';
-    let selected = rows.findIndex((row) => row.date === (link?.day ?? dayPick[key]));
+    const requestedDay = link?.day ?? dayPick[key];
+    let selected = rows.findIndex((row) => row.date === requestedDay);
     input.min = rows[0].date;
     input.max = rows[rows.length - 1].date;
     details.hidden = false;
@@ -1037,15 +1039,19 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       showPick(picked ? row.date : null);
       showChartDay(picked ? row : null, market, openDetails);
     };
+    const clearShare = () => {
+      shareInput.hidden = true;
+      shareStatus.textContent = '';
+    };
     const select = (position: number, remember = true) => {
       selected = position;
       const row = rows[selected];
       input.value = row.date;
+      displayedDay[key] = row.date;
       if (remember) dayPick[key] = row.date;
       input.removeAttribute('aria-invalid');
       message.hidden = true;
-      shareInput.hidden = true;
-      shareStatus.textContent = '';
+      clearShare();
       prev.setAttribute('aria-disabled', String(selected === 0));
       next.setAttribute('aria-disabled', String(selected === rows.length - 1));
       const title = document.createElement('b'); title.textContent = LB.dateW(LB.parse(row.date));
@@ -1062,14 +1068,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       syncPick();
       dash.draw('day-posts');
     };
-    const missingDay = link && selected < 0;
-    if (selected < 0) select(rows.length - 1, false);
+    const outsideRange = selected < 0;
+    if (outsideRange) select(rows.length - 1, false);
     else select(selected);
-    if (missingDay) {
-      message.textContent = '找不到連結中的 ' + displayDate(link.day) + '，目前顯示這張圖的最新交易日。';
+    if (requestedDay && outsideRange) {
+      const date = displayDate(requestedDay);
+      message.textContent = link ? '找不到連結中的 ' + date + '，目前顯示這張圖的最新交易日。'
+        : date + ' 不在目前的圖表範圍，這裡顯示範圍內最後一個交易日。';
       message.hidden = false;
     }
     details.ontoggle = syncPick;
+    evidence.ontoggle = clearShare;
     input.onchange = () => {
       const position = rows.findIndex((row) => row.date === input.value);
       if (position >= 0) { select(position); return; }
@@ -1108,7 +1117,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
   };
   dash.draw('day-posts', (el) => {
-    const key: ChartKey = 'chart', date = dayPick[key];
+    const key: ChartKey = 'chart', date = displayedDay[key];
     el.replaceChildren();
     if (!date) return;
     const posts = dash.data('post_days');

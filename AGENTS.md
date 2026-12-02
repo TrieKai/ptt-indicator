@@ -53,7 +53,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 
 - **介面文字用台灣繁體中文**，用語照 `PRODUCT.md` 固定：鄉民恐慌溫度、落底分數、過熱分數、偏空警示、雙重確認、創作文、畢業／虧損文、超額、贏過配對、跌深配對。不要用「恐慌文」，要寫出「畢業文、創作文」。
 - **README 只寫給讀者**：網站內容、方法、資料來源、限制。怎麼跑、怎麼部署、排程與金鑰設定寫在 `docs/maintenance.md`。
-- **改一個用語要全部一起改**：`dashboard/layout.html`、`dashboard/pages/*.html`、`dashboard/src/view.ts`、`dashboard/src/signals.ts`／`card.ts`（圖卡），以及 `scripts/build_site.py`（meta 與 og 文字）。
+- **改一個用語要全部一起改**：`dashboard/layout.html`、`dashboard/pages/*.html`、`dashboard/src/view.ts`、`dashboard/src/signals.ts`／`card.ts`（圖卡）、`scripts/build_site.py`（meta 與 og 文字），以及 `README.md`（燈號短名與用語說明）。
 - **頁面原始檔的連結以網站根目錄為準**：寫 `backtest/`、`posts/?post=…#lb-posts`、`./#lb-report-times`；`build_site.py` 會替子資料夾的頁面補上 `../`。同一頁的區段直接寫 `#id`。搬動區段到別頁時，`dashboard/src/pages.ts` 的 `sectionPages` 與 `build_site.py` 的 `LEGACY_SECTIONS` 要一起改。
 - **不加沒有資料根據的說法**：數字都來自計算結果，不要自己寫績效或預測。免責聲明保留。
 - **訊號只用當時已知的資料**：PTT 以 09:00 分界、隔天收盤進場；門檻用過去 250 個交易日的百分位。改訊號定義就要重跑回測並更新說明。
