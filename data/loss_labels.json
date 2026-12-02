@@ -1053,9 +1053,16 @@
 },
 "M.1721616399.A.25E": {
 "amount": "美股端損益五萬多",
+"comments": {
+"boo": 75,
+"n": 169,
+"push": 47
+},
 "confidence": 0.95,
 "counts": true,
-"evidence": "both",
+"evidence": "amount",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -1068,22 +1075,30 @@
 },
 "id": "M.1721616399.A.25E",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:00",
+"labeled_at": "2026-12-02 08:31",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示正二、006208賠售，並附上截圖，屬於做多認賠。",
+"prompt_version": "loss-v5",
+"reason": "作者自述賣出正二及006208認賠，並提及美股端虧損五萬多。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 生日畢業文",
-"tokens": 1080,
+"tokens": 1994,
 "ts": 1721616399
 },
 "M.1722567578.A.50F": {
 "amount": "賠快五萬",
+"comments": {
+"boo": 89,
+"n": 506,
+"push": 269
+},
 "confidence": 0.95,
 "counts": true,
 "evidence": "both",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": false,
 "hosts": [
@@ -1098,22 +1113,30 @@
 },
 "id": "M.1722567578.A.50F",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:00",
+"labeled_at": "2026-12-02 08:31",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "標題畢業文，內文自述賠快五萬並附截圖",
+"prompt_version": "loss-v5",
+"reason": "標題自稱畢業文，內文提及含貸款資金及具體虧損金額，推文確認已實現損益。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 畢業文",
-"tokens": 748,
+"tokens": 1622,
 "ts": 1722567578
 },
 "M.1722836918.A.A7C": {
 "amount": "",
-"confidence": 0.9,
+"comments": {
+"boo": 61,
+"n": 111,
+"push": 21
+},
+"confidence": 0.95,
 "counts": false,
-"evidence": "screenshot",
+"evidence": "none",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -1126,15 +1149,16 @@
 },
 "id": "M.1722836918.A.A7C",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:00",
+"labeled_at": "2026-12-02 08:31",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": false,
-"prompt_version": "loss-v4",
-"reason": "標題雖為畢業文，但內文語氣為獲利出場或主動止盈，未提及虧損。",
+"prompt_version": "loss-v5",
+"reason": "推文多指稱炫耀賺大錢，非賠錢畢業",
 "side": "long",
 "status": "ok",
 "title": "[心得] 散戶畢業文",
-"tokens": 782,
+"tokens": 1521,
 "ts": 1722836918
 },
 "M.1732254451.A.ADB": {
@@ -1190,10 +1214,17 @@
 "ts": 1736255837
 },
 "M.1743995693.A.922": {
-"amount": "慘賠-45000元",
+"amount": "",
+"comments": {
+"boo": 132,
+"n": 230,
+"push": 43
+},
 "confidence": 0.95,
-"counts": true,
-"evidence": "both",
+"counts": false,
+"evidence": "none",
+"exited": "no",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -1212,22 +1243,30 @@
 },
 "id": "M.1743995693.A.922",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:00",
+"labeled_at": "2026-12-02 08:31",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
-"own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示做多部位慘賠4.5萬，並附截圖佐證。",
+"own_loss": false,
+"prompt_version": "loss-v5",
+"reason": "僅帳面虧損，未賣出，推文指出未賣不屬畢業",
 "side": "long",
 "status": "ok",
 "title": "[心得] 畢業了",
-"tokens": 835,
+"tokens": 1688,
 "ts": 1743995693
 },
 "M.1744125754.A.485": {
-"amount": "",
+"amount": "130",
+"comments": {
+"boo": 7,
+"n": 157,
+"push": 76
+},
 "confidence": 0.95,
 "counts": true,
-"evidence": "screenshot",
+"evidence": "amount",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -1240,15 +1279,16 @@
 },
 "id": "M.1744125754.A.485",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:00",
+"labeled_at": "2026-12-02 08:31",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者自述因跌停鎖死且無法補保證金而被迫賣出，並附截圖。",
+"prompt_version": "loss-v5",
+"reason": "作者自述因補保證金不足被迫賣出，標題稱畢業，屬做多認賠。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 今天只有我畢業，感覺變阿呆了",
-"tokens": 882,
+"tokens": 1897,
 "ts": 1744125754
 },
 "M.1744128836.A.9EA": {
@@ -1336,9 +1376,16 @@
 },
 "M.1744894380.A.BC9": {
 "amount": "賠了 2400 萬",
+"comments": {
+"boo": 40,
+"n": 1109,
+"push": 752
+},
 "confidence": 1.0,
 "counts": true,
 "evidence": "both",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -1355,15 +1402,16 @@
 },
 "id": "M.1744894380.A.BC9",
 "kind": "orig",
-"labeled_at": "2026-11-27 13:59",
+"labeled_at": "2026-12-02 08:30",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示做多股票後因斷頭賠光本金及貸款，並附上對帳單截圖。",
+"prompt_version": "loss-v5",
+"reason": "作者自述做多股票因斷頭及認賠賣出，虧損2400萬，附對帳單。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 畢業了，我只是風口上的豬（-2400W）",
-"tokens": 1748,
+"tokens": 2616,
 "ts": 1744894380
 },
 "M.1744900559.A.563": {
@@ -1620,9 +1668,16 @@
 },
 "M.1747904254.A.69A": {
 "amount": "",
+"comments": {
+"boo": 83,
+"n": 303,
+"push": 104
+},
 "confidence": 0.95,
 "counts": false,
 "evidence": "none",
+"exited": "no",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [],
@@ -1635,15 +1690,16 @@
 },
 "id": "M.1747904254.A.69A",
 "kind": "orig",
-"labeled_at": "2026-11-27 13:58",
+"labeled_at": "2026-12-02 08:30",
+"loss_recent": false,
 "model": "qwen/qwen3.8-27b",
 "own_loss": false,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示目前損益為正，且「畢業」指脫離賠錢階段，非認賠出場。",
-"side": "long",
+"prompt_version": "loss-v5",
+"reason": "作者自稱從賠錢畢業，目前小台交易為正損益，未提及最近賠錢賣出。",
+"side": "unknown",
 "status": "ok",
 "title": "[心得] 我好像...快要畢業了",
-"tokens": 1592,
+"tokens": 2586,
 "ts": 1747904254
 },
 "M.1747971211.A.37F": {
@@ -2182,9 +2238,16 @@
 },
 "M.1785297910.A.D94": {
 "amount": "",
+"comments": {
+"boo": 41,
+"n": 462,
+"push": 318
+},
 "confidence": 0.95,
-"counts": true,
-"evidence": "screenshot",
+"counts": false,
+"evidence": "none",
+"exited": "no",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -2197,15 +2260,16 @@
 },
 "id": "M.1785297910.A.D94",
 "kind": "orig",
-"labeled_at": "2026-11-27 13:58",
+"labeled_at": "2026-12-02 08:30",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
-"own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "標題自稱畢業文，內文附損益圖連結，符合融資做多虧損定義。",
+"own_loss": false,
+"prompt_version": "loss-v5",
+"reason": "僅展示帳面虧損，未提及賣出或認賠，屬套牢狀態",
 "side": "long",
 "status": "ok",
 "title": "[心得] 融資仔先來畢業文",
-"tokens": 754,
+"tokens": 1583,
 "ts": 1785297910
 },
 "M.1785299788.A.C37": {
@@ -2301,9 +2365,16 @@
 },
 "M.1785419476.A.243": {
 "amount": "",
+"comments": {
+"boo": 9,
+"n": 129,
+"push": 82
+},
 "confidence": 0.95,
 "counts": false,
 "evidence": "none",
+"exited": "no",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -2316,15 +2387,16 @@
 },
 "id": "M.1785419476.A.243",
 "kind": "orig",
-"labeled_at": "2026-11-27 13:58",
+"labeled_at": "2026-12-02 08:30",
+"loss_recent": false,
 "model": "qwen/qwen3.8-27b",
 "own_loss": false,
-"prompt_version": "loss-v4",
-"reason": "內文明確表示最高賺300萬，未提及虧損或認賠，僅為獲利回吐。",
+"prompt_version": "loss-v5",
+"reason": "作者明確表示「一張都沒賣」，僅為帳面虧損，未實際賣出。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 融資貪狗畢業文",
-"tokens": 809,
+"tokens": 1696,
 "ts": 1785419476
 },
 "M.1785461976.A.081": {
@@ -2649,9 +2721,16 @@
 },
 "M.1795586984.A.D42": {
 "amount": "-22.5%",
-"confidence": 1.0,
+"comments": {
+"boo": 131,
+"n": 625,
+"push": 309
+},
+"confidence": 0.95,
 "counts": true,
 "evidence": "both",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -2667,15 +2746,16 @@
 },
 "id": "M.1795586984.A.D42",
 "kind": "orig",
-"labeled_at": "2026-11-27 13:58",
+"labeled_at": "2026-12-02 08:30",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示買進槓桿ETF後停損出場，並列出虧損比例與截圖。",
+"prompt_version": "loss-v5",
+"reason": "作者自述買進正二後停損出場，虧損22.5%並附對帳單。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 正二畢業",
-"tokens": 962,
+"tokens": 1941,
 "ts": 1795586984
 }
 }

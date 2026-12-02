@@ -1715,6 +1715,45 @@
 "tokens": 1135,
 "ts": 1773294081
 },
+"M.1775127907.A.810": {
+"confidence": 1.0,
+"id": "M.1775127907.A.810",
+"label": "other",
+"labeled_at": "2026-12-02 08:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導稱13日將開會討論，屬預測與關注，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 國安基金例會13日召開 市場關注進場護盤",
+"tokens": 953,
+"ts": 1775127907
+},
+"M.1775219550.A.8CF": {
+"confidence": 1.0,
+"id": "M.1775219550.A.8CF",
+"label": "other",
+"labeled_at": "2026-12-02 08:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導僅提及預計4/13開會討論，屬預測與備戰，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 川普出手炸毀伊朗大橋　台股又慘了？國安",
+"tokens": 1190,
+"ts": 1775219550
+},
+"M.1775661835.A.478": {
+"confidence": 1.0,
+"id": "M.1775661835.A.478",
+"label": "other",
+"labeled_at": "2026-12-02 08:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導印度禁用中國監視器，與國安基金護盤無關",
+"status": "ok",
+"title": "[新聞] 印度強化國安禁中國製監視器　本土品牌仰",
+"tokens": 1231,
+"ts": 1775661835
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
