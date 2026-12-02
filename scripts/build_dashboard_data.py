@@ -33,7 +33,8 @@
 合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天收盤進場）
 偏空警示（不算進分數）：fut_short（淨部位 − 自己前 60 日平均）、fut_ratio_short（淨部位 ÷ 全市場未平倉，再減前 60 日平均）、fut_chg_short（5 日淨部位變化）<= 第 5 百分位
   （2026/11/29 起前兩項改成跟自己前 60 日平均比：外資淨空單隨現貨避險逐年變大，直接比水位會一直亮，2019 年淨多 2.5 萬口也算極端）
-事件去重：距上一個事件不到 10 個交易日略過。回測期間 2019/1 起（之前的資料只用來算門檻）。
+事件去重：一波只算一次。燈一直亮著不重記；熄燈後再亮，而且距上一個事件滿 10 個交易日，才算新事件
+  （2026/12/2 起；之前只看是否滿 10 個交易日，燈沒熄也會再記一筆）。回測期間 2019/1 起（之前的資料只用來算門檻）。
 另印出外資、違約「未正規化」版本的結果，方便比較。
 """
 import sys, os, json, csv, glob, random, bisect, re, statistics as st, datetime as dt, collections
@@ -305,11 +306,16 @@ def off_ext(ix, i, top):
     c = PX[ix][1]; w = [x for x in c[max(0, i - 60):i + 1] if x]
     return c[i] / (min(w) if top else max(w)) - 1
 
+# 一波只算一次：上一個事件之後燈要熄過（armed），再亮、而且距上一個事件滿 GAP 個交易日，才記新事件。
+# 缺資料的日子不算熄燈（例如美股休市那天沒有 VIX，2025/4/18），不然同一波會被拆成兩筆。
+# 2026/12/2 前只看「距上一個事件滿 10 個交易日」，燈一直亮著也會每 10 個交易日再記一筆（例如溫度 2026/11/17–12/1 連續 ≥90）
 events = {}
 for k in BORDER + TORDER + WORDER + EXTRA:
-    ev, last = [], -10**9
+    ev, last, armed = [], -10**9, True
     for i in range(start, N):
-        if flag[k][i] and i - last >= GAP: ev.append(i); last = i
+        if flag[k][i]:
+            if armed and i - last >= GAP: ev.append(i); last = i; armed = False
+        elif k not in val or val[k][i] is not None: armed = True
     events[k] = ev
 
 by_year = collections.defaultdict(list)

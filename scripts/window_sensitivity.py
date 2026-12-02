@@ -2,7 +2,7 @@
 敏感度測試：畢業文與恐慌溫度用「幾天的篇數」比較好？
 不是為了挑最好的天數，而是看結果會不會只在某個天數才成立（只在一個天數成立 = 很可能是巧合）。
 
-訊號（都用 09:00 分界、隔天收盤進場、10 個交易日內不重複）：
+訊號（都用 09:00 分界、隔天收盤進場、一波只算一次：熄燈後再亮、距上一筆滿 10 個交易日才算新事件）：
   畢業文熱度 ≥ 95   ：畢業／虧損文 W 日篇數，跟過去 250 個交易日比「比今天少的天數比例」≥ 0.95
   恐慌溫度 ≥ 95     ：創作文與畢業文的 W 日熱度平均 ≥ 0.95
   畢業文 W 日 ≥ 3 篇 ：儀表板用的固定篇數規則（現行 W=5）
@@ -70,9 +70,11 @@ def heat(series, since=0):
         past = series[i - 250:i]; out[i] = sum(x < series[i] for x in past) / 250
     return out
 def events(cond):
-    ev, last = [], -99
+    """跟儀表板一樣一波只算一次：上一筆之後燈要熄過，再亮、而且距上一筆滿 10 個交易日才算"""
+    ev, last, armed = [], -99, True
     for i in range(start, N):
-        if cond(i) and i - last >= 10: ev.append(i); last = i
+        if not cond(i): armed = True
+        elif armed and i - last >= 10: ev.append(i); last = i; armed = False
     return ev
 by_year = collections.defaultdict(list)
 for i in range(start, N): by_year[days[i][:4]].append(i)
