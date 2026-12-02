@@ -1,9 +1,16 @@
 {
 "M.1573090136.A.4C1": {
 "amount": "",
-"confidence": 0.9,
+"comments": {
+"boo": 20,
+"n": 547,
+"push": 460
+},
+"confidence": 0.95,
 "counts": false,
 "evidence": "none",
+"exited": "unknown",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -17,15 +24,16 @@
 },
 "id": "M.1573090136.A.4C1",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:05",
+"labeled_at": "2026-12-02 10:00",
+"loss_recent": false,
 "model": "qwen/qwen3.8-27b",
 "own_loss": false,
-"prompt_version": "loss-v4",
-"reason": "內文強調績效好於大盤、獲利出場，無明確虧損描述。",
+"prompt_version": "loss-v5",
+"reason": "內文與推文顯示獲利巨大，無賠錢賣出事實",
 "side": "long",
 "status": "ok",
 "title": "[心得] 一年對帳單 畢業ING",
-"tokens": 989,
+"tokens": 1860,
 "ts": 1573090136
 },
 "M.1573130068.A.8AD": {
@@ -111,10 +119,17 @@
 "ts": 1574947878
 },
 "M.1582883510.A.A94": {
-"amount": "損失一半資產左右",
+"amount": "",
+"comments": {
+"boo": 8,
+"n": 150,
+"push": 92
+},
 "confidence": 0.95,
-"counts": true,
-"evidence": "amount",
+"counts": false,
+"evidence": "none",
+"exited": "no",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [],
@@ -125,15 +140,16 @@
 },
 "id": "M.1582883510.A.A94",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:05",
+"labeled_at": "2026-12-02 10:00",
+"loss_recent": false,
 "model": "qwen/qwen3.8-27b",
-"own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "作者明確表示滿倉重壓後損失一半資產，屬於做多認賠。",
+"own_loss": false,
+"prompt_version": "loss-v5",
+"reason": "作者明確表示預計禮拜一才賣出，發文時尚未實際賠錢賣出。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 禮拜一準備畢業！提前心得文",
-"tokens": 886,
+"tokens": 1815,
 "ts": 1582883510
 },
 "M.1583753815.A.E1D": {
@@ -168,9 +184,16 @@
 },
 "M.1584509334.A.F35": {
 "amount": "",
+"comments": {
+"boo": 5,
+"n": 64,
+"push": 33
+},
 "confidence": 0.95,
 "counts": true,
-"evidence": "screenshot",
+"evidence": "comments",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -183,22 +206,30 @@
 },
 "id": "M.1584509334.A.F35",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:04",
+"labeled_at": "2026-12-02 10:00",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
 "own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "標題稱畢業，內文自述痛並附截圖，符合認賠出場定義。",
+"prompt_version": "loss-v5",
+"reason": "標題與內文明確表示決定畢業、心情放鬆，推文確認已停損賣出。",
 "side": "long",
 "status": "ok",
 "title": "[心得] 雖然很痛 但還是決定先畢業了",
-"tokens": 796,
+"tokens": 1700,
 "ts": 1584509334
 },
 "M.1585405159.A.6B1": {
 "amount": "",
+"comments": {
+"boo": 25,
+"n": 112,
+"push": 60
+},
 "confidence": 0.95,
-"counts": true,
-"evidence": "screenshot",
+"counts": false,
+"evidence": "comments",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [
@@ -211,22 +242,30 @@
 },
 "id": "M.1585405159.A.6B1",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:04",
+"labeled_at": "2026-12-02 10:00",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
-"own_loss": true,
-"prompt_version": "loss-v4",
-"reason": "自述死守美股後畢業，並附上對帳單截圖佐證虧損。",
+"own_loss": false,
+"prompt_version": "loss-v5",
+"reason": "推文指出現金與資產現值相同，暗示賣出後無虧損或獲利，非賠錢畢業",
 "side": "long",
 "status": "ok",
 "title": "[心得]美股畢業文",
-"tokens": 845,
+"tokens": 1774,
 "ts": 1585405159
 },
 "M.1589982026.A.A45": {
 "amount": "三千美金",
+"comments": {
+"boo": 0,
+"n": 37,
+"push": 26
+},
 "confidence": 0.95,
 "counts": false,
 "evidence": "amount",
+"exited": "yes",
+"final": true,
 "hints": {
 "first": true,
 "hosts": [],
@@ -237,15 +276,16 @@
 },
 "id": "M.1589982026.A.A45",
 "kind": "orig",
-"labeled_at": "2026-11-27 14:04",
+"labeled_at": "2026-12-02 10:00",
+"loss_recent": true,
 "model": "qwen/qwen3.8-27b",
-"own_loss": false,
-"prompt_version": "loss-v4",
-"reason": "持有Put屬於放空部位，雖有虧損金額但方向不符",
+"own_loss": true,
+"prompt_version": "loss-v5",
+"reason": "買進Put（看空）被歸零，明確寫出賠三千美金",
 "side": "short",
 "status": "ok",
 "title": "[心得] Firstrade 停牌後期權被歸零 慘",
-"tokens": 812,
+"tokens": 1742,
 "ts": 1589982026
 },
 "M.1593755595.A.943": {

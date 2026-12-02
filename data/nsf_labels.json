@@ -1832,6 +1832,45 @@
 "tokens": 1136,
 "ts": 1783957453
 },
+"M.1785292252.A.EA3": {
+"confidence": 1.0,
+"id": "M.1785292252.A.EA3",
+"label": "other",
+"labeled_at": "2026-12-02 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅表示持續關注，強調需開會決議，未報導已進場",
+"status": "ok",
+"title": "[新聞] 快訊／國安基金再次進場？財政部表態了",
+"tokens": 887,
+"ts": 1785292252
+},
+"M.1785992457.A.412": {
+"confidence": 1.0,
+"id": "M.1785992457.A.412",
+"label": "other",
+"labeled_at": "2026-12-02 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導過去第9次護盤績效與退場，非當前進場",
+"status": "ok",
+"title": "[新聞] 獨家》國安基金第9次護盤名單揭曉 買進8",
+"tokens": 1282,
+"ts": 1785992457
+},
+"M.1793370854.A.AF0": {
+"confidence": 1.0,
+"id": "M.1793370854.A.AF0",
+"label": "other",
+"labeled_at": "2026-12-02 10:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "官員回應表示股市漲跌正常，未決議進場，屬否認或暫不進場。",
+"status": "ok",
+"title": "[新聞] 台股暴跌、外資大逃殺「國安基金進場護盤",
+"tokens": 981,
+"ts": 1793370854
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
