@@ -478,6 +478,15 @@
     .lb-scale .lamp { --ls: 16px; }
     .lb-scale li { gap: 2px; }
     .lb-reading-num b { font-size: 3.75rem; }
+    /* 手機：先看燈。說明句排到燈號列後面，說明框只留四種狀態一行（首頁只有藍燈，顏色對照與點燈提示省略） */
+    .lb-fams { display: flex; flex-direction: column; }
+    .lb-fams-h { display: contents; }
+    .lb-fams-h h3 { order: 0; margin-bottom: 8px; }
+    .lb-key { order: 1; }
+    .lb-fam { order: 2; }
+    .lb-fams-h p { order: 3; margin-top: 12px; }
+    .lb-share { order: 4; }
+    .lb-key .lb-key-br, .lb-key .lb-key-colour, .lb-key .lb-key-tip { display: none; }   /* 要壓過上面 .lb-key span 的 inline-flex */
     .lb-key { gap: 4px 10px; padding: 7px 10px; font-size: 0.75rem; }
     .lb-key-h { display: none; }
     .lb-lg { display: none; }

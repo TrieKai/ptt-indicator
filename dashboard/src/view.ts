@@ -1757,7 +1757,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (r.pending20 || (r.trading_days_elapsed != null && r.trading_days_elapsed < 60)) {
         const timing = document.createElement('small'); timing.className = 'lb-cell-note lb-event-progress';
         if (!r.pending20) timing.classList.add('lb-minor');
-        timing.textContent = r.trading_days_elapsed == null ? '尚未進場' : '進場後已過 ' + r.trading_days_elapsed + ' 日';
+        timing.textContent = r.trading_days_elapsed == null ? '尚未進場' : '進場後已過\u00a0' + r.trading_days_elapsed + '\u00a0日';
         dateCell.append(timing);
       }
       const evidence = eventEvidence(r);

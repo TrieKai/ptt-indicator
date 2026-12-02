@@ -233,7 +233,7 @@ gc_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/cou
            if GOATCOUNTER else "")
 gc_note = "本站用 GoatCounter 統計瀏覽次數，不使用 cookie、不收集個人資料。<br>\n  " if GOATCOUNTER else ""
 foot = (FOOT.replace("  資料來源：", "  " + gc_note + "資料來源：", 1)
-        .replace('<span id="site-updated">—</span>', f'<span id="site-updated">{e(generated or "—")}</span>'))
+        .replace('<span id="site-updated">—</span>', f'<span id="site-updated">{e((generated or "—").replace("-", "/"))}</span>'))   # 頁尾日期跟全站一樣用斜線
 os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
 for page_id, path, name, desc in PAGES:
     body = Path(SRC, "pages", f"{page_id}.html").read_text(encoding="utf-8")
