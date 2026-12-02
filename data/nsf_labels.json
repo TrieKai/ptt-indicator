@@ -1949,6 +1949,45 @@
 "tokens": 1199,
 "ts": 1793976584
 },
+"M.1794088476.A.BE5": {
+"confidence": 1.0,
+"id": "M.1794088476.A.BE5",
+"label": "entry",
+"labeled_at": "2026-12-02 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "國安基金已決議授權自下周一進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金下周一進場護盤！阮清華嫌2000",
+"tokens": 1348,
+"ts": 1794088476
+},
+"M.1794106655.A.3DD": {
+"confidence": 1.0,
+"id": "M.1794106655.A.3DD",
+"label": "other",
+"labeled_at": "2026-12-02 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "整理歷次進場數據，2026年投入金額為問號，未確認已進場",
+"status": "ok",
+"title": "[情報] 國安基金歷次進場，台股大盤成交金額整理",
+"tokens": 983,
+"ts": 1794106655
+},
+"M.1794111308.A.43D": {
+"confidence": 1.0,
+"id": "M.1794111308.A.43D",
+"label": "entry",
+"labeled_at": "2026-12-02 11:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金決定進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金進場 法人點名台積電與0050直接",
+"tokens": 1254,
+"ts": 1794111308
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
