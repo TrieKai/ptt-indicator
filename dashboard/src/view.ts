@@ -741,7 +741,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       } else run.th.colSpan += 1;
       const th = document.createElement('th'); th.className = 'lb-d' + (r.date === newest ? ' is-today' : ''); th.textContent = String(+r.date.slice(8)); th.scope = 'col'; r2.append(th);
     });
-    r1.querySelectorAll<HTMLTableCellElement>('th.lb-d').forEach((th) => { if (th.colSpan < 3) th.replaceChildren(); });   // 太窄的月份不標，免得擠成兩行
+    r1.querySelectorAll<HTMLTableCellElement>('th.lb-d').forEach((th) => { if (th.colSpan === 1) { th.textContent = (th.textContent ?? '').replace(' ', ''); th.classList.add('lb-d-short'); } });   // 只占一欄的月份寫成緊湊的「12月」，不省略：跨月時才看得出是哪一天
     [['最新值', ''], ['亮燈門檻', ' lb-hide-sm'], ['上次亮燈', ' lb-hide-sm']].forEach(([t, c]) => { const th = document.createElement('th'); th.className = 'lb-v' + c; th.rowSpan = 2; th.textContent = t;
       if (t === '最新值') { const day = document.createElement('small'); day.className = 'lb-cell-note'; day.textContent = displayDate(newest).slice(5); th.append(day); } th.style.verticalAlign = 'bottom'; th.style.paddingBottom = '4px'; r1.append(th); });
     const body = el.createTBody(), cols = days.length + 4;

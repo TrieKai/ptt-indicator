@@ -92,6 +92,7 @@
   .lb-stamp-note { display: block; color: var(--warn); font: inherit; font-weight: 500; }
   .lb-stamp-note[hidden] { display: none; }
   .lb-stamp-note .lb-btn { margin-top: 4px; }
+  .lb-reading-links .lb-stamp-note { margin: 0; font-size: var(--fs-cap); }   /* 首頁：提醒放在「資料時間與更新」下面，不在頁首 */
   .lb-report-times dl { margin: 6px 0; }
   .lb-report-times dl div { display: grid; grid-template-columns: minmax(7.6em, 1fr) 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
   .lb-report-times dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -255,6 +256,11 @@
   .lb-deflist { margin: 0; padding-left: 1.2em; max-width: 46em; color: var(--ink-2); line-height: 1.8; }
   .lb-deflist li + li { margin-top: 8px; }
   .lb-deflist li::marker { color: var(--ink-3); }
+  .lb-deflist li b { color: var(--ink); font-weight: 700; }
+  .lb-deflist li p { margin: 0 0 6px; }
+  .lb-deflist li p:last-child { margin-bottom: 0; }
+  .lb-deflist ul { margin: 4px 0 0; padding-left: 1.2em; }
+  .lb-deflist ul li + li { margin-top: 4px; }
   .lb-next { margin: 0; }
   .lb-toc { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 10px; font-size: var(--fs-sm); }
   .lb-toc a { padding: 5px 0; color: var(--ink-2); }
@@ -336,6 +342,7 @@
   .lb-matrix td.lb-d .lamp { --ls: 13px; }
   .lb-matrix .lb-d.is-today { background: var(--col-today); }
   .lb-matrix thead .lb-d.is-today { color: var(--ink); font-weight: 700; }
+  .lb-matrix thead th.lb-d-short { font-size: 0.6875rem; letter-spacing: -0.02em; }   /* 只占一欄的月份寫成「12月」 */
   .lb-matrix .lb-name { text-align: left; padding: 0 16px 0 0; position: sticky; left: 0; background: var(--panel); z-index: 1; min-width: 11.5em; }
   .lb-matrix .lb-name button { all: unset; cursor: pointer; display: block; padding: 4px 0; color: var(--ink); font-weight: 500; line-height: 1.35; }
   .lb-matrix .lb-name button:hover { color: var(--lamp-blue); text-decoration: underline; text-underline-offset: 3px; }
@@ -437,6 +444,7 @@
     html { scroll-padding-top: 126px; }
     .lb-top-in { grid-template-columns: 1fr auto; }
     .lb-nav { grid-column: 1 / -1; grid-row: 2; margin: 0 -8px; padding-bottom: 8px; }
+    .lb-matrix .lb-name { min-width: 10.5em; }   /* 1024px 筆電：名稱欄窄一點，20 天與三個數值欄才放得下 */
   }
   /* 860px 以下回測表先只顯示重點欄位，表格上方有「顯示全部欄位」；更寬的螢幕（含 1024px 筆電）一律顯示全部 */
   @media (max-width: 860px) {
@@ -515,6 +523,7 @@
     [data-backtest-summary].lb-compact th:first-child { width: 38%; }
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
+    .lb-table.lb-compact .lb-backtest-sample .lb-cell-note { white-space: nowrap; }   /* 「共 N 次」不拆行，特異度要高過上一行 */
     .lb-matrix .lb-short { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
     .lb-table td:first-child { word-break: keep-all; }   /* 訊號名稱只在空格或括號前換行，不拆開詞 */
@@ -544,6 +553,6 @@
     <nav class="lb-nav" aria-label="網站頁面">
       <a href="./" data-page="index">今天</a><a href="backtest/" data-page="backtest">回測</a><a href="posts/" data-page="posts">PTT 文章</a><a href="method/" data-page="method">方法與來源</a>
     </nav>
-    <p class="lb-stamp"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a><small class="lb-stamp-note" data-report-notice hidden></small></p>
+    <p class="lb-stamp"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a></p>
   </div>
 </header>
