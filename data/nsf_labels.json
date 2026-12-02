@@ -1910,6 +1910,45 @@
 "tokens": 958,
 "ts": 1793932251
 },
+"M.1793959099.A.ED5": {
+"confidence": 1.0,
+"id": "M.1793959099.A.ED5",
+"label": "entry",
+"labeled_at": "2026-12-02 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確記載國安基金決議授權執行市場安定任務",
+"status": "ok",
+"title": "[情報] 國安基金決定啟動安定市場任務",
+"tokens": 1002,
+"ts": 1793959099
+},
+"M.1793959791.A.E89": {
+"confidence": 1.0,
+"id": "M.1793959791.A.E89",
+"label": "entry",
+"labeled_at": "2026-12-02 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "新聞報導國安基金已決議授權進場執行安定任務。",
+"status": "ok",
+"title": "[新聞] 快訊／台股一周狂殺5510點！　國安基金決",
+"tokens": 1176,
+"ts": 1793959791
+},
+"M.1793976584.A.C70": {
+"confidence": 1.0,
+"id": "M.1793976584.A.C70",
+"label": "entry",
+"labeled_at": "2026-12-02 11:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金宣布進場，屬已發生事實。",
+"status": "ok",
+"title": "[新聞] 國安基金+美股電子盤 台指期夜盤一度噴漲",
+"tokens": 1199,
+"ts": 1793976584
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
