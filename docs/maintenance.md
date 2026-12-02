@@ -117,7 +117,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 
 研究腳本：
 
-- 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起，事件一波只算一次（`window_sensitivity.events()`，2026/12/2 起）。
+- 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起，事件規則也跟網站一樣（`window_sensitivity.events()`，2026/12/2 起）：恐慌溫度、雙重確認與它們的變化版傳 `every=True`，每次熄燈後再亮都算；畢業文、創作文等單項要距上一筆滿 10 個交易日。
 - 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字。
 - 畢業／虧損文：送內文判斷的候選是 `scripts/loss_rules.py` 的 `candidate()`（只排除空軍、債券、債券 ETF 代號與新聞等分類）；舊的嚴格規則 `classify()` 只用在內文還沒判斷到的新文章暫時計算。判斷規則（2026/12/1 站長訂定：真的賠錢賣出才算、沒賣不算、之前賺過不管、推文當輔助；12/2 補：沒寫方向的照其他條件判斷、玩笑文不算）寫在 `scripts/analyze_loss_groq.py` 的 `SYSTEM`（loss-v5）；推文只用到所屬那一天收齊（下一個交易日 09:00）為止（`ptt_content.bucket_close()`、`pushes_before()`）；Groq 先用當時的推文暫時判斷，過了那個時間再用收齊前的推文重判一次，以重判為準。結果在 `data/loss_labels_ref.json`（2026/11/26 以前，2026/12/1〔心得〕原文全部重判、12/2 複核）與 `data/loss_labels.json`（之後）；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。

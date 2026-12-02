@@ -16,5 +16,5 @@ tests += [("", None)]
 tests += [(f"恐慌溫度 ≥{t}" + ("（現行）" if t == 95 else ""), (lambda t: lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 * 100 >= t)(t)) for t in [80, 85, 90, 95, 98]]
 for name, cond in tests:
     if cond is None: print(); continue
-    ev = w.events(cond)
+    ev = w.events(cond, every=name.startswith("恐慌溫度"))   # 跟儀表板一樣：恐慌溫度每次熄燈後再亮都算，畢業文、創作文要距上一筆滿 10 個交易日
     print(f"{name:<30} | {w.stats(ev, '加權') or '樣本太少':<34} | {w.stats(ev, '櫃買') or '樣本太少':<34}")

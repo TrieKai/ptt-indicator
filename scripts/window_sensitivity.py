@@ -2,7 +2,7 @@
 敏感度測試：畢業文與恐慌溫度用「幾天的篇數」比較好？
 不是為了挑最好的天數，而是看結果會不會只在某個天數才成立（只在一個天數成立 = 很可能是巧合）。
 
-訊號（都用 09:00 分界、隔天收盤進場、一波只算一次：熄燈後再亮、距上一筆滿 10 個交易日才算新事件）：
+訊號（都用 09:00 分界、隔天收盤進場；跟儀表板一樣，恐慌溫度每次熄燈後再亮都算一次，畢業文熄燈後再亮、距上一筆滿 10 個交易日才算新事件）：
   畢業文熱度 ≥ 95   ：畢業／虧損文 W 日篇數，跟過去 250 個交易日比「比今天少的天數比例」≥ 0.95
   恐慌溫度 ≥ 95     ：創作文與畢業文的 W 日熱度平均 ≥ 0.95
   畢業文 W 日 ≥ 3 篇 ：儀表板用的固定篇數規則（現行 W=5）
@@ -69,12 +69,14 @@ def heat(series, since=0):
     for i in range(max(250, since + 250), N):
         past = series[i - 250:i]; out[i] = sum(x < series[i] for x in past) / 250
     return out
-def events(cond):
-    """跟儀表板一樣一波只算一次：上一筆之後燈要熄過，再亮、而且距上一筆滿 10 個交易日才算"""
+def events(cond, every=False):
+    """跟儀表板一樣：燈一直亮著不重記，上一筆之後燈要熄過才能再記。
+    every=True（恐慌溫度、雙重確認與它們的變化版）：每次熄燈後再亮都算，不管離上一筆多久；
+    否則（畢業文、創作文等單項）還要距上一筆滿 10 個交易日"""
     ev, last, armed = [], -99, True
     for i in range(start, N):
         if not cond(i): armed = True
-        elif armed and i - last >= 10: ev.append(i); last = i; armed = False
+        elif armed and (every or i - last >= 10): ev.append(i); last = i; armed = False
     return ev
 by_year = collections.defaultdict(list)
 for i in range(start, N): by_year[days[i][:4]].append(i)
@@ -96,7 +98,7 @@ def main():
     for W in [1, 3, 5, 7, 10, 20]:
         lh, ch = heat(roll(loss_d, W)), heat(roll(crea_d, W), CREATIVE_SINCE)
         rows = [("畢業文熱度 ≥95", events(lambda i: lh[i] is not None and lh[i] >= 0.95)),
-                ("恐慌溫度 ≥95", events(lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95))]
+                ("恐慌溫度 ≥95", events(lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95, every=True))]
         lw = roll(loss_d, W)
         rows.append((f"畢業文 {W} 日 ≥3 篇" + ("（現行）" if W == 5 else ""), events(lambda i: lw[i] >= 3)))
         for name, ev in rows:

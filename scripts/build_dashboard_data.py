@@ -33,7 +33,8 @@
 合成：combo3/4 = 過去 5 個交易日內 7 個落底訊號有 >= 3／>= 4 個亮燈；gcombo3/4 = 8 個過熱訊號同理（隔天收盤進場）
 偏空警示（不算進分數）：fut_short（淨部位 − 自己前 60 日平均）、fut_ratio_short（淨部位 ÷ 全市場未平倉，再減前 60 日平均）、fut_chg_short（5 日淨部位變化）<= 第 5 百分位
   （2026/11/29 起前兩項改成跟自己前 60 日平均比：外資淨空單隨現貨避險逐年變大，直接比水位會一直亮，2019 年淨多 2.5 萬口也算極端）
-事件去重：一波只算一次。燈一直亮著不重記；熄燈後再亮，而且距上一個事件滿 10 個交易日，才算新事件
+事件去重：燈一直亮著不重記。溫度各級與雙重確認每次熄燈後再亮（衝上門檻）就算一次，不管離上一次多久；
+  其餘訊號熄燈後再亮、而且距上一個事件滿 10 個交易日，才算新事件
   （2026/12/2 起；之前只看是否滿 10 個交易日，燈沒熄也會再記一筆）。回測期間 2019/1 起（之前的資料只用來算門檻）。
 另印出外資、違約「未正規化」版本的結果，方便比較。
 """
@@ -306,22 +307,30 @@ def off_ext(ix, i, top):
     c = PX[ix][1]; w = [x for x in c[max(0, i - 60):i + 1] if x]
     return c[i] / (min(w) if top else max(w)) - 1
 
-# 一波只算一次：上一個事件之後燈要熄過（armed），再亮、而且距上一個事件滿 GAP 個交易日，才記新事件。
+# 事件：上一個事件之後燈要熄過（armed）才能再記；燈一直亮著不重記。
+# - 溫度各級與雙重確認（WAVE）：每次熄燈後再亮（衝上門檻）就記一筆，不管離上一筆多久，標記一定落在衝上門檻那天。
+#   燈閃一下也會再記（例如溫度 2021/10/14 掉到 89.4、10/15 回到 91.4；雙重確認 2026/11/24 熄、11/25 再亮），
+#   相隔不到 20 個交易日時，兩筆的持有期會重疊。
+# - 其餘訊號：還要距上一個事件滿 GAP 個交易日（這些燈常常每天忽亮忽暗，每次再亮都算事件會多很多）。
 # 缺資料的日子不算熄燈（例如美股休市那天沒有 VIX，2025/4/18），不然同一波會被拆成兩筆。
-# 2026/12/2 前只看「距上一個事件滿 10 個交易日」，燈一直亮著也會每 10 個交易日再記一筆（例如溫度 2026/11/17–12/1 連續 ≥90）
+# 2026/12/2 前所有訊號只看「距上一個事件滿 10 個交易日」，燈一直亮著也會每 10 個交易日再記一筆（例如溫度 2026/11/17–12/1 連續 ≥90）；
+# 同一天先改成「熄燈後再亮、而且滿 10 個交易日」，但 10 個交易日內再衝上門檻時標記會延到第 10 天（例如 2025/4/17 回到 91，記在 4/22），
+# 所以溫度與雙重確認再改成每次衝上門檻都算
+WAVE = {"thermo95", "thermo90", "thermo85", "thermo80", "dual"}
 events = {}
 for k in BORDER + TORDER + WORDER + EXTRA:
+    gap = 0 if k in WAVE else GAP
     ev, last, armed = [], -10**9, True
     for i in range(start, N):
         if flag[k][i]:
-            if armed and i - last >= GAP: ev.append(i); last = i; armed = False
+            if armed and i - last >= gap: ev.append(i); last = i; armed = False
         elif k not in val or val[k][i] is not None: armed = True
     events[k] = ev
 
 # ---------- 舊算法參考：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
 # 〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
 # 分類出現前的 0 篇也當比較基準，所以分類剛出現時只要 1 篇創作文熱度就是 100，這段的溫度偏高（說明見上面的 cheat）。
-# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色虛線與虛線圈）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（一波只算一次）。
+# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色虛線與虛線圈）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
 FEAR_SINCE = next(i for i in range(N) if fear[i] is not None)
 REF_SPAN = range(CREATIVE_SINCE, FEAR_SINCE)
 fear_ref, cheat_ref = [None] * N, [None] * N
@@ -332,10 +341,11 @@ ref_lit = {"dual": lambda i: l5c[i] >= 3 and cheat_ref[i] >= 0.90 and dd60[i] <=
            "thermo95": lambda i: fear_ref[i] >= 95, "thermo90": lambda i: fear_ref[i] >= 90}
 ref_days = collections.defaultdict(list)            # 交易日 → 那天舊算法會記新事件的燈（雙重確認、≥95、≥90 的順序）
 for k, lit in ref_lit.items():
+    gap = 0 if k in WAVE else GAP
     last, armed = -10**9, True
     for i in REF_SPAN:
         if fear_ref[i] is not None and lit(i):
-            if armed and i - last >= GAP: ref_days[i].append(k); last = i; armed = False
+            if armed and i - last >= gap: ref_days[i].append(k); last = i; armed = False
         else: armed = True
 
 by_year = collections.defaultdict(list)
