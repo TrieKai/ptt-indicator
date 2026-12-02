@@ -3,8 +3,8 @@
 import { dualDetail, dualName, dualStatus, FAM, plainLabel, temperatureLevels as LEVELS } from './signals.ts';
 import type { DailyRow, Family, LampSignal, LampState, StatusRow, SummaryRow } from './data.ts';
 
-// 落底訊號、過熱訊號只當參考（分數回測不顯著），跟網頁一樣標「參考」並畫出近 5 日亮過幾項；偏空警示照舊
-const FAM_INFO = { bottom: ['落底訊號', 'score', 7], top: ['過熱訊號', 'gscore', 8], warn: ['偏空警示', 'wscore', 3] } as const;
+// 右欄：雙重確認與三項條件，下面是落底訊號的參考燈號（分數回測不顯著，跟網頁一樣標「參考」並畫出近 5 日亮過幾項）。
+// 過熱訊號（2026/11/27 起）、偏空警示（2026/12/1 起）回測效果不明顯，跟網頁首頁一樣不畫
 const C = {
   ground: '#e8eaee', panel: '#ffffff', ink: '#1c1f24', ink2: '#464d58', ink3: '#5f6671', rule: '#d2d5db', rule2: '#e4e6eb',
   blue: '#2456ad', red: '#cc3328', amber: '#d99511', green: '#2c9152', yr: '#e0731f', off: '#8c929b',
@@ -29,16 +29,17 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
     if (dailyLast[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
-  const fams = (['bottom', 'warn'] as const).map((key) => {   // 過熱訊號回測沒有效果，2026/11/27 起圖卡不畫
-    const [name, scoreSig, of] = FAM_INFO[key], sc = st(scoreSig), v = sc ? sc.value : 0;
-    const on = key === 'warn' ? v >= 1 : v >= 3;
-    const ref = key !== 'warn';
-    // 偏空警示沒亮過時不放標籤（跟網頁一樣，旁邊的「0 / 3」已經說明）
-    return { key, name, score: v, of, on: ref ? false : on, ref, chip: ref ? '參考' : (on ? '近 5 日有警示' : ''),
-      lamps: FAM[key].map(([sig, label]) => ({ sig, label: plainLabel(label), s: lamp(sig) })) };
-  });
+  const sc = st('score');
+  const bottom = { name: '落底訊號', score: sc ? sc.value : 0, of: 7,
+    lamps: FAM.bottom.map(([sig, label]) => ({ sig, label: plainLabel(label), s: lamp(sig) })) };
   const dualLamp = (d: StatusRow): LampState => d.value === 1 ? 'on' : d.lit5 === 1 ? 'recent' : 'off';
   const d = status.find((r) => r.signal === 'dual'), s95 = sm('thermo95');
+  // 雙重確認的三項條件，門檻跟網頁「查看達標條件」一樣；沒有 checks 的舊資料不標達標與否
+  const conditions = d ? [
+    { label: '畢業／虧損文', value: '近 5 日 ' + d.l5 + ' 篇', need: '門檻 3 篇', ok: d.checks?.loss },
+    { label: '創作文熱度', value: d.creative_heat.toFixed(1), need: '門檻 90', ok: d.checks?.creative },
+    { label: '加權指數距高點', value: d.dd60.toFixed(2) + '%', need: '門檻 至少跌 5%', ok: d.checks?.drawdown },
+  ] : [];
   return {
     asof: ymd(t.asof), ptt: t.ptt_asof ? t.ptt_asof.slice(5).replace('-', '/') : null,
     thermo: t.value, level: level[1], levelRange: level[2], levelIdx: LEVELS.indexOf(level),
@@ -51,8 +52,9 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
       s: dualLamp(d),
       text: dualStatus(d.value, d.asof),
       recent: d.value === 0 && d.lit5 === 1,
+      conditions,
     } : null,
-    fams,
+    bottom,
   };
 };
 
@@ -66,8 +68,9 @@ export const text = (m: CardModel) => '鄉民恐慌溫度 ' + m.thermo.toFixed(1
 const glyphs = (m: CardModel) => ['台股落底訊號回測資料日鄉民恐慌溫度/100（）≥平常留意偏恐慌極度0123456789.+-–%<>',
   '2021 年 3 月起達 95 共次，低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
   dualName + dualDetail + '日一二三四五六已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待資料收盤',
-  'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.fams.map((f) => f.name + f.chip + f.lamps.map((l) => l.label).join('')).join('') : '',
-  'VIXP/C高低外資賣買融資減增違約期貨多單量能乖離淨空佔比警示亮燈未達參考面'].join('');
+  'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.bottom.name + m.bottom.lamps.map((l) => l.label).join('') : '',
+  m?.dual ? m.dual.conditions.map((c) => c.label + c.value + c.need).join('') : '',
+  '三項同時達標才亮燈。／虧損熱度篇未達標參考VIXP/C高低外資賣融資減違約'].join('');
 // 網頁的字型設定檔是背景載入的（不擋第一個畫面）：按分享時可能還沒到，先等 Noto Sans TC 的字型宣告出現
 const notoDeclared = () => {
   let found = false;
@@ -173,43 +176,53 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     cav.flatMap((line) => wrap(g, line, LW)).forEach((ln, i) => g.fillText(ln, L, 464 + i * 20));
   }
 
-  // 右：落底訊號、偏空警示、雙重確認是否達標
+  // 右上：雙重確認與三項條件（同網頁的「查看達標條件」）
   const R = 628, RW = W - 48 - R;
-  m.fams.forEach((f, k) => {
-    const top = 92 + k * 132;
-    g.fillStyle = C.ink; g.font = '700 23px ' + FONT; g.fillText(f.name, R, top + 32);
-    const nmw = g.measureText(f.name).width;
-    if (f.chip) chip(g, R + nmw + 12, top + 24, f.chip, f.on ? f.key : null, 17);
-    g.textAlign = 'right';
-    g.fillStyle = C.ink3; g.font = '500 21px ' + FONT; g.fillText('/ ' + f.of, W - 48, top + 36);
-    const ow = g.measureText('/ ' + f.of).width;
-    g.fillStyle = f.ref ? C.ink2 : C.ink; g.font = (f.ref ? '700 30px ' : '900 44px ') + FONT; g.fillText(String(f.score), W - 48 - ow - 6, top + 38);
-    g.textAlign = 'left';
-    const slot = RW / 8;
-    f.lamps.forEach((l, i) => {
-      const cx = R + slot * i + slot / 2;
-      lampAt(g, cx, top + 74, 15, l.s === 'off' ? null : f.key, l.s);
-      g.textAlign = 'center'; g.fillStyle = l.s === 'off' ? C.ink3 : C.ink; g.font = (l.s === 'off' ? '400 ' : '700 ') + '15px ' + FONT;
-      g.fillText(l.label, cx, top + 112); g.textAlign = 'left';
-    });
-    g.fillStyle = C.rule2; g.fillRect(R, top + 126, RW, 1.5);
-  });
   if (m.dual) {
-    const y = 92 + m.fams.length * 132 + 40;
-    lampAt(g, R + 12, y, 12, m.dual.s === 'off' ? null : 'bottom', m.dual.s);
-    const sx = R + 34;
-    g.fillStyle = C.ink; g.font = '700 20px ' + FONT; g.fillText(dualName, sx, y + 7);
-    const sw = chip(g, sx, y + 32, m.dual.text, m.dual.s === 'on' ? 'bottom' : null, 16);
+    const top = 92;
+    lampAt(g, R + 13, top + 24, 13, m.dual.s === 'off' ? null : 'bottom', m.dual.s);
+    g.fillStyle = C.ink; g.font = '700 23px ' + FONT; g.fillText(dualName, R + 36, top + 32);
+    const cx = R + 36 + g.measureText(dualName).width + 12;
+    const cw = chip(g, cx, top + 24, m.dual.text, m.dual.s === 'on' ? 'bottom' : null, 17);
     g.font = '400 16px ' + FONT; g.fillStyle = C.ink2;
-    if (m.dual.recent) g.fillText('近 5 個交易日曾達標', sx + sw + 12, y + 38);
-    g.fillText('畢業文與創作文達門檻，加權距 60 日高點跌至少 5%。', sx, y + 65);
+    if (m.dual.recent) g.fillText('近 5 個交易日曾達標', cx + cw + 12, top + 30);
+    g.font = '400 17px ' + FONT; g.fillText(dualDetail + '三項同時達標才亮燈。', R, top + 68);
+    m.dual.conditions.forEach((c, i) => {
+      const y = top + 118 + i * 46;
+      g.fillStyle = C.rule2; g.fillRect(R, y - 31, RW, 1.5);
+      g.fillStyle = C.ink; g.font = '500 18px ' + FONT; g.fillText(c.label, R, y);
+      g.font = '700 19px ' + FONT; g.fillText(c.value, R + 158, y);
+      g.fillStyle = C.ink3; g.font = '400 16px ' + FONT; g.fillText(c.need, R + 300, y);
+      if (c.ok == null) return;
+      const label = c.ok ? '達標' : '未達標';
+      g.font = '700 16px ' + FONT;
+      chip(g, W - 48 - (g.measureText(label).width + 16 * 0.9), y - 6, label, c.ok ? 'bottom' : null, 16);
+    });
   }
+
+  // 右下：落底訊號（參考）
+  const b = m.bottom, bt = 330;
+  g.fillStyle = C.rule; g.fillRect(R, bt, RW, 1.5);
+  g.fillStyle = C.ink; g.font = '700 23px ' + FONT; g.fillText(b.name, R, bt + 40);
+  chip(g, R + g.measureText(b.name).width + 12, bt + 32, '參考', null, 17);
+  g.textAlign = 'right';
+  g.fillStyle = C.ink3; g.font = '500 21px ' + FONT; g.fillText('/ ' + b.of, W - 48, bt + 44);
+  const ow = g.measureText('/ ' + b.of).width;
+  g.fillStyle = C.ink2; g.font = '700 30px ' + FONT; g.fillText(String(b.score), W - 48 - ow - 6, bt + 46);
+  g.textAlign = 'left';
+  const slot = RW / b.lamps.length;
+  b.lamps.forEach((l, i) => {
+    const lx = R + slot * i + slot / 2;
+    lampAt(g, lx, bt + 84, 15, l.s === 'off' ? null : 'bottom', l.s);
+    g.textAlign = 'center'; g.fillStyle = l.s === 'off' ? C.ink3 : C.ink; g.font = (l.s === 'off' ? '400 ' : '700 ') + '15px ' + FONT;
+    g.fillText(l.label, lx, bt + 122); g.textAlign = 'left';
+  });
 
   // 頁尾：網址、燈號說明、免責
   g.fillStyle = C.rule; g.fillRect(48, 556, W - 96, 1);
   g.fillStyle = C.ink; g.font = '700 18px ' + FONT; g.fillText('triekai.github.io/ptt-indicator', 48, 594);
   let x = 400; g.font = '400 15px ' + FONT;
-  ([['bottom', 'on', '藍＝落底'], ['warn', 'on', '黃藍＝偏空'], ['bottom', 'recent', '近 5 日亮過'], [null, 'missing', '待資料']] as const).forEach(([fam, st, t]) => {
+  ([['bottom', 'on', '藍＝落底'], ['bottom', 'recent', '近 5 日亮過'], [null, 'missing', '待資料']] as const).forEach(([fam, st, t]) => {
     lampAt(g, x + 7, 588, 7, fam, st); g.fillStyle = C.ink3; g.fillText(t, x + 19, 594); x += 19 + g.measureText(t).width + 16;
   });
   g.textAlign = 'right'; g.fillStyle = C.ink3; g.font = '400 15px ' + FONT;

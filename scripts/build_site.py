@@ -80,8 +80,7 @@ dual_today = short_day(dual["asof"]) + (" 同時達標" if dual["value"] == 1 el
 dual_recent = "近 5 個交易日曾達標" if dual["value"] == 0 and dual["lit5"] == 1 else ""
 og_desc = (f"雙重確認（PTT 畢業文、創作文與大盤跌幅）{dual_today}"
            + (f"（{dual_recent}）" if dual_recent else "")
-           + f"。偏空警示近 5 個交易日 {st['wscore']['value']}/3 項。"
-           f"收盤資料日 {st['thermo']['asof'].replace('-', '/')}。歷史統計不代表未來，也不是投資建議。")
+           + f"。收盤資料日 {st['thermo']['asof'].replace('-', '/')}。歷史統計不代表未來，也不是投資建議。")
 e = lambda x: html.escape(x, quote=True)
 
 def seed_today(page):
@@ -116,9 +115,7 @@ def seed_today(page):
         "dual-dd": f'{dual["dd60"]:.2f}%',
         "dual-last": "上次達標 " + date(dual["last_lit"]),
         **{f"dual-check-{key}": "達標" if passed else "未達標" for key, passed in dual.get("checks", {}).items()},
-        "sc-wscore": str(st["wscore"]["value"]),
         "sc-score": str(st["score"]["value"]),
-        "sc-gscore": str(st["gscore"]["value"]),
         "asof-day": e(short_day(thermo["asof"])),
     }
     for key, value in values.items():
@@ -130,12 +127,7 @@ def seed_today(page):
     if dual["value"] == 1:
         page = page.replace(' data-draw="dual-pill"', ' data-tone="bottom" data-draw="dual-pill"', 1)
     dual_lamp = "on" if dual["value"] else "recent" if dual["lit5"] else "off"
-    family_lamp = lambda sigs, score: ("on" if any(daily[-1].get(f"f_{sig}") == 1 for sig in sigs)
-                                       else "recent" if st[score]["value"] else "off")
-    warn_lamp = family_lamp(("fut_short", "fut_ratio_short", "fut_chg_short"), "wscore")
-    top_lamp = family_lamp(("vix_low", "pc_low", "fut_long", "foreign_buy", "margin_up", "turnover", "hot_ptt", "stretch"), "gscore")
-    for key, lamp in [("dual-lamp", dual_lamp), ("warn-lamp", warn_lamp), ("top-lamp", top_lamp)]:
-        page = page.replace(f'data-draw="{key}" data-source="status" data-s="missing"', f'data-draw="{key}" data-source="status" data-s="{lamp}"')
+    page = page.replace('data-draw="dual-lamp" data-source="status" data-s="missing"', f'data-draw="dual-lamp" data-source="status" data-s="{dual_lamp}"')
     return page
 
 # 每頁的連結預覽：首頁用今天的溫度當標題；其他頁用頁名與說明，預覽圖都是今天的圖卡
@@ -216,7 +208,7 @@ FOOT = """
 </html>
 """
 
-HOME_DESC = "查看 PTT 股票版鄉民恐慌溫度，畢業文、創作文與大盤跌幅是否同時達標，以及偏空警示和歷史回測。"
+HOME_DESC = "查看 PTT 股票版鄉民恐慌溫度，畢業文、創作文與大盤跌幅是否同時達標，以及歷史回測。"
 REDIRECT = ("<script>(function(){var p=" + json.dumps(LEGACY_SECTIONS, separators=(",", ":"))
             + "[location.hash.slice(1)];if(typeof p==='string')location.replace(p+location.search+location.hash)})()</script>\n")
 

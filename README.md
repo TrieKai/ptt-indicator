@@ -10,7 +10,7 @@
 
 **[triekai.github.io/ptt-indicator](https://triekai.github.io/ptt-indicator/)**
 
-<a href="https://triekai.github.io/ptt-indicator/"><img src="https://triekai.github.io/ptt-indicator/og/today.png" width="720" alt="網站今天的圖卡：鄉民恐慌溫度、落底訊號、偏空警示與雙重確認"></a>
+<a href="https://triekai.github.io/ptt-indicator/"><img src="https://triekai.github.io/ptt-indicator/og/today.png" width="720" alt="網站今天的圖卡：鄉民恐慌溫度、雙重確認的三項條件與落底訊號"></a>
 
 <sub>網站今天的圖卡，跟著資料自動更新</sub>
 
@@ -20,7 +20,7 @@
 
 ## 網站有四頁
 
-- **[今天](https://triekai.github.io/ptt-indicator/)**：鄉民恐慌溫度與雙重確認、落底訊號與偏空警示的燈號、過熱訊號亮過幾項，以及恐慌溫度與指數走勢、燈號明細。今天的圖卡可以下載，或直接分享到 LINE、Facebook、Threads、X。
+- **[今天](https://triekai.github.io/ptt-indicator/)**：鄉民恐慌溫度與雙重確認、落底訊號的參考燈號，以及恐慌溫度與指數走勢、燈號明細。今天的圖卡可以下載，或直接分享到 LINE、Facebook、Threads、X。
 - **[回測](https://triekai.github.io/ptt-indicator/backtest/)**：每個訊號亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，離真正的低點、高點多近，以及每一次亮燈的日期與當時的 PTT 文章。
 - **[PTT 文章](https://triekai.github.io/ptt-indicator/posts/)**：計入鄉民恐慌溫度的創作文、畢業／虧損文，以及過熱文，附發文時間與推文數。
 - **[方法與來源](https://triekai.github.io/ptt-indicator/method/)**：訊號怎麼算、門檻怎麼定、資料從哪裡來，以及這份回測的限制。
@@ -57,6 +57,7 @@
 
 - 近 5 個交易日亮過幾項，就是落底分數（0–7）與過熱分數（0–8）。兩個分數的 20 日回測大多不顯著，只當參考燈號。
 - 偏空警示看外資臺股期貨，任一項落在過去 250 個交易日最空的 5% 就亮燈，不算進落底分數。**空單大增**看淨空單比自己前 60 日平均多出的口數，**佔比升高**看淨空單佔全市場未平倉的比例比前 60 日平均高出的幅度，**5日增空單**看 5 日內淨部位的變化。
+- 首頁只放落底訊號的參考燈號；過熱訊號與偏空警示回測效果不明顯，2026/12/1 起只放在回測頁。
 
 ### 回測與對照
 

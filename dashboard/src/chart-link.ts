@@ -1,5 +1,5 @@
-import { families, isOption, markets, validDate } from './data.ts';
-import type { Family, Market } from './data.ts';
+import { isOption, markets, validDate } from './data.ts';
+import type { Market } from './data.ts';
 
 // 恐慌溫度與指數走勢合併成一張圖（2026/11/29 起），放在 #lb-thermo；舊連結的 #lb-chart-sec 也導到這張圖
 export const chartSections = { chart: 'lb-thermo' } as const;
@@ -12,7 +12,7 @@ type ChartLink = {
   key: ChartKey;
   day: string;
   market: Market;
-  strip: Family | null;   // null：不顯示下方燈號列
+  strip: 'bottom' | null;   // null：不顯示下方燈號列。2026/12/1 起只有落底訊號；舊連結的 top、warn 當成不顯示
   range: readonly [string, string] | null;
   articles: ArticleKind | null;
 };
@@ -27,7 +27,7 @@ export function readChartLink(url: URL): ChartLink | null {
   return {
     key, day,
     market: isOption(markets, index) ? index : 'TAIEX',
-    strip: isOption(families, strip) ? strip : null,
+    strip: strip === 'bottom' ? 'bottom' : null,
     articles: isOption(articleKinds, articles) ? articles : null,
     range: validDate(from) && validDate(to) && from < to && from <= day && day <= to ? [from, to] : null,
   };

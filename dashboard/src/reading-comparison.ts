@@ -4,7 +4,8 @@ import { taiwanTime } from './report-status.ts';
 import { shortDay } from './signals.ts';
 
 const storageKey = 'ptt-indicator:comparison:v1';
-type Reading = { date: string; fear: number; dual: 0 | 1; warnings: number };
+// 2026/12/1 以前還比偏空警示（warnings）；舊記錄裡的這個欄位直接略過
+type Reading = { date: string; fear: number; dual: 0 | 1 };
 type SavedReading = Reading & { savedAt?: number; generatedAt?: number };
 const taipeiDateTime = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit',
   day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -12,16 +13,15 @@ const timestamp = (value: unknown) => typeof value === 'number' && Number.isFini
 
 function reading(row: DailyRow | null | undefined): Reading | null {
   if (!row || row.fear == null) return null;
-  return { date: row.date, fear: row.fear, dual: row.f_dual, warnings: row.wscore };
+  return { date: row.date, fear: row.fear, dual: row.f_dual };
 }
 
 function savedReading(): SavedReading | null {
   try {
     const item = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Partial<SavedReading> | null;
     if (item && validDate(item.date) && typeof item.fear === 'number' && item.fear >= 0 && item.fear <= 100 &&
-        (item.dual === 0 || item.dual === 1) && typeof item.warnings === 'number' && Number.isInteger(item.warnings) &&
-        item.warnings >= 0 && item.warnings <= 3) {
-      return { date: item.date, fear: item.fear, dual: item.dual, warnings: item.warnings,
+        (item.dual === 0 || item.dual === 1)) {
+      return { date: item.date, fear: item.fear, dual: item.dual,
         savedAt: timestamp(item.savedAt), generatedAt: timestamp(item.generatedAt) };
     }
   } catch { /* 有些瀏覽器模式無法讀取網站儲存。 */ }
@@ -38,7 +38,7 @@ function postsEnd(date: string) {
 }
 
 // 累計中的讀值只說目前比較高或低：之後的文章只會讓溫度持平或上升，說「降」會誤導。
-// 數字一樣時仍回傳「持平」，摘要才會接著比偏空警示與雙重確認
+// 數字一樣時仍回傳「持平」，摘要才會接著比雙重確認
 function temperatureChange(current: Reading, base: Reading, accumulating: boolean): string {
   const points = Math.round((current.fear - base.fear) * 10) / 10;
   if (accumulating && points !== 0) return '目前' + (points > 0 ? '高 ' : '低 ') + Math.abs(points).toFixed(1) + ' 點';
@@ -78,7 +78,7 @@ export function registerReadingComparison(today: Today | undefined) {
   let compareToSaved = true;
   const asDate = (value: string) => value.replaceAll('-', '/');
   const savedCurrent = () => stored?.date === current.date && stored.fear === current.fear &&
-    stored.dual === current.dual && stored.warnings === current.warnings;
+    stored.dual === current.dual;
   const savedIsNewer = () => stored != null && (stored.date > current.date ||
     (stored.date === current.date && stored.generatedAt != null && generatedAt != null && stored.generatedAt > generatedAt));
   const announce = (text: string) => { message.hidden = false; message.textContent = text; };
@@ -92,9 +92,7 @@ export function registerReadingComparison(today: Today | undefined) {
     newer.hidden = !stale;
     const compareLabel = savedBase ? '上次記錄' : '上個交易日';
     const tempChange = base ? temperatureChange(current, base, accumulating) : '';
-    const warningDelta = base ? current.warnings - base.warnings : 0;
-    const warningChange = warningDelta ? (warningDelta > 0 ? '增 ' : '減 ') + Math.abs(warningDelta) + ' 項' : '';
-    const change = tempChange && tempChange !== '持平' ? '溫度' + tempChange : warningChange ? '偏空警示' + warningChange
+    const change = tempChange && tempChange !== '持平' ? '溫度' + tempChange
       : base && base.dual !== current.dual ? '雙重確認改為' + (current.dual ? '達標' : '未達標') : '';
     summary.replaceChildren(stale ? '有較新的記錄' : base ? (change ? '較' + compareLabel + '，' + change : '與' + compareLabel + '相同') : '');
     if (accumulating && base && !stale) {   // 收合時也看得到；括號整段不拆行
@@ -116,7 +114,6 @@ export function registerReadingComparison(today: Today | undefined) {
       for (const [name, from, to, delta] of [
         ['鄉民恐慌溫度', base.fear.toFixed(1), current.fear.toFixed(1), tempChange === '持平' ? '' : tempChange],
         ['雙重確認', base.dual ? '達標' : '未達標', current.dual ? '達標' : '未達標'],
-        ['偏空警示', base.warnings + '／3 項', current.warnings + '／3 項', warningChange],
       ]) {
         const row = tbody.insertRow();
         const label = document.createElement('th'); label.scope = 'row'; label.textContent = name;

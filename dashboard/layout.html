@@ -151,8 +151,6 @@
   .lb-chip { display: inline-block; padding: 0 8px; border-radius: 3px; font-size: var(--fs-cap); font-weight: 700; line-height: 1.7; border: 1px solid var(--rule); color: var(--ink-3); vertical-align: 1px; white-space: nowrap; }
   .lb-chip[hidden] { display: none; }
   .lb-chip[data-tone="bottom"] { background: var(--wash-blue); border-color: transparent; color: var(--lamp-blue); }
-  .lb-chip[data-tone="top"] { background: var(--wash-red); border-color: transparent; color: var(--lamp-red); }
-  .lb-chip[data-tone="warn"] { background: var(--wash-amber); border-color: transparent; color: var(--warn); }
   details summary { cursor: pointer; color: var(--ink-2); font-size: var(--fs-sm); width: fit-content; list-style: none; display: flex; align-items: center; gap: 7px; }
   details summary::-webkit-details-marker { display: none; }
   details summary::before { content: ""; flex: none; border-left: 6px solid var(--lamp-blue); border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 150ms ease-out; }
@@ -163,19 +161,15 @@
   .lb-more p { margin: 0 0 6px; max-width: 46em; }
 
   .lb-fams { grid-area: fams; min-width: 0; }
-  .lb-fam-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 14px 0 2px; font-size: var(--fs-sm); color: var(--ink-2); }
-  .lb-fam-line .lamp { --ls: 18px; }
-  .lb-fam-line b { color: var(--ink); }
-  .lb-fam-line a { margin-inline-start: auto; }
   .lb-fam { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
   .lb-key + .lb-fam { padding-top: 12px; }
   .lb-fam-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .lb-fam-n { margin: 0 0 0 auto; font-size: 1rem; color: var(--ink-3); }
   .lb-fam-n b { font-size: 2rem; font-weight: 900; color: var(--ink); letter-spacing: -0.02em; }
-  /* 參考類（回測效果不明顯）的計數降一級：灰色、不加粗到 900，不跟偏空警示搶 */
+  /* 參考類（回測效果不明顯）的計數降一級：灰色、不加粗到 900，不跟恐慌溫度搶 */
   .lb-fam-n--ref { font-size: var(--fs-sm); }
   .lb-fam-n--ref b { font-size: 1.25rem; font-weight: 700; color: var(--ink-2); }
-  .lb-lamprow { list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; }
+  .lb-lamprow { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; }
   .lb-lamprow li { display: grid; justify-items: center; gap: 5px; text-align: center; font-size: 0.75rem; line-height: 1.25; color: var(--ink-3); cursor: default; }
   .lb-lamprow li[data-s="on"], .lb-lamprow li[data-s="recent"] { color: var(--ink); font-weight: 500; }
   .lb-lamprow .lamp { --ls: 26px; border-width: 3px; }

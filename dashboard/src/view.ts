@@ -64,7 +64,6 @@ function optionalById<T extends HTMLElement>(id: string, type: new () => T): T |
 type ViewState = {
   ix: Market;
   range: Range;
-  strip: Family;
   evsig: BacktestSignal;
   eventIndex: Market;
   eventDate: string | null;
@@ -73,7 +72,7 @@ type ViewState = {
   zMain: Zoom;
 };
 
-// 圖下燈號列的名稱跟燈號短名一致；單日跌 3% 不計分，標「對照」
+// 燈號短名（回測頁的訊號名稱也用）；圖下燈號列只畫落底訊號，單日跌 3% 不計分，標「對照」
 const famLabels = (family: Family): SignalLabels => FAM[family].map(([signal, label]) => [signal, plainLabel(label)]);
 const strips: Record<Family, SignalLabels> = {
   bottom: [...famLabels('bottom'), ['bigdrop', '單日跌3%（對照）']],
@@ -87,7 +86,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   registerReportStatus(dash.today, dash.dataUrl);
   let sharedDay = readChartLink(new URL(location.href));
   const state: ViewState = {
-    ix: sharedDay?.market ?? 'TAIEX', range: '1y', strip: sharedDay?.strip ?? 'bottom',
+    ix: sharedDay?.market ?? 'TAIEX', range: '1y',
     evsig: 'thermo95', eventIndex: 'TAIEX', eventDate: null, psig: 'creative', pevent: null,
     zMain: null,
   };
@@ -96,7 +95,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     BORDER: ['dual', 'thermo95', 'thermo90', 'combo4', 'combo3', 'combo5_3', 'vix_high', 'pc_high', 'foreign', 'margin', 'default', 'loss', 'creative', 'bigdrop'] satisfies BacktestSignal[],
     WORDER: ['fut_short', 'fut_ratio_short', 'fut_chg_short'] satisfies BacktestSignal[],
     TORDER: ['gcombo4', 'gcombo3', 'vix_low', 'pc_low', 'fut_long', 'foreign_buy', 'margin_up', 'turnover', 'hot_ptt', 'stretch'] satisfies BacktestSignal[],
-    STRIP: strips,
+    STRIP: strips.bottom,
     FAM,
     FAMC: { bottom: 'var(--lamp-blue)', top: 'var(--lamp-red)', warn: 'var(--lamp-amber)' },
     // 短名：燈號跟首頁燈號列同一個（signals.ts 的 FAM）
@@ -334,14 +333,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     range.setZoom([nearby[0].t, nearby[nearby.length - 1].t], false);
     return link;
   };
-  // 下方燈號列預設不顯示；選了某一類才畫（分享的連結帶 strip 時照連結）
+  // 下方燈號列預設不顯示；選了落底訊號才畫（分享的連結帶 strip 時照連結）。2026/12/1 起首頁不放過熱訊號與偏空警示
   let stripsOn = !!sharedDay?.strip;
   const stripSelect = optionalById('lb-strip', HTMLSelectElement);
   if (stripSelect) {
-    stripSelect.value = stripsOn ? LB.strip : 'none';
+    stripSelect.value = stripsOn ? 'bottom' : 'none';
     stripSelect.addEventListener('change', () => {
-      stripsOn = isOption(families, stripSelect.value);
-      if (isOption(families, stripSelect.value)) LB.strip = stripSelect.value;
+      stripsOn = stripSelect.value === 'bottom';
       dash.draw('chart');
     });
   }
@@ -367,18 +365,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const daily = dash.data('daily');
     return dash.today?.daily ?? (daily.status === 'ok' ? daily.data.at(-1) ?? null : null);
   };
-  // 各類燈號近 5 個交易日亮過幾項（落底 /7、過熱 /8、偏空 /3）
-  for (const score of ['score', 'gscore', 'wscore'] as const) {
-    dash.draw('sc-' + score, (el) => { const r = statusRow(score); el.textContent = r ? String(r.value) : '—'; });
-  }
-  // 一顆燈代表整類：最新交易日有亮的就實心，近 5 日亮過就圈中有點
-  const familyLamp = (fam: Family, score: 'gscore' | 'wscore') => (el: HTMLElement) => {
-    const r = statusRow(score), daily = lastDaily();
-    const on = LB.FAM[fam].some(([sig]) => daily?.[`f_${sig}`] === 1);
-    el.dataset.s = !r ? 'missing' : on ? 'on' : r.value > 0 ? 'recent' : 'off';
-  };
-  dash.draw('warn-lamp', familyLamp('warn', 'wscore'));
-  dash.draw('top-lamp', familyLamp('top', 'gscore'));
+  // 落底訊號近 5 個交易日亮過幾項（/7）；過熱訊號與偏空警示 2026/12/1 起首頁不放
+  dash.draw('sc-score', (el) => { const r = statusRow('score'); el.textContent = r ? String(r.value) : '—'; });
   // 首頁的回測摘要：術語就地說白話，報酬照紅漲綠跌上色，再連到回測頁的「樣本與比較怎麼看」
   const colored = (text: string, value: MaybeNumber) => {
     const span = document.createElement('span'); span.textContent = text;
@@ -394,14 +382,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const howToRead = (section: string) => {
     const link = document.createElement('a'); link.href = sectionHref(section); link.textContent = '樣本與比較怎麼看'; return link;
   };
+  // 首頁只剩落底訊號這一類（落底分數 ≥4）
   dash.draw('reference-backtest', (el) => {
-    const signal = el.dataset.signal;
-    const r = isOption(backtestSignals, signal) ? sumRow(signal, 'TAIEX') : null;
+    const r = sumRow('combo4', 'TAIEX');
     if (!r) { el.textContent = '回測資料暫時無法顯示。'; return; }
-    const combo = r.signal === 'combo4';
-    el.replaceChildren((combo ? '7 個訊號中至少 4 個在近 5 個交易日亮過' : '外資淨空單比 60 日平均大增') + '，2019 年以來共 ' + r.n + ' 次' +
-      (r.n20 == null ? '' : '，其中 ' + r.n20 + ' 次已滿 20 個交易日') + '。加權指數 20 日',
-      ...(combo ? ['平均報酬 ', colored(LB.pct(r.ret20), r.ret20), '，'] : ['報酬']), ...versusPeers(r.excess20), '。 ', howToRead(combo ? 'lb-bottom' : 'lb-warn'));
+    el.replaceChildren('7 個訊號中至少 4 個在近 5 個交易日亮過，2019 年以來共 ' + r.n + ' 次' +
+      (r.n20 == null ? '' : '，其中 ' + r.n20 + ' 次已滿 20 個交易日') + '。加權指數 20 日平均報酬 ',
+      colored(LB.pct(r.ret20), r.ret20), '，', ...versusPeers(r.excess20), '。 ', howToRead('lb-bottom'));
   });
 
   const UNIT: Record<StatusSignal, (value: number) => string> = { foreign: LB.pct, foreign_buy: LB.pct, margin: LB.pct, margin_up: LB.pct, turnover: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + '%',
@@ -426,26 +413,15 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 待資料的那一天不說「未亮」：還不知道有沒有亮
   const stateText = (s: LampState, day: string, awaiting = false) => awaiting ? day + ' 待資料' + (s === 'recent' ? '，近 5 個交易日亮過' : '')
     : ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 待資料' })[s];
-  // 點燈看的白話說明（門檻都是跟過去 250 個交易日比，約一年）
+  // 點燈看的白話說明（門檻都是跟過去 250 個交易日比，約一年）。首頁只放落底訊號
   const EXPLAIN: Partial<Record<StatusSignal, string>> = {
     vix_high: '美國 VIX 是美股的「恐慌指數」，從 S&P 500 選擇權價格算出市場預期的波動。高到過去一年最高的 5%，代表美股很恐慌。',
-    vix_low: '美國 VIX 是美股的「恐慌指數」。低到過去一年最低的 5%，代表美股很安逸、大家不怕跌。',
     pc_high: 'P/C＝台指選擇權「賣權」成交量 ÷「買權」成交量。賣權像跌價保險，比值高到過去一年最高的 5%，代表大家搶買保險、很恐慌。這裡用成交量比，跟常聽到的「未平倉量比」解讀方向相反。',
-    pc_low: 'P/C＝台指選擇權「賣權」成交量 ÷「買權」成交量。比值低到過去一年最低的 5%，代表幾乎都在買看漲的買權、很少人避險，市場偏樂觀。這裡用成交量比，跟常聽到的「未平倉量比」解讀方向相反。',
     foreign: '外資最近 5 天合計賣超，佔同期成交金額的比例，賣得比過去一年 95% 的日子都兇。',
-    foreign_buy: '外資最近 5 天合計買超，佔同期成交金額的比例，買得比過去一年 95% 的日子都多。',
     margin: '上市融資金額 5 天內大減，減幅是過去一年最大的 5%。常見於斷頭、追繳後被迫賣出。',
-    margin_up: '融資金額 20 天內大增，增幅是過去一年最大的 5%，代表借錢買股的人變多。',
     default: '投資人違約交割（買了股票付不出錢）的金額佔成交金額的比例，高到過去一年最高的 5%。',
     loss: 'PTT 股票版有人發〔心得〕文說自己賠錢賣出（停損、認賠或被斷頭，放空不算）而「畢業」，而且寫出虧損金額或比例、附對帳單，或推文對圖上的虧損有反應；5 個交易日內 3 篇以上。由 AI 讀內文和推文判斷。',
     creative: 'PTT 股票版〔創作〕文（打油詩、梗圖之類，大跌時常爆量）當天 5 篇以上，而且是前 60 個交易日平均的 4 倍以上。連假前最後一個交易日會算進整個連假的文章，篇數容易偏高。',
-    fut_long: '外資在台指期貨的淨多單（多單減空單）口數，多到過去一年最多的 5%。',
-    turnover: '最近 5 天平均成交金額比前 120 天平均放大，放大幅度是過去一年最大的 5%。',
-    hot_ptt: 'PTT 股票版標題有財富自由、歐印、噴、翻倍、創新高、賺爛、上車這類字的文章，5 天內 5 篇以上，而且是平常的 3 倍以上。連假前最後一個交易日會算進整個連假的文章，篇數容易偏高。',
-    stretch: '加權指數比 120 日均線高出的幅度（乖離），大到過去一年最大的 5%，代表短期漲太快。',
-    fut_short: '外資在台指期貨的淨空單，比自己前 60 天的平均多出的口數，大到過去一年最大的 5%。看的是最近突然變空，不受外資避險部位逐年變大影響。只當警示。',
-    fut_ratio_short: '外資淨空單佔全市場台指期未平倉的比例，比自己前 60 天的平均高出的幅度，大到過去一年最大的 5%。只當警示。',
-    fut_chg_short: '外資 5 天內增加的台指期空單，多到過去一年最多的 5%。只當警示。',
   };
   const lampTip = (() => {
     let tip: HTMLDivElement | undefined;
@@ -513,14 +489,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       el.append(li);
     });
   });
-  // 偏空警示有亮過才標出來；沒有的時候旁邊的「0 / 3」已經說明
-  dash.draw('fam-chip', (el) => {
-    const r = statusRow('wscore'), lit = !!r && r.value > 0;
-    el.hidden = !lit;
-    el.textContent = lit ? '近 5 日有警示' : '';
-    if (lit) el.dataset.tone = 'warn'; else delete el.dataset.tone;
-  });
-
   dash.draw('asof-day', (el) => { const r = statusRow('thermo'); el.textContent = r ? shortDay(r.asof) : '最新交易日'; });
   dash.draw('stamp', (el) => {
     const r = statusRow('thermo'); if (!r) { el.textContent = '—'; return; }
@@ -747,14 +715,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const body = el.createTBody(), cols = days.length + 4;
     const signalRow = (signal: LampSignal): MatrixSignal => ({ signal, event: signal, flag: (row) => row[`f_${signal}`] });
     const basicSignals = (family: Family) => LB.FAM[family].map(([signal]) => signalRow(signal));
-    const groups: { name: string; family: Family; signals: MatrixSignal[]; score?: 'score' | 'gscore' | 'wscore'; total?: number; muted?: boolean }[] = [
+    // 2026/12/1 起不列過熱訊號與偏空警示（回測效果不明顯，只放在回測頁）
+    const groups: { name: string; family: Family; signals: MatrixSignal[]; score?: 'score'; total?: number; muted?: boolean }[] = [
       { name: '鄉民恐慌', family: 'bottom', signals: [
         { signal: 'thermo', label: '恐慌溫度 ≥95', flag: (r) => Number(r.fear != null && r.fear >= 95), event: 'thermo95' },
         { signal: 'dual', label: '雙重確認', flag: (r) => r.f_dual, event: 'dual' },
       ] },
       { name: '落底訊號（參考）', family: 'bottom', signals: basicSignals('bottom'), score: 'score', total: 7 },
-      { name: '過熱訊號（參考）', family: 'top', signals: basicSignals('top'), score: 'gscore', total: 8 },
-      { name: '偏空警示', family: 'warn', signals: basicSignals('warn'), score: 'wscore', total: 3 },
       { name: '對照（不計分）', family: 'bottom', signals: [signalRow('bigdrop')], muted: true },
     ];
     groups.forEach(({ name: gname, family: fam, signals, score, total, muted }, gi) => {
@@ -1113,7 +1080,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     prev.onclick = () => { if (selected > 0) select(selected - 1); };
     next.onclick = () => { if (selected < rows.length - 1) select(selected + 1); };
     const shareUrl = () => chartLinkUrl(new URL(location.href), {
-      key, day: rows[selected].date, market, strip: stripsOn ? LB.strip : null,
+      key, day: rows[selected].date, market, strip: stripsOn ? 'bottom' : null,
       range: [rows[0].date, rows[rows.length - 1].date],
       articles: evidence.open ? dayKind[key] : null,
     });
@@ -1331,11 +1298,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (rows.length < 2) { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '這段期間沒有資料，請按「重設範圍」。'; el.append(p); return; }
     indexRange.sync(rows);
     // 上：指數；中：鄉民恐慌溫度；下：燈號列（選了才畫）
-    const strip = stripsOn ? LB.STRIP[LB.strip] : [], stripC = LB.FAMC[LB.strip];
+    const strip = stripsOn ? LB.STRIP : [], stripC = LB.FAMC.bottom;
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
     const priceH = narrow ? 200 : 270, gap = 18, fearTop = priceH + gap, fearBottom = fearTop + (narrow ? 120 : 130);
     const rowH = 14, stripTop = fearBottom + 16;
-    const labels = stripsOn ? strip.map((s) => s[1]).concat(['雙重確認', '偏空警示']) : [];
+    const labels = stripsOn ? strip.map((s) => s[1]).concat(['雙重確認']) : [];
     const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
     const ixName = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
@@ -1432,20 +1399,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       svg.append('g').selectAll('rect').data(rows.filter((r) => r[`f_${k}`] === 1)).join('rect')
         .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', stripTop + i * rowH + 2).attr('height', rowH - 4).style('fill', stripC);
     });
-    const extra: [field: 'f_dual' | 'wscore', color: string, lit: (value: number) => boolean, opacity: (value: number) => number][] = stripsOn ? [
-     ['f_dual', 'var(--lamp-blue)', (v) => v === 1, () => 1],
-     ['wscore', 'var(--lamp-amber)', (v) => v > 0, (v) => 0.4 + 0.2 * v]] : [];
-    extra.forEach(([f, c, lit, op], j) => {
-      const sy = stripTop + (strip.length + j) * rowH + 2;
+    if (stripsOn) {   // 最後一列是雙重確認
+      const sy = stripTop + strip.length * rowH + 2;
       svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', sy + 1).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
-      svg.append('g').selectAll('rect').data(rows.flatMap((r) => { const value = r[f]; return value != null && lit(value) ? [{ t: r.t, value }] : []; })).join('rect')
-        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', sy).attr('height', rowH - 4)
-        .style('fill', c).attr('opacity', (r) => op(r.value));
-    });
+      svg.append('g').selectAll('rect').data(rows.filter((r) => r.f_dual === 1)).join('rect')
+        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', sy).attr('height', rowH - 4).style('fill', 'var(--lamp-blue)');
+    }
     const tip = document.createElement('div'); tip.className = 'lb-tip'; tip.hidden = true; el.append(tip);
     const rule = svg.append('line').attr('y1', 4).attr('y2', H - 20).style('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
     const bis = d3.bisector((r: typeof rows[number]) => r.t).center;
-    const all = [...LB.STRIP.bottom, ...LB.STRIP.top, ...LB.STRIP.warn];
+    const all = LB.STRIP;
     const selR = svg.append('rect').attr('y', 0).attr('height', H - 20).attr('width', 0).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.3);
     const pick = svg.append('line').attr('class', 'lb-pick').attr('y1', 4).attr('y2', H - 20);
     const showPick = (date: string | null) => {
@@ -1510,7 +1473,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tip.replaceChildren();
         const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
         const titles = lossTitles(r.date, r.l5);
-        [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2), (r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —') + '・偏空警示 ' + r.wscore + ' / 3',
+        [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2), r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —',
           '創作文 5 日 ' + r.c5 + ' 篇' + (r.cheat != null ? '（熱度 ' + r.cheat + '）' : '') + '・畢業文 5 日 ' + r.l5 + ' 篇',
           titles ? '畢業文：' + titles : '', r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : '', r.f_bigdrop === 1 ? '對照（不計分）：加權單日跌 ≥3%' : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         const ri = rows.indexOf(r), near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];

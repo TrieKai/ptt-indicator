@@ -29,7 +29,7 @@
       <div class="lb-fams" id="lb-current-lamps">
         <div class="lb-fams-h">
           <h3>燈號</h3>
-          <p class="lb-cap">數字是近 5 個交易日亮過幾項。落底與過熱訊號的回測效果不明顯，只當參考；偏空警示看 3 項外資期貨部位指標。</p>
+          <p class="lb-cap">數字是近 5 個交易日亮過幾項。落底訊號的回測效果不明顯，只當參考。<a class="lb-nobr" href="backtest/#lb-top">過熱訊號</a>與<a class="lb-nobr" href="backtest/#lb-warn">偏空警示</a>的回測效果也不明顯，2026/12/1 起只放在回測頁。</p>
         </div>
         <div class="lb-key" role="note" aria-label="燈號怎麼看">
           <b class="lb-key-h">燈號怎麼看</b>
@@ -39,8 +39,6 @@
           <span><i class="lamp" data-s="missing"></i><em class="lb-lg">虛線＝待資料</em><em class="lb-sm">待資料</em></span>
           <span class="lb-key-br" aria-hidden="true"></span>
           <span><i class="lamp lamp--bottom" data-s="on"></i>藍＝落底</span>
-          <span><i class="lamp lamp--warn" data-s="on"></i>黃藍＝偏空</span>
-          <span><i class="lamp lamp--top" data-s="on"></i>紅＝過熱</span>
           <span class="lb-key-tip"><em class="lb-lg">點任一個燈看白話說明</em><em class="lb-sm">點燈看說明</em></span>
         </div>
         <div class="lb-fam">
@@ -51,15 +49,6 @@
             <p class="lb-cap" data-draw="reference-backtest" data-source="summary" data-signal="combo4">正在載入落底訊號回測…</p>
           </details>
         </div>
-        <div class="lb-fam" id="lb-warnings-now">
-          <div class="lb-fam-h"><h3>偏空警示</h3><span class="lb-chip" data-draw="fam-chip" data-source="status" data-fam="warn" hidden></span><p class="lb-fam-n"><b class="lb-num" data-draw="sc-wscore" data-source="status" data-field="value" data-where="signal=wscore">—</b> / 3</p></div>
-          <ol class="lb-lamprow" data-draw="fam-lamps" data-fam="warn" data-source="status" aria-label="偏空警示燈號"></ol>
-          <details class="lb-more">
-            <summary>看偏空警示回測</summary>
-            <p class="lb-cap" data-draw="reference-backtest" data-source="summary" data-signal="fut_short">正在載入偏空警示回測…</p>
-          </details>
-        </div>
-        <p class="lb-fam-line" id="lb-top-now"><i class="lamp lamp--top" data-draw="top-lamp" data-source="status" data-s="missing" aria-hidden="true"></i><b>過熱訊號</b><span class="lb-ref">參考</span><span>近 5 個交易日亮過 <b class="lb-num" data-draw="sc-gscore" data-source="status">—</b>／8 項</span><a href="#lb-lamps">看燈號明細</a></p>
         <div class="lb-share">
           <button type="button" class="lb-btn lb-btn--primary" id="lb-share-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lb-share-panel">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M4.8 4.6 8 1.5l3.2 3.1M3 8.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -195,8 +184,6 @@
           <select id="lb-strip">
             <option value="none">不顯示</option>
             <option value="bottom">落底訊號</option>
-            <option value="top">過熱訊號</option>
-            <option value="warn">偏空警示</option>
           </select>
         </label>
       </details>
@@ -223,7 +210,7 @@
       <details class="lb-more">
         <summary>圖表說明</summary>
         <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度達 90、95 和雙重確認的事件日（同一項 10 個交易日內再亮只標第一次）；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標這段期間的漲跌幅（切到櫃買時標櫃買同期的漲跌，大跌段仍依加權認定）；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。各訊號的事件至少相隔 10 個交易日。頂端的菱形是國安基金管理委員會決議進場的日子，點線連到當天收盤；決議日依公開報導整理，只當對照，不是本站的訊號，也不算進回測。溫度從 2021 年 3 月 29 日起才有：看板 2019 年 3 月以後的〔創作〕原文，2020 年 3 月 19 日才出現第一篇，創作文要累積滿 250 個交易日才能跟過去比。另外，PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除。</p>
-        <p>圖下方的燈號列預設不顯示，可在「自訂日期與燈號列」選落底、過熱或偏空警示，每一列是該訊號的亮燈日。點圖可查交易日，圖上方會列出那天的指數與溫度。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能在「自訂日期與燈號列」指定日期。放大後會出現「重設範圍」，按了回到上次選的期間。</p>
+        <p>圖下方的燈號列預設不顯示，可在「自訂日期與燈號列」選落底訊號，每一列是該訊號的亮燈日，最後一列是雙重確認。點圖可查交易日，圖上方會列出那天的指數與溫度。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能在「自訂日期與燈號列」指定日期。放大後會出現「重設範圍」，按了回到上次選的期間。</p>
       </details>
     </section>
 

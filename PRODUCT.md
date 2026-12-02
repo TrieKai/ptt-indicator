@@ -8,11 +8,11 @@ web
 
 ## Users
 
-Anyone on the public web, often arriving from a link posted on PTT or social media, reading Traditional Chinese. Many are first-time visitors who know the Taiwan stock market but have never seen this research. Their job is to check today's state in seconds: how fearful PTT 股票版 is right now (the 0–100 恐慌溫度), and which bottom, overheat, and bearish-warning signals are lit. They then leave. A smaller share go on to the backtest detail. Phone and desktop are used about equally: phones for the quick check, desktops for dragging charts and reading wide tables.
+Anyone on the public web, often arriving from a link posted on PTT or social media, reading Traditional Chinese. Many are first-time visitors who know the Taiwan stock market but have never seen this research. Their job is to check today's state in seconds: how fearful PTT 股票版 is right now (the 0–100 恐慌溫度), whether 雙重確認 is lit, and which bottom signals are lit (reference only). They then leave. A smaller share go on to the backtest detail. Phone and desktop are used about equally: phones for the quick check, desktops for dragging charts and reading wide tables.
 
 ## Product Purpose
 
-A public, non-commercial dashboard titled 「台股落底訊號回測」 (repo: ptt-indicator). It turns PTT 股票版 post titles into a fear thermometer, combines it with market signals into 落底分數 (/7), 過熱分數 (/8), and 偏空警示 (/3), and shows how each signal performed historically on 加權指數 and 櫃買指數 since 2019 (鄉民恐慌溫度 and 雙重確認 only since 2021-03-29, because the 〔創作〕 posts need 250 trading days of history). Success: a first-time visitor understands today's reading and its historical context within seconds, and leaves with honest expectations: small samples, no prediction, not investment advice.
+A public, non-commercial dashboard titled 「台股落底訊號回測」 (repo: ptt-indicator). It turns PTT 股票版 post titles into a fear thermometer, combines it with market signals into 落底分數 (/7), 過熱分數 (/8), and 偏空警示 (/3), and shows how each signal performed historically on 加權指數 and 櫃買指數 since 2019 (鄉民恐慌溫度 and 雙重確認 only since 2021-03-29, because the 〔創作〕 posts need 250 trading days of history). Since 2026-12-01 the 今天 page shows only the thermometer, 雙重確認 and the 落底 reference lamps: the 過熱 and 偏空 backtests showed no clear effect, so they live on the 回測 page only. Success: a first-time visitor understands today's reading and its historical context within seconds, and leaves with honest expectations: small samples, no prediction, not investment advice.
 
 ## Positioning
 
@@ -37,7 +37,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
   - signal-row selection that drives the event table
 - Sections that must keep their function:
   - thermometer and 雙重確認
-  - today's lamps: 落底訊號 and 偏空警示 rows with how many lit in the last 5 trading days, and a 過熱訊號 count line (落底 and 過熱 marked 參考)
+  - today's lamps: the 落底訊號 row with how many lit in the last 5 trading days, marked 參考 (the 偏空警示 row and the 過熱訊號 count line were removed on 2026-12-01 at the owner's decision, because their backtests showed no clear effect)
   - index trend with signal timeline
   - return tables and charts for each family
   - distance-to-low/high plots
