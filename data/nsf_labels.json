@@ -1988,6 +1988,45 @@
 "tokens": 1254,
 "ts": 1794111308
 },
+"M.1794117353.A.DF5": {
+"confidence": 1.0,
+"id": "M.1794117353.A.DF5",
+"label": "other",
+"labeled_at": "2026-12-02 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "僅回顧過去三次進場績效，未報導當前已進場",
+"status": "ok",
+"title": "[情報] 國安基金近三次進場護盤標的",
+"tokens": 834,
+"ts": 1794117353
+},
+"M.1794135981.A.A03": {
+"confidence": 1.0,
+"id": "M.1794135981.A.A03",
+"label": "entry",
+"labeled_at": "2026-12-02 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已決議啟動護盤機制",
+"status": "ok",
+"title": "[新聞] 國安基金宣布進場護盤！江國中曝3大指標",
+"tokens": 1331,
+"ts": 1794135981
+},
+"M.1794205369.A.33B": {
+"confidence": 1.0,
+"id": "M.1794205369.A.33B",
+"label": "other",
+"labeled_at": "2026-12-02 12:00",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導輝達機密洩露調查，與國安基金護盤無關",
+"status": "ok",
+"title": "[新聞] 輝達董事會聲明 相信未洩漏國安與公司機",
+"tokens": 811,
+"ts": 1794205369
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
