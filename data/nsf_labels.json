@@ -1754,6 +1754,45 @@
 "tokens": 1231,
 "ts": 1775661835
 },
+"M.1775792653.A.864": {
+"confidence": 1.0,
+"id": "M.1775792653.A.864",
+"label": "other",
+"labeled_at": "2026-12-02 09:02",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導為會議前預測，專家認為不會進場",
+"status": "ok",
+"title": "[新聞] 國安基金13日召開例會第十度進場護盤？",
+"tokens": 1287,
+"ts": 1775792653
+},
+"M.1776072275.A.C98": {
+"confidence": 1.0,
+"id": "M.1776072275.A.C98",
+"label": "other",
+"labeled_at": "2026-12-02 09:02",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "決議不進場，屬其他類別",
+"status": "ok",
+"title": "[新聞] 因應中東變局…國安基金「不進場」 將持",
+"tokens": 1093,
+"ts": 1776072275
+},
+"M.1776135843.A.C81": {
+"confidence": 1.0,
+"id": "M.1776135843.A.C81",
+"label": "other",
+"labeled_at": "2026-12-02 09:02",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金已退場後的績效，非進場或退場決議當下",
+"status": "ok",
+"title": "[新聞] 國安基金退場三個月台股大漲16% 首季淨",
+"tokens": 1335,
+"ts": 1776135843
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
