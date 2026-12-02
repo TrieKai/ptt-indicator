@@ -2027,6 +2027,45 @@
 "tokens": 811,
 "ts": 1794205369
 },
+"M.1794369971.A.4FE": {
+"confidence": 1.0,
+"id": "M.1794369971.A.4FE",
+"label": "entry",
+"labeled_at": "2026-12-02 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確報導國安基金已決議啟動第10次進場護盤。",
+"status": "ok",
+"title": "[新聞] 國安基金進場護盤遭疑為選票 財長莊翠雲",
+"tokens": 1220,
+"ts": 1794369971
+},
+"M.1794379055.A.C4B": {
+"confidence": 1.0,
+"id": "M.1794379055.A.C4B",
+"label": "entry",
+"labeled_at": "2026-12-02 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "內文明確指出國安基金已決議啟動第10次進場護盤",
+"status": "ok",
+"title": "[新聞] 國安基金子彈飛出去了嗎？財長莊翠雲：不",
+"tokens": 1180,
+"ts": 1794379055
+},
+"M.1794390290.A.01D": {
+"confidence": 1.0,
+"id": "M.1794390290.A.01D",
+"label": "other",
+"labeled_at": "2026-12-02 12:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導韓國基金未進場，僅提及台灣已進場作為對比",
+"status": "ok",
+"title": "[新聞] 《國際金融》無視散戶遍地哀號 韓版國安",
+"tokens": 1281,
+"ts": 1794390290
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
