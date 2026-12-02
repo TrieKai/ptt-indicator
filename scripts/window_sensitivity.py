@@ -26,30 +26,35 @@ tw, tp = load_px([f"{D}/taiex.csv"]), load_px([f"{D}/tpex_early.csv", f"{D}/tpex
 days = sorted(d for d in tw if d >= "2017-06-01"); N = len(days)
 PX = {"加權": ([tw[d][0] for d in days], [tw[d][1] for d in days]), "櫃買": ([tp.get(d, (None, None))[0] for d in days], [tp.get(d, (None, None))[1] for d in days])}
 open_cut = [dt.datetime.combine(dt.date.fromisoformat(d), dt.time(9, 0), TZ).timestamp() for d in days]
+_nd = dt.date.fromisoformat(days[-1]) + dt.timedelta(days=1)
+while _nd.weekday() >= 5: _nd += dt.timedelta(days=1)
+next_open = dt.datetime.combine(_nd, dt.time(9, 0), TZ).timestamp()   # 跟 build_dashboard_data.py 一樣：之後的文章屬於還沒收盤的那一天，不算
 seen = {}
 for f in [f"{D}/graduation_search.json", f"{D}/creative_search.json"] + glob.glob(f"{D}/kw_*.json") + glob.glob(f"{D}/ptt_latest.json"):
     for p in json.load(open(f)): seen[p["id"]] = p
 def daily(plist):
     c = [0] * N
     for p in plist:
-        i = bisect.bisect_left(open_cut, p["ts"]) - 1
+        if p["ts"] >= next_open: continue
+        i = bisect.bisect_right(open_cut, p["ts"]) - 1   # 跟 build_dashboard_data.py 一樣：09:00:00 整算當天
         if 0 <= i < N: c[i] += 1
     return c
 def loss_posts():
-    """跟 build_dashboard_data.py 同一套畢業文：〔心得〕原文、標題規則之後看內文判斷（歷史用參考標記，新文章用 AI 判斷，還沒判斷的照標題）"""
-    from loss_rules import CAT
-    lp = [p for p in seen.values() if not re.match(r"(Re|RE|Fw|FW):", p["title"]) and classify(p["title"])[0]]
+    """跟 build_dashboard_data.py 同一套畢業文：〔心得〕原文，標題只排除空軍、債券等，其餘看內文判斷（歷史用參考標記，新文章用 AI 判斷，還沒判斷的照舊標題規則）"""
+    from loss_rules import CAT, candidate
+    orig = [p for p in seen.values() if not re.match(r"(Re|RE|Fw|FW):", p["title"])]
+    lp = [p for p in orig if classify(p["title"])[0]]
     if not os.path.exists(f"{D}/loss_labels_ref.json"): return lp
     ref = json.load(open(f"{D}/loss_labels_ref.json", encoding="utf-8")); rows, cut = ref["rows"], ref.get("cutoff") or 0
     ai = json.load(open(f"{D}/loss_labels.json", encoding="utf-8")) if os.path.exists(f"{D}/loss_labels.json") else {}
     out = []
-    for p in lp:
+    for p in [p for p in orig if candidate(p["title"])[0]]:
         if CAT(p["title"]) != "心得": continue
         a = ai.get(p["id"]) or {}
         if p["id"] in rows: ok = rows[p["id"]]["counts"]
         elif a.get("status") == "ok" and "counts" in a: ok = a["counts"]
         elif a.get("status") == "deleted": ok = False
-        else: ok = p["ts"] >= cut
+        else: ok = p["ts"] >= cut and classify(p["title"])[0]
         if ok: out.append(p)
     return out
 loss_d = daily(loss_posts())

@@ -15,6 +15,7 @@ on:
       - 'scripts/close_data_missing.sh'
       - 'scripts/build_site.py'
       - 'scripts/build_dashboard_data.py'
+      - 'scripts/loss_rules.py'
       - 'scripts/build-dashboard.mjs'
       - 'scripts/validate-dashboard-data.mjs'
       - 'package.json'

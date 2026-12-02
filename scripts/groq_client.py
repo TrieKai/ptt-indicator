@@ -4,7 +4,8 @@
 """
 import sys, os, re, json, urllib.request, urllib.error
 
-# 2026/11/27 畢業文試跑 60 篇對照樣本：qwen3.8-27b 跟參考標記一致 59/60（原文 35/35），gpt-oss-120b 35/40。
+# 2026/11/27 畢業文試跑 60 篇對照樣本（loss-v4 提示詞、當時的參考標記）：qwen3.8-27b 跟參考標記一致 59/60（原文 35/35），gpt-oss-120b 35/40。
+# 2026/12/1 改成 loss-v5 後還沒重新量（對照只比 35 篇原文）。
 # Qwen3.8 在 Groq 是預覽版，可能臨時下架；下架後自動改用 gpt-oss-120b（額度各自分開）。
 PREFER = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
 API = "https://api.groq.com/openai/v1"

@@ -105,6 +105,7 @@ const metricFields = Object.fromEntries(metrics.flatMap((metric) =>
 const summaryRow = v.object({
   signal: v.picklist(backtestSignals), name: v.string(), side, index: v.picklist(markets),
   entry: v.picklist(['當天收盤', '隔天收盤']), n: count, ...sampleFields, ...metricFields,
+  excess_dd20: maybeNumber, beat_dd20: maybeNumber, dd_gap20: maybeNumber,   // 跌深配對（20 日）
   ext_median: maybeNumber, ext_n: count, ext_within5_n: count, ext_within5: maybeNumber,
   ext_after: maybeNumber, further_mean: maybeNumber, further_n: count, further_big: maybeNumber, off_ext: maybeNumber,
 });

@@ -1,7 +1,7 @@
 #!/bin/bash
 # 負責「畢業文內文判斷」的電腦執行（Mac 由 launchd 每 30 分鐘呼叫）：
-# 拉最新的 PTT 標題 → 找還沒判斷的畢業文候選 → 讀內文送 Groq → 存進 data/loss_labels.json → commit → push。
-# 推上去不會觸發網站重算（第一階段只存結果、不影響分數）。
+# 拉最新的 PTT 標題 → 找要判斷的畢業文候選（新文章先暫時判斷，所屬那一天收齊、下一個交易日 09:00 後再重判一次）→ 讀內文和推文送 Groq → 存進 data/loss_labels.json → commit → push。
+# 推上去會觸發網站重算（update.yml 監看 data/loss_labels.json）。
 # 想一次多補一些舊文章：ANALYZE_MAX=200 bash scripts/analyze_loss.sh（會跑到當天免費額度用完為止）
 main() {
   set -euo pipefail

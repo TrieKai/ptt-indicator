@@ -44,7 +44,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT �
   - event detail
   - PTT post list
   - definitions and sources
-- Terminology is fixed: 鄉民恐慌溫度, 落底分數, 過熱分數, 偏空警示, 雙重確認, 創作文, 畢業／虧損文, 超額, 贏過配對.
+- Terminology is fixed: 鄉民恐慌溫度, 落底分數, 過熱分數, 偏空警示, 雙重確認, 創作文, 畢業／虧損文, 超額, 贏過配對, 跌深配對.
 - The project is non-commercial. FinMind's free tier forbids commercial use.
 
 ## Brand Commitments

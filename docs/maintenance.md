@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/TrieKai/ptt-indicator/main/scripts/
 
 判斷規則與歷史標記見 README 的「畢業文怎麼判斷」。這裡是那台 Mac 上的設定：
 
-- cutoff（記在 `data/loss_labels_ref.json`）之後的新文章，每輪抓完列表後交給 Groq 判斷，結果存在 `data/loss_labels.json`，跟 `ptt_latest.json` 一起推上 GitHub。
+- cutoff（記在 `data/loss_labels_ref.json`）之後的新文章，每輪抓完列表後交給 Groq 判斷（還沒收齊先用當時的推文暫時判斷，那一天收齊、下一個交易日 09:00 後再重判一次），結果存在 `data/loss_labels.json`，跟 `ptt_latest.json` 一起推上 GitHub。
 - 每輪最多 10 篇（`ANALYZE_MAX` 可調），新文章優先；額度用完或判斷失敗都不影響抓文章，下一輪再補。
 - `data/loss_overlap.json` 是 60 篇歷史對照樣本，用來量 Groq 跟參考標記的一致率。換模型試跑：`bash scripts/try_model.sh qwen/qwen3.8-27b`（結果存在 `data/model_trials/`，不影響網站分數；額度用完會先停，再執行一次會接著跑）。
 
@@ -117,7 +117,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 
 - 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起。
 - 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字。
-- 畢業／虧損文的標題規則在 `scripts/loss_rules.py`（`classify()` 回傳保留與否和排除原因，可隨時對任何標題重算；沒有另外輸出成檔案）。內文判斷的結果在 `data/loss_labels_ref.json`（2026/11/26 以前）與 `data/loss_labels.json`（之後）。被標題規則（問句、市場機制、空軍、不相關）擋下的〔心得〕原文不會送去讀內文，所以不在這兩個檔裡；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
+- 畢業／虧損文：送內文判斷的候選是 `scripts/loss_rules.py` 的 `candidate()`（只排除空軍、債券、債券 ETF 代號與新聞等分類）；舊的嚴格規則 `classify()` 只用在內文還沒判斷到的新文章暫時計算。判斷規則（2026/12/1 站長訂定：真的賠錢賣出才算、沒賣不算、之前賺過不管、推文當輔助；12/2 補：沒寫方向的照其他條件判斷、玩笑文不算）寫在 `scripts/analyze_loss_groq.py` 的 `SYSTEM`（loss-v5）；推文只用到所屬那一天收齊（下一個交易日 09:00）為止（`ptt_content.bucket_close()`、`pushes_before()`）；Groq 先用當時的推文暫時判斷，過了那個時間再用收齊前的推文重判一次，以重判為準。結果在 `data/loss_labels_ref.json`（2026/11/26 以前，2026/12/1〔心得〕原文全部重判、12/2 複核）與 `data/loss_labels.json`（之後）；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
 - 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。

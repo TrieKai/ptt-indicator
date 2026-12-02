@@ -209,7 +209,7 @@ HEAD = """<!doctype html>
 FOOT = """
 <footer class="site-foot">
   資料產生時間：<span id="site-updated">—</span>（台灣時間）。收盤資料每天 15:40（平日）、22:10 自動更新，PTT 最新發文時間見頁首。<br>
-  資料來源：證交所、櫃買中心、期交所、FinMind、CBOE、PTT 股票版。畢業／虧損文另由 AI 讀內文確認。程式自動計算，可能有誤；歷史統計不代表未來，也不是投資建議。
+  資料來源：證交所、櫃買中心、期交所、FinMind、CBOE、PTT 股票版。畢業／虧損文另由 AI 讀內文和推文確認。程式自動計算，可能有誤；歷史統計不代表未來，<span class="lb-nobr">也不是投資建議。</span>
 </footer>
 </body>
 </html>

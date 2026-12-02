@@ -3,7 +3,7 @@
   daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）
                 與國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號）
-  summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、精準度
+  summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、跌深配對（20 日）、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
   post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日
@@ -12,7 +12,8 @@
 
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
   creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天收盤進場）
-  loss      PTT 多方畢業／虧損文（loss_rules.py：排除問句、市場機制、空軍畢業、不相關），5 日內 >= 3 篇（09:00 分界，隔天收盤進場）
+  loss      PTT 多方畢業／虧損文：〔心得〕原文，標題只排除空軍、債券（loss_rules.candidate），再由 AI 看內文與推文
+            （loss-v5：作者做多後真的賠錢賣出、一個月內的虧損、有依據），5 日內 >= 3 篇（09:00 分界，隔天收盤進場）
   margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天收盤進場）
             （2026/12/1 前用張數：2024/12 元大台灣50反1 七合一反分割、2026/11 主動式 ETF 短線融資都讓張數失真，改成跟 margin_up 一樣用金額）
   default   違約金額（買賣相抵後）÷ 成交日成交金額 >= 第 95 百分位（隔天收盤進場）
@@ -71,7 +72,7 @@ open_cut = [dt.datetime.combine(d, dt.time(9, 0), TZ).timestamp() for d in days]
 _nd = days[-1] + dt.timedelta(days=1)
 while _nd.weekday() >= 5: _nd += dt.timedelta(days=1)
 next_open = dt.datetime.combine(_nd, dt.time(9, 0), TZ).timestamp()   # 下一個交易日（以平日估計）09:00；之後的文章屬於還沒收盤的那一天
-def bucket_idx(ts): return N if ts >= next_open else bisect.bisect_left(open_cut, ts) - 1
+def bucket_idx(ts): return N if ts >= next_open else bisect.bisect_right(open_cut, ts) - 1   # 09:00:00 整發的文算當天
 def bucket(posts):
     c = [0] * N
     for p in posts:
@@ -88,18 +89,20 @@ GREED = ["財富自由", "人生畢業", "歐印", "噴", "翻倍", "創新高",
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loss_rules import classify as loss_classify              # 只留下鄉民自己做多賠錢的文章（規則與排除原因見 loss_rules.py）
 from loss_rules import CAT as loss_cat                        # 標題分類，半形 [ ] 與全形［］都認得
+from loss_rules import candidate as loss_candidate            # 送內文判斷的候選：標題只排除空軍、債券等確定不相干的
 creative_posts = [p for p in orig if loss_cat(p["title"]) == "創作"]
 loss_posts = [p for p in orig if loss_classify(p["title"])[0]]
-# 畢業文改用內文判斷（2026/11/27 起）：只算〔心得〕原文，內文要是作者本人做多認賠或重大虧損、而且有截圖或具體金額。
-# 歷史（cutoff 之前）用參考標記 loss_labels_ref.json（Claude 判斷＋複核）；cutoff 之後的新文章用 loss_labels.json（Groq 判斷）；
-# 還沒判斷到的新文章暫時照標題規則算。JUDGE 記下每篇的判斷來源，文章列表會標出來。
+# 畢業文看內文判斷：只算〔心得〕原文，作者本人做多後真的賠錢賣出、一個月內的虧損、有依據才算（2026/12/1 站長訂的 loss-v5，見 analyze_loss_groq.py 的 SYSTEM）。
+# 歷史（cutoff 之前）用參考標記 loss_labels_ref.json（2026/12/1 由 Claude 依 loss-v5 全部重判）；cutoff 之後的新文章用 loss_labels.json（Groq 判斷）；
+# 還沒判斷到的新文章暫時照舊的標題規則（classify）算。JUDGE 記下每篇的判斷來源，文章列表會標出來。
+# 2026/12/1 起，標題只排除空軍、債券等確定不相干的（candidate），問句、校名梗、沒寫「我」的〔心得〕原文都交給內文判斷。
 JUDGE = {}
 if os.path.exists(f"{D}/loss_labels_ref.json"):
     _ref = json.load(open(f"{D}/loss_labels_ref.json", encoding="utf-8"))
     _rows, _cut = _ref["rows"], _ref.get("cutoff") or 0
     _ai = json.load(open(f"{D}/loss_labels.json", encoding="utf-8")) if os.path.exists(f"{D}/loss_labels.json") else {}
     _keep = []
-    for p in loss_posts:
+    for p in [p for p in orig if loss_candidate(p["title"])[0]]:
         if loss_cat(p["title"]) != "心得": continue
         a = _ai.get(p["id"]) or {}
         if p["id"] in _rows:
@@ -108,7 +111,7 @@ if os.path.exists(f"{D}/loss_labels_ref.json"):
             if a["counts"]: _keep.append(p); JUDGE[p["id"]] = "ai"
         elif a.get("status") == "deleted":
             continue
-        elif p["ts"] >= _cut:
+        elif p["ts"] >= _cut and loss_classify(p["title"])[0]:
             _keep.append(p); JUDGE[p["id"]] = "title"
     loss_posts = _keep
 if os.environ.get("LOSS_IDS"):   # 實驗用：指定要算進畢業文的文章 id（例如只算內文有依據的），正式建置不會設定
@@ -246,6 +249,8 @@ for t in (95, 90, 85, 80): flag[f"thermo{t}"] = [f is not None and f >= t for f 
 #           畢業文改讀內文後那天只剩 1 篇，目前資料中這個條件沒有擋掉任何一天）
 ch5 = [cheat(i) for i in range(N)]
 dd60 = [ctw[i] / max(ctw[max(0, i - 60):i + 1]) - 1 for i in range(N)]
+_ctp = PX["TPEx"][1]
+DD = {"TAIEX": dd60, "TPEx": [_ctp[i] / max(x for x in _ctp[max(0, i - 60):i + 1] if x) - 1 if _ctp[i] else None for i in range(N)]}   # 跌深配對用：各自距 60 日高點的跌幅
 dual_checks = [{"loss": l5c[i] >= 3, "creative": ch5[i] is not None and ch5[i] >= 0.90,
                 "drawdown": dd60[i] <= -0.05} for i in range(N)]
 flag["dual"] = [all(checks.values()) for checks in dual_checks]
@@ -314,7 +319,8 @@ r2 = lambda x, n=2: None if x is None else round(x * 100, n)
 def summarize(k, ix):
     e, top = ENTRY[k], SIDE[k] == "top"
     neg = SIDE[k] in ("top", "warn")      # 過熱與偏空警示：亮燈後偏弱才算「準」
-    row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "index": ix, "entry": ENTRY_NAME[e], "n": len(events[k])}
+    row = {"signal": k, "name": NAMES[k], "side": SIDE[k], "index": ix, "entry": ENTRY_NAME[e], "n": len(events[k]),
+           "excess_dd20": None, "beat_dd20": None, "dd_gap20": None}
     for h in H:
         ev = [i for i in events[k] if fwd(ix, i, h, e) is not None]
         row[f"n{h}"] = len(ev)
@@ -330,6 +336,17 @@ def summarize(k, ix):
         row.update({f"ret{h}": r2(m), f"win{h}": r2(sum(x > 0 for x in r) / len(r), 0), f"rand{h}": r2(st.mean(sims)),
                     f"p{h}": round(sum((s <= m) if neg else (s >= m) for s in sims) / len(sims), 3),
                     f"excess{h}": r2(st.mean(exc)) if exc else None, f"beat{h}": r2(sum((x < 0) if neg else (x > 0) for x in exc) / len(exc), 0) if exc else None})
+        if h == 20:   # 跌深配對：2019 年以來距 60 日高點跌幅最接近的 10 個交易日（排除前後 20 個交易日與同一訊號亮燈的日子），看大跌之後訊號還有沒有多帶來什麼
+            D, lit = DD[ix], flag.get(k)
+            pool = [j for j in range(start, N) if D[j] is not None and fwd(ix, j, h, e) is not None and not (lit and lit[j])]
+            dexc, gaps = [], []
+            for i, a in zip(ev, r):
+                if D[i] is None: continue
+                near = sorted((j for j in pool if abs(j - i) > h), key=lambda j: (abs(D[j] - D[i]), abs(j - i)))[:10]   # 跌幅一樣（例如都在高點）時取時間最近的
+                if near: dexc.append(a - st.mean(fwd(ix, j, h, e) for j in near)); gaps.append(st.mean(abs(D[j] - D[i]) for j in near))
+            row.update({"excess_dd20": r2(st.mean(dexc)) if dexc else None,
+                        "beat_dd20": r2(sum((x < 0) if neg else (x > 0) for x in dexc) / len(dexc), 0) if dexc else None,
+                        "dd_gap20": r2(st.mean(gaps)) if gaps else None})
     offs = [turn_off(ix, i, max if top else min) for i in events[k]]; offs = [x for x in offs if x is not None]
     further = [ext20(ix, i, e, max if top else min) for i in events[k]]; further = [x for x in further if x is not None]
     within5 = sum(abs(x) <= 5 for x in offs)

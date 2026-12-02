@@ -387,6 +387,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   };
   const versusPeers = (value: MaybeNumber, note = ''): (string | Node)[] => value == null ? ['（比較資料不足）'] :
     ['比同年、前 5 日漲跌相近的日子' + (value >= 0 ? '多 ' : '少 '), colored(Math.abs(value).toFixed(2), value), ' 個百分點（超額' + (note ? '，' + note : '') + '）'];
+  // 跌深配對：跟距 60 日高點跌幅最接近的日子比，大跌後本來就容易反彈，這個數字扣掉了那一段
+  const versusDeep = (value: MaybeNumber): (string | Node)[] => value == null ? [] :
+    ['；跟跌得一樣深的日子比，' + (value >= 0 ? '多 ' : '少 '), colored(Math.abs(value).toFixed(2), value), ' 個百分點（跌深配對）'];
+  const deepNote = (r: SummaryRow) => r.dd_gap20 != null && r.dd_gap20 >= 3 ? '配對日跌幅平均差 ' + r.dd_gap20.toFixed(1) + ' 個百分點' : '';
   const howToRead = (section: string) => {
     const link = document.createElement('a'); link.href = sectionHref(section); link.textContent = '樣本與比較怎麼看'; return link;
   };
@@ -433,7 +437,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     margin: '上市融資金額 5 天內大減，減幅是過去一年最大的 5%。常見於斷頭、追繳後被迫賣出。',
     margin_up: '融資金額 20 天內大增，增幅是過去一年最大的 5%，代表借錢買股的人變多。',
     default: '投資人違約交割（買了股票付不出錢）的金額佔成交金額的比例，高到過去一年最高的 5%。',
-    loss: 'PTT 股票版有人發〔心得〕文說自己做多賠錢「畢業」，而且附對帳單或寫出金額；5 個交易日內 3 篇以上。由 AI 讀內文判斷。',
+    loss: 'PTT 股票版有人發〔心得〕文說自己賠錢賣出（停損、認賠或被斷頭，放空不算）而「畢業」，而且寫出虧損金額或比例、附對帳單，或推文對圖上的虧損有反應；5 個交易日內 3 篇以上。由 AI 讀內文和推文判斷。',
     creative: 'PTT 股票版〔創作〕文（打油詩、梗圖之類，大跌時常爆量）當天 5 篇以上，而且是前 60 個交易日平均的 4 倍以上。連假前最後一個交易日會算進整個連假的文章，篇數容易偏高。',
     fut_long: '外資在台指期貨的淨多單（多單減空單）口數，多到過去一年最多的 5%。',
     turnover: '最近 5 天平均成交金額比前 120 天平均放大，放大幅度是過去一年最大的 5%。',
@@ -1626,13 +1630,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   dash.draw('sum-body', (element) => {
     const el = requireElement(element, HTMLTableSectionElement);
     const s = dash.data('summary'); el.replaceChildren();
-    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 13; td.className = 'lb-err'; td.textContent = '回測結果載入失敗。'; } return; }
+    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 14; td.className = 'lb-err'; td.textContent = '回測結果載入失敗。'; } return; }
     const headers = requireElement(el.closest('table')?.tHead, HTMLTableSectionElement).rows[1].cells;
     orderOf(el.dataset.side).forEach((k) => {
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
       writeCells(tr, headers, [[r.name], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
-        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [pValue(r.p20)],
+        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [pValue(r.p20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)],
         [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [pValue(r.p60)]]);
       linkTotalEvents(tr.cells[1], r);
     });
@@ -1959,14 +1963,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度達 95';
     const count = (n: MaybeNumber) => n == null ? '' : '（' + n + ' 筆）';
     el.replaceChildren(h, ' 2021 年 3 月以來共 ' + r.n + ' 次。加權指數 20 日平均報酬 ', colored(LB.pct(r.ret20), r.ret20), count(r.n20) + '，',
-      ...(dual ? versusPeers(r.excess20, r.n20 == null ? '' : r.n20 + ' 筆') : ['20 日平均最低收盤報酬 ', colored(LB.pct(r.further_mean), r.further_mean), count(r.further_n)]),
-      '。低點在亮燈前後 5 個交易日內 ' + LB.within5(r) + '。');
+      ...(dual ? [...versusPeers(r.excess20, r.n20 == null ? '' : r.n20 + ' 筆'), ...versusDeep(r.excess_dd20)] : ['20 日平均最低收盤報酬 ', colored(LB.pct(r.further_mean), r.further_mean), count(r.further_n)]),
+      '。低點在亮燈前後 5 個交易日內 ', nobr(LB.within5(r) + '。'));
   });
 
   dash.draw('thermo-levels', (element) => {
     const el = requireElement(element, HTMLTableSectionElement);
     const s = dash.data('summary'); el.replaceChildren();
-    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 9; td.className = 'lb-err'; td.textContent = '分級資料載入失敗。'; } return; }
+    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 10; td.className = 'lb-err'; td.textContent = '分級資料載入失敗。'; } return; }
     const t = tRow(), now = t ? t.value : null;
     const cur = now == null ? null : LEVELS.find(([, , lv]) => lv != null && now >= lv)?.[0];
     const dr = dRow(), headers = requireElement(el.closest('table')?.tHead, HTMLTableSectionElement).rows[0].cells;
@@ -1978,7 +1982,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
         [LB.pct0(r.win20)], [excessPoints(r.excess20), r.excess20],
-        [LB.pct0(r.beat20)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
+        [LB.pct0(r.beat20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
         [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
       ]);
       linkTotalEvents(tr.cells[1], r);
