@@ -1793,6 +1793,45 @@
 "tokens": 1335,
 "ts": 1776135843
 },
+"M.1782300030.A.2FE": {
+"confidence": 1.0,
+"id": "M.1782300030.A.2FE",
+"label": "other",
+"labeled_at": "2026-12-02 09:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導的是過去第9次護盤已結束，預期個股曝光，非當前進場。",
+"status": "ok",
+"title": "[新聞] 國安基金7/13例行委員會議 第9次護盤個",
+"tokens": 1031,
+"ts": 1782300030
+},
+"M.1783937433.A.16C": {
+"confidence": 1.0,
+"id": "M.1783937433.A.16C",
+"label": "other",
+"labeled_at": "2026-12-02 09:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導過去第9次護盤績效與退場結果，非當前進場事實",
+"status": "ok",
+"title": "[情報] 國安基金第9次護盤績效 處分淨利：99.32億",
+"tokens": 1127,
+"ts": 1783937433
+},
+"M.1783957453.A.CAB": {
+"confidence": 1.0,
+"id": "M.1783957453.A.CAB",
+"label": "exit",
+"labeled_at": "2026-12-02 09:32",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "報導國安基金第9次護盤已出清完畢並完成退場",
+"status": "ok",
+"title": "[新聞] 國安基金史上最長護盤 賣股長達114天 卡",
+"tokens": 1136,
+"ts": 1783957453
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
