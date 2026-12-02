@@ -1871,6 +1871,45 @@
 "tokens": 981,
 "ts": 1793370854
 },
+"M.1793704660.A.400": {
+"confidence": 1.0,
+"id": "M.1793704660.A.400",
+"label": "other",
+"labeled_at": "2026-12-02 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "專家預測國安基金未進場，屬猜測與分析",
+"status": "ok",
+"title": "[新聞] 台股血崩、外資賣超千億！國安基金要出手",
+"tokens": 1170,
+"ts": 1793704660
+},
+"M.1793880215.A.9FA": {
+"confidence": 1.0,
+"id": "M.1793880215.A.9FA",
+"label": "other",
+"labeled_at": "2026-12-02 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文章內容為分析師呼籲國安基金進場，非報導已決議或已進場事實。",
+"status": "ok",
+"title": "[新聞] 環球晶 國巨股價慘打3折 郭哲榮呼籲國安基",
+"tokens": 1201,
+"ts": 1793880215
+},
+"M.1793932251.A.B40": {
+"confidence": 1.0,
+"id": "M.1793932251.A.B40",
+"label": "other",
+"labeled_at": "2026-12-02 10:30",
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "nsf-v1",
+"reason": "文中明確表示「不排除」召開臨時會，屬預測與備戰狀態，非已決議進場。",
+"status": "ok",
+"title": "[新聞] 台股狂殺逾3千點 國安基金：崩跌影響很多",
+"tokens": 958,
+"ts": 1793932251
+},
 "M.1795167540.A.49C": {
 "confidence": 0.95,
 "id": "M.1795167540.A.49C",
