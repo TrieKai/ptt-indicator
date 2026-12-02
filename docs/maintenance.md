@@ -14,6 +14,7 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 ```
 
 - 只更新 PTT：`python3 -I scripts/update_data.py data dashboard/data --only ptt`
+- 只更新加權、櫃買收盤指數：`python3 -I scripts/update_data.py data dashboard/data --only taiex,tpex`
 - 某個來源失敗會保留舊資料、繼續其他來源，最後列出成功／部分成功／失敗；新抓的資料比已存的少了日期（來源暫時回「沒有資料」或只給一部分），就報錯並保留舊檔，不讓已存的日子消失。
 - 下一個交易日 09:00 之後的 PTT 文章，那天還沒有收盤資料，先列在文章表並標「尚未收盤，暫不計分」。
 - 找不到網址時的 `404.html` 會把連結指到 `SITE_URL` 的路徑；本機要預覽它，用 `SITE_URL=http://localhost:8000/ python3 -I scripts/build_site.py dashboard site` 建置，再開 http://localhost:8000/404.html。
@@ -37,6 +38,7 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 
 - 公開 repo 裡的程式與資料（PTT 標題與連結、整理後的市場數據）任何人都看得到；FinMind 原始檔不會上傳（見 `.gitignore`）。
 - GitHub 忙碌時排程會延遲，偶爾會被跳過；公開 repo 連續 60 天沒有活動，排程會被自動停用，到 Actions 分頁重新啟用即可。
+- 平日 13:50 先抓加權、櫃買收盤指數，15:40 完整更新。若排程延遲，平日 PTT 推送在 13:50 到 15:35 前會檢查並補抓缺少的收盤指數，15:35 到 19:00 前則會檢查並補抓其他盤後資料。
 - 「存回資料」步驟若出現權限錯誤：Settings → Actions → General → Workflow permissions 改成 Read and write。
 
 ## 負責抓 PTT 的 Mac

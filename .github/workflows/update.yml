@@ -24,8 +24,9 @@ on:
   schedule:
     # PTT 會擋 GitHub 的主機（2026/11/26 實測 HTTP 403），所以 PTT 要從可連線的電腦更新後推上來
     # GitHub 的排程在尖峰時段可能延遲或被跳過（2026/11/26、11/27 的 15:40 都沒跑），所以平日收盤後多排幾次備援；
-    # 另外，平日 15:35–19:00 抓 PTT 的電腦推文章時，若還沒有今天的收盤資料也會順便完整更新（scripts/close_data_missing.sh）。
+    # 平日的 PTT 推送也能補抓：13:50 起補指數，15:35–19:00 補完整資料（scripts/close_data_missing.sh）。
     # 更新只補缺的資料，重複跑沒有影響；沒有新資料時不會 commit。
+    - cron: '50 5 * * 1-5'         # 台灣 13:50（平日）：先更新加權、櫃買收盤指數
     - cron: '40 7 * * 1-5'         # 台灣 15:40（平日）：完整更新，指數、P/C、三大法人
     - cron: '40 8 * * 1-5'         # 台灣 16:40（平日）：備援
     - cron: '10 10 * * 1-5'        # 台灣 18:10（平日）：備援
@@ -60,6 +61,8 @@ jobs:
       PTT_PAGES: '10'            # 每次往回抓幾頁 PTT 列表（每頁約 20 篇）
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}   # 排隊後從分支最新資料開始，以免舊推送覆蓋剛發布的收盤指數
 
       - uses: actions/setup-python@v7
         with:
@@ -75,22 +78,31 @@ jobs:
       - name: 抓資料並重算
         env:
           EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
           MODE: ${{ inputs.mode }}
         run: |
           if [ "$EVENT" = "push" ]; then
-            # 平日收盤後還沒有今天的收盤資料，就順便完整更新（不必等常延遲或被跳過的排程）；其餘時候只重算
-            MISS=$(bash scripts/close_data_missing.sh data)
-            if [ -n "$MISS" ]; then
-              echo "收盤資料還缺：$MISS → 完整更新"
-              python3 -I scripts/update_data.py data dashboard/data
-            else
-              python3 -I scripts/build_dashboard_data.py data dashboard/data > /dev/null
+            read -r MODE MISSING <<< "$(bash scripts/close_data_missing.sh data)"
+            MODE=${MODE:-build}
+            if [ -n "$MISSING" ]; then
+              echo "收盤資料還缺：$MISSING"
             fi
-          elif [ "$MODE" = "ptt" ]; then
-            python3 -I scripts/update_data.py data dashboard/data --only ptt
-          else
-            python3 -I scripts/update_data.py data dashboard/data
+          elif [ "$SCHEDULE" = "50 5 * * 1-5" ]; then
+            MODE=indices
           fi
+
+          case "$MODE" in
+            indices)
+              if ! python3 -I scripts/update_data.py data dashboard/data --only taiex,tpex --no-build; then
+                [ "$EVENT" = "push" ] || exit 1
+                echo "指數抓取失敗，使用已有的收盤資料發布 PTT 更新"
+              fi
+              python3 -I scripts/build_dashboard_data.py data dashboard/data > /dev/null
+              ;;
+            build) python3 -I scripts/build_dashboard_data.py data dashboard/data > /dev/null ;;
+            ptt) python3 -I scripts/update_data.py data dashboard/data --only ptt ;;
+            *) python3 -I scripts/update_data.py data dashboard/data ;;
+          esac
           python3 -I scripts/build_site.py dashboard site
 
       # 連結預覽圖（og:image）：用 runner 內建的 Chrome 把 site/card.html 截成 1200×630 的 PNG。失敗也照常部署，只是沒有預覽圖
