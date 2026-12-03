@@ -1382,13 +1382,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     lab.selectAll<SVGTextElement, unknown>('text').attr('x', m.l - 6).attr('text-anchor', 'end');
     // 共用交易日座標。日期用來篩選與標刻度，週末及休市日不占空間。
     const lastRow = rows.length - 1, firstDate = rows[0].t, lastDate = rows[lastRow].t;
-    const edge = Math.min(6, (W - m.l - m.r) / (2 * rows.length));
-    const position = d3.scaleLinear().domain([0, lastRow]).range([m.l + edge, W - m.r - edge]).clamp(true);
-    const indexAt = (pixel: number) => Math.round(position.invert(pixel));
+    const availableWidth = W - m.l - m.r;
+    // 放大時先加寬每個交易日；超過上限就把空間留在兩側。
+    const dayWidth = Math.min(48, availableWidth / rows.length);
+    const sidePadding = (availableWidth - dayWidth * rows.length) / 2;
+    const plotLeft = m.l + sidePadding, plotRight = W - m.r - sidePadding;
+    const position = d3.scaleLinear().domain([-0.5, lastRow + 0.5]).range([plotLeft, plotRight]).clamp(true);
+    const indexAt = (pixel: number) => Math.min(lastRow, Math.round(position.invert(pixel)));
     const dayIndex = d3.bisector((row: typeof rows[number]) => +row.t);
     const x = (date: Date) => position(dayIndex.center(rows, +date));
     const start = full.indexOf(rows[0]);
-    const [left, right] = position.range();
+    const left = position(0), right = position(lastRow);
     chartWindow = { start, end: start + lastRow, min: 0, max: full.length - 1, minSpan: Math.min(lastRow, 20),
       left, width: right - left, viewWidth: W, sessions: full };
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
@@ -1404,12 +1408,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
       .call(d3.axisBottom<number>(position).tickValues([...tickLabels.keys()]).tickSizeOuter(0).tickFormat((i) => tickLabels.get(i) ?? ''));
     const drops = dropsIn(e.data, firstDate, lastDate);
-    const dropX = (date: Date) => date < firstDate ? m.l : date > lastDate ? W - m.r : x(date);
-    drawDrops(svg, drops, dropX, m.l, W - m.r, 0, fearBottom);   // 灰色區塊一路畫到溫度區，看得出大跌時溫度有沒有衝上去
+    const dropX = (date: Date) => date < firstDate ? plotLeft : date > lastDate ? plotRight : x(date);
+    drawDrops(svg, drops, dropX, plotLeft, plotRight, 0, fearBottom);   // 灰色區塊一路畫到溫度區，看得出大跌時溫度有沒有衝上去
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(trackName + '（點）');
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
     if (showCandles) {
-      const bodyWidth = Math.min(12, (position(1) - position(0)) * 0.72);
+      const bodyWidth = dayWidth - Math.min(4, dayWidth * 0.28);
       const marks = svg.append('g').attr('class', 'lb-candles').attr('aria-hidden', 'true')
         .selectAll('g').data(candles).join('g')
         .attr('transform', (r) => `translate(${x(r.t)},0)`)
@@ -1510,15 +1514,15 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         alternates: [{ x: f.x - 12 - fundW / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] })),
     ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
-    const step = Math.max(1.5, position(1) - position(0));
+    const step = Math.max(1.5, dayWidth);
     strip.forEach(([k], i) => {
-      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', stripTop + i * rowH + 3).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
+      svg.append('rect').attr('x', plotLeft).attr('width', plotRight - plotLeft).attr('y', stripTop + i * rowH + 3).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
       svg.append('g').selectAll('rect').data(rows.filter((r) => r[`f_${k}`] === 1)).join('rect')
         .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', stripTop + i * rowH + 2).attr('height', rowH - 4).style('fill', stripC);
     });
     if (stripsOn) {   // 最後一列是雙重確認
       const sy = stripTop + strip.length * rowH + 2;
-      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', sy + 1).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
+      svg.append('rect').attr('x', plotLeft).attr('width', plotRight - plotLeft).attr('y', sy + 1).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
       svg.append('g').selectAll('rect').data(rows.filter((r) => r.f_dual === 1)).join('rect')
         .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', sy).attr('height', rowH - 4).style('fill', 'var(--lamp-blue)');
     }
@@ -1543,7 +1547,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (evt.pointerType !== 'mouse' || evt.button !== 0) return;
         evt.preventDefault();
         cancelChartDrag?.();
-        const plotX = (event: PointerEvent) => Math.max(m.l, Math.min(W - m.r, d3.pointer(event, this)[0]));
+        const plotX = (event: PointerEvent) => Math.max(plotLeft, Math.min(plotRight, d3.pointer(event, this)[0]));
         const startX = plotX(evt);
         const { pointerId } = evt;
         const drag = new AbortController();
@@ -1582,7 +1586,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         window.addEventListener('blur', cancel, { signal: drag.signal });
       });
     interaction.append('rect').attr('width', W).attr('height', H);
-    interaction.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H - 20)
+    interaction.append('rect').attr('x', plotLeft).attr('width', plotRight - plotLeft).attr('height', H - 20)
       .on('click', (evt: MouseEvent) => {
         if (Date.now() - lastZoom < 400) return;
         selectDay(indexAt(d3.pointer(evt)[0]));
