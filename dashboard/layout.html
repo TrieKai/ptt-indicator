@@ -358,6 +358,10 @@
   .lb-anchor { display: block; height: 0; }
   .lb-chart-events { min-width: 0; }
   .lb-chart-events select { max-width: 100%; }
+  .lb-chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .lb-chart-range:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .lb-chart-range p { margin: 0; font-variant-numeric: tabular-nums; }
+  .lb-chart-range button[aria-disabled="true"] { color: var(--ink-3); background: var(--panel); cursor: default; }
   .lb-chart-event { margin: 8px 0 0; }
   .lb-chart-event-actions { margin-top: 8px; }
   .lb-chart-dates form, .lb-day-controls { margin-top: 8px; }
@@ -365,7 +369,7 @@
   .lb-chart-dates output { display: block; }
   .lb-chart-dates output:empty { display: none; }
   .lb-chart .lb-pick { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
-  .lb-tip .lb-tip-hint { color: var(--ink-3); }
+  .lb-chart-selected-fear { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
   .lb-day-picker > summary { min-height: 34px; }
   .lb-day-controls input { min-width: 0; }
   .lb-day-controls button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
@@ -373,7 +377,7 @@
   .lb-day-reading dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr)); gap: 8px 12px; margin: 6px 0 0; padding: 8px 0; border-block: 1px solid var(--rule); }
   .lb-day-reading dt { color: var(--ink-3); font-size: var(--fs-cap); }
   .lb-day-reading dd { margin: 1px 0 0; font-size: var(--fs-body); font-weight: 700; }
-  .lb-day-reading .lb-cap { margin-top: 6px; }   /* 2021/3/29 以前沒有溫度的原因 */
+  .lb-day-reading p { margin: 5px 0 0; }
   .lb-day-share { margin-bottom: 10px; }
   .lb-day-share input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; }
   .lb-day-posts { margin: 4px 0 0; }
@@ -387,7 +391,9 @@
   .lb-article-replies { text-align: right; }
   #lb-posts select { max-width: 100%; }
   @media (max-width: 560px) {
+    .lb-chart-range:not([hidden]) { flex-basis: 100%; justify-content: space-between; }
     .lb-chart-event-actions .lb-btn, .lb-day-posts .lb-btn { min-height: 44px; }
+    .lb-chart-controls select, .lb-chart-dates input { font-size: 1rem; }
     .lb-day-controls input, .lb-day-controls button { min-height: 44px; font-size: 1rem; }
     .lb-day-share button, .lb-day-share input { min-height: 44px; }
     .lb-day-share input { font-size: 1rem; }
@@ -403,12 +409,17 @@
   #lb-main-chart, #lb-trend-chart { touch-action: pan-y; }
   :is(#lb-main-chart, #lb-trend-chart) svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lb-chart-hint { margin-top: -4px; }
+  #lb-thermo .lb-chart-hint { margin-top: 0; font-size: var(--fs-cap); }
+  .lb-chart-legend { border-top: 1px solid var(--rule); padding-top: 10px; }
+  .lb-chart-legend > span:not(#lb-chart-legacy) { white-space: nowrap; }
   .lb-chart-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
   .lb-chart-flow > .lb-chart { grid-row: 1; }
-  .lb-chart-selection { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
-  .lb-chart-selection .lb-cap { margin: 0; }
+  .lb-chart-selection:not([hidden]) { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-block: 1px solid var(--rule); padding-block: 5px; margin-block: 8px 2px; }
+  .lb-chart-selection .lb-cap { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+  .lb-chart-selection .lb-cap > * { white-space: nowrap; }
   .lb-chart-selection b { color: var(--ink); }
   .lb-chart-selection .lb-btn:not([hidden]) { min-height: 44px; }
+  .lb-chart-events > summary, .lb-day-picker > summary { scroll-margin-top: calc(var(--lb-top-h, 56px) + 12px); }
   .lb-hint-touch { display: none; }
   @media (pointer: coarse) { .lb-hint-touch { display: inline; } .lb-hint-mouse { display: none; } }
   .lb-strip-pick { margin-top: 8px; }
@@ -435,6 +446,9 @@
             padding: 8px 10px; font-size: var(--fs-cap); line-height: 1.55; max-width: 280px; z-index: 3; }
   .lb-tip b { font-weight: 700; }
   .lb-chart > .lb-tip { max-width: min(280px, 100%); box-sizing: border-box; }
+  #lb-main-chart > .lb-tip { inline-size: max-content; max-inline-size: min(220px, 100%); font-variant-numeric: tabular-nums; }
+  .lb-main-tip-date { color: var(--ink-2); }
+  .lb-main-tip-event { margin-top: 4px; color: var(--ink-2); }
   .lb-tip div { text-wrap: pretty; }
   .lb-tip--fixed { position: fixed; z-index: 20; }
   .lb-matrix td.lb-d { cursor: default; }

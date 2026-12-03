@@ -161,20 +161,30 @@
     <section class="lb-sec" id="lb-thermo">
       <span id="lb-chart-sec" class="lb-anchor" aria-hidden="true"></span>
       <h2>恐慌溫度與指數走勢</h2>
-      <div class="lb-bar">
-        <select data-ix aria-label="指數">
-          <option value="TAIEX">加權指數</option>
-          <option value="TPEx">櫃買指數</option>
-        </select>
-        <select id="lb-range" aria-label="期間">
-          <option value="3m">近 3 個月</option>
-          <option value="6m">近 6 個月</option>
-          <option value="1y" selected>近 1 年</option>
-          <option value="3y">近 3 年</option>
-          <option value="all">2019 年至今</option>
-          <option value="custom" disabled hidden>自訂期間</option>
-        </select>
-        <button type="button" class="lb-btn" id="lb-zreset" hidden>重設範圍</button>
+      <div class="lb-chart-toolbar">
+        <div class="lb-bar lb-chart-controls" role="group" aria-label="走勢圖指數與期間">
+          <select data-ix aria-label="指數">
+            <option value="TAIEX">加權指數</option>
+            <option value="TPEx">櫃買指數</option>
+          </select>
+          <select id="lb-range" aria-label="期間">
+            <option value="1m">近 1 個月</option>
+            <option value="3m">近 3 個月</option>
+            <option value="6m">近 6 個月</option>
+            <option value="1y" selected>近 1 年</option>
+            <option value="3y">近 3 年</option>
+            <option value="all">2019 年至今</option>
+            <option value="custom" disabled hidden>自訂期間</option>
+          </select>
+          <button type="button" class="lb-btn" id="lb-zreset" hidden>重設範圍</button>
+        </div>
+        <div class="lb-chart-range" id="lb-chart-range" hidden>
+          <p class="lb-cap" role="status"></p>
+          <div class="lb-bar" role="group" aria-label="移動圖表期間">
+            <button type="button" class="lb-btn" data-page-step="-1" aria-label="往前看較早的交易日" aria-controls="lb-main-chart">往前</button>
+            <button type="button" class="lb-btn" data-page-step="1" aria-label="往後看較新的交易日" aria-controls="lb-main-chart">往後</button>
+          </div>
+        </div>
       </div>
       <p class="lb-cap" id="lb-price-style-note" role="status" hidden>這段期間的開高低資料未齊，先顯示收盤線。</p>
       <details class="lb-more lb-chart-dates">
@@ -192,21 +202,21 @@
           </select>
         </label>
       </details>
-      <div class="lb-legend">
-        <span><i class="lamp lamp--bottom" data-s="recent"></i>溫度 ≥90 事件</span>
-        <span><i class="lamp lamp--bottom" data-s="on"></i>溫度 ≥95 事件</span>
-        <span><i class="lamp lamp--bottom lb-ring" data-s="on"></i><a href="#lb-dual-conditions">雙重確認</a></span>
-        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
+      <div class="lb-legend lb-chart-legend" role="group" aria-label="圖上標記">
+        <span><i class="lamp lamp--bottom" data-s="recent" aria-hidden="true"></i>溫度 ≥90</span>
+        <span><i class="lamp lamp--bottom" data-s="on" aria-hidden="true"></i>溫度 ≥95</span>
+        <span><i class="lamp lamp--bottom lb-ring" data-s="on" aria-hidden="true"></i><a href="#lb-dual-conditions">雙重確認</a></span>
+        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段</span>
         <span><i class="lb-fund-key" aria-hidden="true"></i><a href="method/#lb-def-sources">國安基金決議進場</a></span>
         <span id="lb-chart-legacy" hidden><i class="lb-legacy-key" aria-hidden="true"></i><span>試算溫度（創作文資料未滿一年，只當參考、<span class="lb-nobr">不算進回測）</span></span></span>
       </div>
-      <p class="lb-cap lb-chart-hint" id="lb-chart-hint"><span class="lb-hint-touch">雙指縮放、左右拖動看不同時段；點一下查那天。</span><span class="lb-hint-mouse">點圖查某一天；按住滑鼠左右拖曳可放大。</span><span class="lb-sr">用鍵盤選日：圖下方的「查交易日與文章」。</span></p>
+      <p class="lb-cap lb-chart-hint" id="lb-chart-hint">點圖選日期，點標記看事件。<span class="lb-hint-touch">雙指縮放，左右拖動。</span><span class="lb-hint-mouse">拖曳可放大。</span><span class="lb-sr">用左右方向鍵選日期，按 Enter 看數值與文章。</span></p>
       <div class="lb-chart-flow">
-        <div class="lb-chart-selection" id="lb-chart-status">
+        <div class="lb-chart-selection" id="lb-chart-status" hidden>
           <p class="lb-cap" role="status"></p>
           <button type="button" class="lb-btn" aria-controls="lb-chart-day-picker" hidden>看數值與文章</button>
         </div>
-        <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events" data-load-near aria-describedby="lb-chart-hint"></div>
+        <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events" data-load-near role="group" aria-label="走勢圖交易日" aria-describedby="lb-chart-hint"></div>
         <details class="lb-more lb-chart-events" hidden>
           <summary>查看圖上事件</summary>
           <div class="lb-chart-event"></div>
@@ -222,8 +232,11 @@
       <details class="lb-more">
         <summary>圖表說明</summary>
         <p>加權指數與櫃買指數都以日 K 顯示。圖上每個交易日等距排列，略過週末與休市日。每根日 K 的實體兩端是開盤與收盤，影線兩端是最高與最低。收盤高於開盤是紅色，低於開盤是綠色，相同則是灰色。</p>
-        <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度衝上 90、95 和雙重確認亮燈的事件日（一直亮著不重標，熄燈後再亮就再標一次）；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標這段期間的漲跌幅（切到櫃買時標櫃買同期的漲跌，大跌段仍依加權認定）；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。頂端的菱形是國安基金管理委員會決議進場的日子，點線連到當天收盤；決議日依公開報導整理，只當對照，不是本站的訊號，也不算進回測。溫度從 2021 年 3 月 29 日起才有：看板 2019 年 3 月以後的〔創作〕原文，2020 年 3 月 19 日才出現第一篇，創作文要累積滿 250 個交易日才能跟過去比。2019 年 3 月到 2021 年 3 月 26 日的灰色線是試算溫度：先把〔創作〕第一篇出現以前都當成 0 篇來比。2020 年 3 月 19 日以前創作文都是 0 篇，試算溫度只反映畢業文，最高 50；第一篇出現後只要 1 篇熱度就是 100，所以偏高。價格線上的灰色圈是試算溫度會亮燈的日子（雙重確認多一圈），只當參考，不算進回測。另外，PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除，所以 2019 年 1、2 月連試算溫度也沒有。</p>
-        <p>圖下方的燈號列預設不顯示，可在「自訂日期與燈號列」選落底訊號，每一列是該訊號的亮燈日，最後一列是雙重確認。點圖可查交易日，圖下方會列出那天的指數與溫度。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能在「自訂日期與燈號列」指定日期。放大後會出現「重設範圍」，按了回到上次選的期間。</p>
+        <p>指數的價格軸採對數刻度。鄉民恐慌溫度的虛線是 90 與 95，藍色標記是溫度達 90、95 與雙重確認的事件日。雙重確認要同時達到畢業文、創作文與大盤跌幅的門檻。同一訊號連續亮燈只記一次，熄燈後再亮會另記一次。標記旁的文字是當時文章常見的主題。</p>
+        <p>灰色區塊是大跌段。每次加權指數比 60 日高點跌 10% 以上，圖上會從高點標到最低收盤。最低點旁顯示這段跌幅，切換到櫃買時顯示櫃買同期漲跌幅。頂端的菱形是國安基金管理委員會決議進場的日期，點線連到當天收盤。決議日依公開報導整理，只當對照，不計入回測。點標記或展開「查看圖上事件」可看詳細資料。</p>
+        <p>鄉民恐慌溫度從 2021 年 3 月 29 日起才有。〔創作〕原文在 2020 年 3 月 19 日首次出現，創作文要累積滿 250 個交易日才能跟過去比較。</p>
+        <p>2019 年 3 月到 2021 年 3 月 26 日的灰線是試算溫度。2020 年 3 月 19 日以前，創作文都是 0 篇，試算溫度只反映畢業文，最高 50。第一篇出現後，初期只要有 1 篇創作文，熱度就會達 100，因此試算溫度可能偏高。灰圈標出試算溫度會亮燈的日期（雙重確認多一圈）。試算結果只供參考，皆不計入回測。PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除，因此那段期間也沒有試算溫度。</p>
+        <p>在「自訂日期與燈號列」可以指定開始與結束日期，也可以顯示落底訊號的亮燈日，最後一列是雙重確認。用「往前」「往後」瀏覽其他時段，按「重設範圍」回到上次選的預設期間。用鍵盤操作時，將焦點移到圖表，按左右方向鍵選日期，再按 Enter 看數值與文章。</p>
       </details>
     </section>
 

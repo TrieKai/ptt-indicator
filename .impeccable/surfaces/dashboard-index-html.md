@@ -42,7 +42,9 @@ FIRST VIEWPORT:
 
 FORM: IMPECCABLE'S PICK, #1 of 7 grounded candidates; seed:593087ef747e7778. Signature interaction: in the lamp matrix, hovering or focusing a lamp shows its date and value, and choosing a signal row opens that signal's event history.
 
+The trend chart shows the exact visible dates beside its range controls. Hover gives a day summary, clicking the plot selects a day, and clicking a chart marker opens its entry under 「查看圖上事件」. The persistent day summary leads to readings and the PTT article list. The chart also supports arrow keys and Enter, with the date form and event list available as separate controls.
+
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Open decisions
-- None beyond the build; chart internals keep their current interactions.
+- None beyond the build.
