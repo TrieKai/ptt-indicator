@@ -1588,23 +1588,28 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         cancelChartDrag = cancel;
         tip.hidden = true;
         rule.attr('opacity', 0);
-
-        // 滑鼠移出繪圖區後，仍從頁面接收移動與放開事件。
-        const options = { capture: true, signal: drag.signal };
-        window.addEventListener('pointermove', (event) => {
-          if (event.pointerId !== pointerId) return;
-          if (!(event.buttons & 1)) { cancel(); return; }
-          const px = plotX(event);
-          selR.attr('x', Math.min(px, startX)).attr('width', Math.abs(px - startX));
-        }, options);
-        window.addEventListener('pointerup', (event) => {
-          if (event.pointerId !== pointerId) return;
-          const px = plotX(event);
+        let endX = startX;   // 灰框目前的另一端
+        // 拖不到 8 像素當成點一下（交給 click 選交易日），否則放大到選的範圍，並擋掉接著來的 click
+        const release = (px: number) => {
           if (Math.abs(px - startX) <= 8) { cancel(); return; }
           lastZoom = Date.now();
           const start = indexAt(Math.min(px, startX));
           const end = indexAt(Math.max(px, startX));
           finish(start < end ? [rows[start].t, rows[end].t] : null);
+        };
+
+        // 滑鼠移出繪圖區後，仍從頁面接收移動與放開事件。
+        const options = { capture: true, signal: drag.signal };
+        window.addEventListener('pointermove', (event) => {
+          if (event.pointerId !== pointerId) return;
+          // 已經沒按著，pointerup 卻還沒到：當成在灰框的位置放開。Mac 用觸控板按壓拖動時，Chrome 放開前有時會先送來這種移動；
+          // 以前當成取消，接著的 click 就選了放開那天、沒有放大
+          if (!(event.buttons & 1)) { release(endX); return; }
+          endX = plotX(event);
+          selR.attr('x', Math.min(endX, startX)).attr('width', Math.abs(endX - startX));
+        }, options);
+        window.addEventListener('pointerup', (event) => {
+          if (event.pointerId === pointerId) release(plotX(event));
         }, options);
         window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) cancel(); }, options);
         window.addEventListener('blur', cancel, { signal: drag.signal });
