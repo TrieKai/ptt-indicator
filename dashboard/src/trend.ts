@@ -136,14 +136,14 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   const dayReading = daySummary?.querySelector('.lb-trend-reading');
   const dayArticles = daySummary?.querySelector('a');
   let lastRange = rangeSelect instanceof HTMLSelectElement ? rangeSelect.value : '1y';
-  let zoom: [Date, Date] | null = null;
+  let zoom: [number, number] | null = null;
   let chartWindow: ChartWindow | null = null;
   let selectedDay: string | null = null;
   let selectedKind: ArticleKind | null = null;
   let revealDay = false;
   let lastZoom = 0;   // 剛放大完的那一下不要當成「點一下查那天」
   let cancelDrag: (() => void) | undefined;
-  const setZoom = (next: [Date, Date] | null) => {
+  const setZoom = (next: [number, number] | null) => {
     zoom = next;
     if (rangeSelect instanceof HTMLSelectElement) rangeSelect.value = next ? 'custom' : lastRange;
     if (resetButton) resetButton.hidden = !next;
@@ -160,7 +160,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   });
   if (chartBox) {
     chartBox.addEventListener('pointerdown', () => { lastZoom = 0; });
-    registerChartTouch(chartBox, () => chartWindow, (start, end) => setZoom([new Date(start), new Date(end)]), () => { lastZoom = Date.now(); });
+    registerChartTouch(chartBox, () => chartWindow, (start, end) => setZoom([Math.round(start), Math.round(end)]), () => { lastZoom = Date.now(); });
   }
   const showDay = (row: TrendRow | undefined) => {
     if (!daySummary || !dayReading || !dayArticles) return;
@@ -250,10 +250,13 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const d3 = charts();
     const all = derive(d.data);
-    const end = all[all.length - 1].t;
-    const back = lastRange === '6m' ? d3.utcMonth.offset(end, -6) : lastRange === '3y' ? d3.utcYear.offset(end, -3) : lastRange === 'all' ? null : d3.utcYear.offset(end, -1);
-    const span = zoom;
-    const rows = span ? all.filter((r) => r.t >= span[0] && r.t <= span[1]) : back ? all.filter((r) => r.t >= back) : all;
+    const latestDate = all[all.length - 1]?.t;
+    const back = latestDate && (lastRange === '6m' ? d3.utcMonth.offset(latestDate, -6)
+      : lastRange === '3y' ? d3.utcYear.offset(latestDate, -3) : lastRange === 'all' ? null : d3.utcYear.offset(latestDate, -1));
+    const dayIndex = d3.bisector((row: TrendRow) => row.date);
+    const start = zoom?.[0] ?? (back ? dayIndex.left(all, back.toISOString().slice(0, 10)) : 0);
+    const end = zoom?.[1] ?? all.length - 1;
+    const rows = all.slice(start, end + 1);
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     if (rows.length < 2) {
@@ -264,7 +267,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       failed(el, '這段期間沒有資料，請按「重設範圍」。');
       return;
     }
-    const rangeText = slash(rows[0].date) + ' – ' + slash(rows[rows.length - 1].date);
+    const lastSlot = rows.length - 1, firstRow = rows[0], lastRow = rows[lastSlot];
+    const rangeText = slash(firstRow.date) + ' – ' + slash(lastRow.date);
     if (rangeLabel && rangeLabel.textContent !== rangeText) rangeLabel.textContent = rangeText;
 
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
@@ -298,8 +302,10 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const labW = Math.max(...probe.nodes().map((n) => n.getComputedTextLength()));
     probe.remove();
     const m = { l: Math.ceil(labW) + 10, r: narrow ? 34 : 54 };   // 右邊留給最新一天的數值
-    const x = d3.scaleUtc().domain([rows[0].t, rows[rows.length - 1].t]).range([m.l, W - m.r]);
-    chartWindow = { start: +rows[0].t, end: +rows[rows.length - 1].t, min: +all[0].t, max: +all[all.length - 1].t,
+    // 三條線與手勢共用交易日索引，週末與休市日不占空間。
+    const x = d3.scaleLinear().domain([0, lastSlot]).range([m.l, W - m.r]).clamp(true);
+    const slotAt = (px: number) => Math.round(x.invert(px));
+    chartWindow = { start, end, min: 0, max: all.length - 1, minSpan: Math.min(lastSlot, 20),
       left: m.l, width: W - m.l - m.r, viewWidth: W };
 
     const grid = (ticks: number[], y: (v: number) => number, format: (v: number) => string) => {
@@ -320,49 +326,49 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const lossTitle = track(lTop - 11, '畢業／虧損文（5 日篇數）');
     const creTitle = track(cTop - 11, '創作文（5 日篇數）');
 
-    const year = d3.utcFormat('%Y'), month = d3.utcFormat('%-m月'), day = d3.utcFormat('%m/%d');
+    const withYear = +lastRow.t - +firstRow.t > 400 * 86400000;
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
-      .call(d3.axisBottom<Date>(x).ticks(narrow ? 4 : 8).tickSizeOuter(0)
-        .tickFormat((t) => t.getUTCDate() !== 1 ? day(t) : t.getUTCMonth() === 0 ? year(t) : month(t)));
+      .call(d3.axisBottom<number>(x).ticks(Math.min(lastSlot, narrow ? 4 : 8)).tickSizeOuter(0).offset(0)
+        .tickFormat((i) => shortDate(rows[i].date, withYear)));
 
     // 大跌段（跟首頁走勢圖同一份資料）：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤，只畫在指數軌。
     // 文章資料載入失敗時照樣畫圖，只是沒有大跌段
-    const first = rows[0].t, lastT = rows[rows.length - 1].t;
-    const drops = e.status !== 'ok' ? [] : e.data.filter((r): r is DropEvent => r.signal === 'drop' && parse(r.end) >= first && parse(r.start) <= lastT);
-    const dropX0 = (r: DropEvent) => Math.max(m.l, x(parse(r.start))), dropX1 = (r: DropEvent) => Math.min(W - m.r, x(parse(r.end)));
+    const drops = e.status !== 'ok' ? [] : e.data.filter((r): r is DropEvent => r.signal === 'drop'
+      && r.end >= firstRow.date && r.start <= lastRow.date);
+    const dropX0 = (r: DropEvent) => x(dayIndex.left(rows, r.start));
+    const dropX1 = (r: DropEvent) => x(dayIndex.right(rows, r.end) - 1);
     svg.append('g').attr('aria-hidden', 'true').selectAll('rect').data(drops).join('rect').attr('class', 'lb-drop')
       .attr('x', dropX0).attr('width', (r) => Math.max(1, dropX1(r) - dropX0(r))).attr('y', pTop).attr('height', priceH);
 
     // 加權指數
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
-      .attr('d', d3.line<TrendRow>().x((r) => x(r.t)).y((r) => yP(r.taiex)));
+      .attr('d', d3.line<TrendRow>().x((_, i) => x(i)).y((r) => yP(r.taiex)));
 
     // 畢業文：篇數是整數，畫成階梯
     const hasLoss = (r: TrendRow) => r.l5 != null;
     svg.append('path').datum(rows).style('fill', 'var(--wash-blue)')
-      .attr('d', d3.area<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((r) => x(r.t)).y0(yL(0)).y1((r) => yL(r.l5 ?? 0)));
+      .attr('d', d3.area<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((_, i) => x(i)).y0(yL(0)).y1((r) => yL(r.l5 ?? 0)));
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.3).style('stroke', 'var(--lamp-blue)')
-      .attr('d', d3.line<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((r) => x(r.t)).y((r) => yL(r.l5 ?? 0)));
+      .attr('d', d3.line<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((_, i) => x(i)).y((r) => yL(r.l5 ?? 0)));
     svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yL(LOSS_LINE)).attr('y2', yL(LOSS_LINE))
       .style('stroke', 'var(--ink-3)').attr('stroke-dasharray', '4 3');
 
     // 創作文：灰色帶是平常範圍，超出的部分填淺藍
     const hasBand = (r: TrendRow) => r.low != null && r.p90 != null;
     svg.append('path').datum(rows).attr('class', 'lb-trend-band')
-      .attr('d', d3.area<TrendRow>().defined(hasBand).x((r) => x(r.t)).y0((r) => yC(r.low ?? 0)).y1((r) => yC(r.p90 ?? 0)));
+      .attr('d', d3.area<TrendRow>().defined(hasBand).x((_, i) => x(i)).y0((r) => yC(r.low ?? 0)).y1((r) => yC(r.p90 ?? 0)));
     const hasCreative = (r: TrendRow) => r.c5 != null;
     svg.append('path').datum(rows).style('fill', 'var(--wash-blue)')
-      .attr('d', d3.area<TrendRow>().defined((r) => hasCreative(r) && hasBand(r)).x((r) => x(r.t))
+      .attr('d', d3.area<TrendRow>().defined((r) => hasCreative(r) && hasBand(r)).x((_, i) => x(i))
         .y0((r) => yC(r.p90 ?? 0)).y1((r) => yC(Math.max(r.c5 ?? 0, r.p90 ?? 0))));
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--lamp-blue)')
-      .attr('d', d3.line<TrendRow>().defined(hasCreative).x((r) => x(r.t)).y((r) => yC(r.c5 ?? 0)));
+      .attr('d', d3.line<TrendRow>().defined(hasCreative).x((_, i) => x(i)).y((r) => yC(r.c5 ?? 0)));
 
     // 自動標點：畫面內創作文的高峰（高出平常範圍、彼此相隔夠遠，手機 2 個、電腦 4 個）、
     // 畢業文達門檻的每一波（標篇數最多的那天）。標籤放不下就略過，不蓋到線、標題和其他標籤。
     // 畫面包含最新一天時，三條線的尾端畫空心圈，右邊留白寫最新的數值
-    const latest = rows[rows.length - 1] === all[all.length - 1];
-    const withYear = +rows[rows.length - 1].t - +rows[0].t > 400 * 86400000;
-    const inner = (i: number) => i > 0 && i < rows.length - 1;   // 頭尾可能是被切掉的半段，不算高峰
+    const latest = end === all.length - 1;
+    const inner = (i: number) => i > 0 && i < lastSlot;   // 頭尾可能是被切掉的半段，不算高峰
     const peakIdx: number[] = [];
     const apart = Math.max(5, Math.min(APART, Math.round(rows.length / 12)));   // 放大後高峰可以靠近一點（最少 5 個交易日）
     rows.flatMap((r, i) => r.c5 != null && inner(i) && r.c5 >= (rows[i - 1].c5 ?? 0) && r.c5 >= (rows[i + 1].c5 ?? 0)
@@ -377,18 +383,17 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       else waves.push({ last: i, peak: i });
     });
     const waveIdx = waves.map((w) => w.peak).filter(inner);   // 最多的那天在畫面頭尾：那一波被切到，不標
-    const lastRow = rows[rows.length - 1];
-    const stepLine = rows.flatMap((r, i) => r.l5 == null ? [] : [{ x: x(r.t), y: yL(r.l5) }, ...(rows[i + 1] ? [{ x: x(rows[i + 1].t), y: yL(r.l5) }] : [])]);
-    const creLine = rows.flatMap((r) => r.c5 == null ? [] : [{ x: x(r.t), y: yC(r.c5) }]);
+    const stepLine = rows.flatMap((r, i) => r.l5 == null ? [] : [{ x: x(i), y: yL(r.l5) }, ...(i < lastSlot ? [{ x: x(i + 1), y: yL(r.l5) }] : [])]);
+    const creLine = rows.flatMap((r, i) => r.c5 == null ? [] : [{ x: x(i), y: yC(r.c5) }]);
     const markGroup = svg.append('g').attr('aria-hidden', 'true');
     const ends = !latest ? [] : [
       ...(lastRow.c5 == null ? [] : [{ y: yC(lastRow.c5), text: lastRow.c5 + '篇' }]),
       ...(lastRow.l5 == null ? [] : [{ y: yL(lastRow.l5), text: lastRow.l5 + '篇' }]),
       ...(narrow ? [] : [{ y: yP(lastRow.taiex), text: num(lastRow.taiex) }]),   // 手機右邊放不下指數
-    ].map((end) => ({ ...end, x: x(lastRow.t), radius: 4 }));
+    ].map((end) => ({ ...end, x: x(lastSlot), radius: 4 }));
     ([[peakIdx, (r: TrendRow) => r.c5, yC, lBot + 6, cBot + 2, creLine, creTitle],
       [waveIdx, (r: TrendRow) => r.l5, yL, pBot + 6, lBot + 2, stepLine, lossTitle]] as const).forEach(([idx, value, y, top, bottom, line, title]) => {
-      const points = idx.map((i) => ({ x: x(rows[i].t), y: y(value(rows[i]) ?? 0), radius: 4 }));
+      const points = idx.map((i) => ({ x: x(i), y: y(value(rows[i]) ?? 0), radius: 4 }));
       // 放不下全部時，篇數多的先標，一樣多就先標近的
       const rank = [...idx].sort((a, b) => (value(rows[b]) ?? 0) - (value(rows[a]) ?? 0) || b - a);
       const placed = drawChartLabels(svg, idx.map((i, k) => ({ x: points[k].x, y: points[k].y, day: i, priority: rank.indexOf(i), manual: false,
@@ -406,14 +411,14 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const lows = drops.flatMap((r) => {
       const i = dayOf.get(r.end);
       if (i == null) return [];
-      const mid = rows[Math.round(((dayOf.get(r.start) ?? 0) + i) / 2)];
-      return [{ depth: r.depth, day: i, x: x(rows[i].t), y: yP(rows[i].taiex), radius: 4, alternates: [{ x: x(mid.t), y: yP(mid.taiex) }] }];
+      const mid = Math.round((dayIndex.left(rows, r.start) + i) / 2);
+      return [{ depth: r.depth, day: i, x: x(i), y: yP(rows[i].taiex), radius: 4, alternates: [{ x: x(mid), y: yP(rows[mid].taiex) }] }];
     });
     lows.forEach((low) => markGroup.append('circle').attr('class', 'lb-drop-low').attr('cx', low.x).attr('cy', low.y).attr('r', 2.5));
     const dropRank = [...lows].sort((a, b) => a.depth - b.depth || b.day - a.day);
     drawChartLabels(svg, lows.map((low) => ({ x: low.x, y: low.y, day: low.day, text: low.depth.toFixed(1) + '%',
       priority: dropRank.indexOf(low), manual: false, offsets: DROP_OFFSETS, alternates: low.alternates })),
-    [...lows, ...ends], { left: m.l, top: 4, right: W - m.r, bottom: pBot + 10 }, rows.map((r) => ({ x: x(r.t), y: yP(r.taiex) })),
+    [...lows, ...ends], { left: m.l, top: 4, right: W - m.r, bottom: pBot + 10 }, rows.map((r, i) => ({ x: x(i), y: yP(r.taiex) })),
     [priceTitle, lossTitle].filter((box) => box != null));
 
     // 查某一天
@@ -425,12 +430,11 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     // 游標那天在三條線上的點
     const dots = ([['taiex', yP], ['l5', yL], ['c5', yC]] as const).map(([key, y]) => ({ key, y,
       dot: svg.append('circle').attr('class', 'lb-trend-dot').attr('r', 3.5).attr('opacity', 0) }));
-    const bis = d3.bisector((r: TrendRow) => r.t).center;
-    const slotAt = (px: number) => bis(rows, x.invert(px));
-    let activeSlot = rows.findIndex((r) => r.date === selectedDay);
+    let activeSlot = selectedDay ? dayOf.get(selectedDay) ?? -1 : -1;
     let hoverSlot = -1;
-    const mark = (r: TrendRow | undefined, selected = false) => {
-      const cx = r ? x(r.t) : 0;
+    const mark = (slot: number, selected = false) => {
+      const r = rows[slot];
+      const cx = r ? x(slot) : 0;
       rule.attr('x1', cx).attr('x2', cx).attr('opacity', r ? 1 : 0).classed('lb-pick', selected);
       dots.forEach(({ key, y, dot }) => {
         const value = r?.[key];
@@ -440,7 +444,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const hide = () => {
       hoverSlot = -1;
       tip.hidden = true;
-      mark(rows[activeSlot], true);
+      mark(activeSlot, true);
     };
     const select = (slot: number, kind: ArticleKind | null = null) => {
       activeSlot = slot;
@@ -454,27 +458,28 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       if (slot === hoverSlot) return;
       hoverSlot = slot;
       const r = rows[slot];
-      mark(r);
+      mark(slot);
       const count = (n: number | null) => n == null ? '—' : n + ' 篇';
       tip.replaceChildren(make('b', '', dateW(r.date)), make('div', '', '畢業／虧損文 ' + count(r.l5)),
         make('div', '', '創作文 ' + count(r.c5)));
       tip.hidden = false;
       const k = el.clientWidth / W;
-      placeTipBeside(tip, x(r.t) * k, x(r.t) * k, el.clientWidth);
+      const center = x(slot) * k;
+      placeTipBeside(tip, center, center, el.clientWidth);
       tip.style.top = '8px';
     };
     el.tabIndex = 0;
     el.onkeydown = (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        if (activeSlot < 0) select(rows.length - 1);
+        if (activeSlot < 0) select(lastSlot);
         if (dayArticles && !dayArticles.hidden) dayArticles.click();
         return;
       }
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
       const offset = event.key === 'ArrowLeft' ? -1 : 1;
-      select(activeSlot < 0 ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, activeSlot + offset)));
+      select(activeSlot < 0 ? lastSlot : Math.max(0, Math.min(lastSlot, activeSlot + offset)));
     };
     hide();
     showDay(rows[activeSlot]);
@@ -496,7 +501,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         const plotX = (event: PointerEvent) => Math.max(m.l, Math.min(W - m.r, d3.pointer(event, node)[0]));
         const startX = plotX(evt), { pointerId } = evt;
         const drag = new AbortController();
-        const finish = (next: [Date, Date] | null = null) => {
+        const finish = (next: [number, number] | null = null) => {
           drag.abort();
           cancelDrag = undefined;
           selection.attr('width', 0);
@@ -508,8 +513,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         const release = (px: number) => {
           if (Math.abs(px - startX) <= 8) { finish(); return; }   // 沒拖動：當成點一下
           lastZoom = Date.now();
-          const a = bis(rows, x.invert(Math.min(px, startX))), b = bis(rows, x.invert(Math.max(px, startX)));
-          finish(a < b ? [rows[a].t, rows[b].t] : null);
+          const a = slotAt(Math.min(px, startX)), b = slotAt(Math.max(px, startX));
+          finish(a < b ? [start + a, start + b] : null);
         };
         const options = { capture: true, signal: drag.signal };
         window.addEventListener('pointermove', (event) => {
@@ -560,11 +565,9 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
             selectedDay = row.date;
             selectedKind = kind;
             revealDay = true;
-            if (chartWindow && +row.t >= chartWindow.start && +row.t <= chartWindow.end) dash.draw('trend-chart');
-            else {
-              const position = rows.indexOf(row);
-              setZoom([rows[Math.max(0, position - 15)].t, rows[Math.min(rows.length - 1, position + 15)].t]);
-            }
+            const position = rows.indexOf(row);
+            if (chartWindow && position >= chartWindow.start && position <= chartWindow.end) dash.draw('trend-chart');
+            else setZoom([Math.max(0, position - 15), Math.min(rows.length - 1, position + 15)]);
             dash.openSection?.('lb-trend');
           };
           name.append(date);
