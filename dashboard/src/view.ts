@@ -19,7 +19,7 @@ type Zoom = [Date, Date] | null;
 type UrlParams = Record<string, string | null>;
 type Cell = [text: string | null | undefined, value?: MaybeNumber, note?: string];
 type SignalLabels = [LampSignal, string][];
-const ranges = ['all', '3y', '1y', '6m'] as const;
+const ranges = ['all', '3y', '1y', '6m', '3m'] as const;
 type Range = typeof ranges[number];
 
 const signedReturn = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2);
@@ -45,6 +45,11 @@ function placeTipBeside(tip: HTMLElement, from: number, to: number, bound: numbe
 
 function present<T>(value: T): value is NonNullable<T> {
   return value != null;
+}
+
+function candleReadings(row: DailyRow) {
+  const candle = row.taiex_candle;
+  return candle && [['開盤', candle.open], ['最高', candle.high], ['最低', candle.low], ['收盤', row.taiex]] as const;
 }
 
 function requireElement<T extends HTMLElement>(element: Element | null | undefined, type: new () => T): T {
@@ -87,6 +92,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   registerReportStatus(dash.today, dash.dataUrl);
   registerTrend(dash, charts);   // PTT 趨勢頁（trend/）
   let sharedDay = readChartLink(new URL(location.href));
+  const priceStyle = optionalById('lb-price-style', HTMLSelectElement);
   const state: ViewState = {
     ix: sharedDay?.market ?? 'TAIEX', range: '1y',
     evsig: 'thermo95', eventIndex: 'TAIEX', eventDate: null, psig: 'creative', pevent: null,
@@ -128,6 +134,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (s === 'recent') g.append('circle').attr('cx', cx).attr('cy', cy).attr('r', Math.max(1.5, r * 0.42)).style('fill', color);
     },
   };
+  if (priceStyle) {
+    priceStyle.value = sharedDay?.candles ? 'k' : 'close';
+    priceStyle.hidden = LB.ix !== 'TAIEX';
+    priceStyle.onchange = () => dash.draw('chart');
+  }
 
   const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
   const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
@@ -1010,7 +1021,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     chartReading.replaceChildren(day, ' ' + (market === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2) +
       '・溫度 ' + (row.fear?.toFixed(1) ?? '—'));
   };
-  const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, showPick: (date: string | null) => void,
+  const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, candles: boolean, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
     const picker = dayPickers[key];
     if (!picker) throw new Error('儀表板缺少交易日選單');
@@ -1061,8 +1072,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       next.setAttribute('aria-disabled', String(selected === rows.length - 1));
       const title = document.createElement('b'); title.textContent = LB.dateW(LB.parse(row.date));
       const metrics = document.createElement('dl');
+      const close = [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', row[price]] as const;
+      const prices = (candles ? candleReadings(row) : undefined) ?? [close];
       for (const [label, value] of [
-        [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', LB.num(row[price], 2)],
+        ...prices.map(([label, value]) => [label, LB.num(value, 2)]),
         ['鄉民恐慌溫度', row.fear?.toFixed(1) ?? '—'],
         ['畢業／虧損文（近 5 日）', row.l5 + ' 篇'], ['創作文（近 5 日）', row.c5 + ' 篇'],
       ]) {
@@ -1096,7 +1109,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const shareUrl = () => {
       const row = rows[selected];
       return chartLinkUrl(new URL(location.href), {
-        key, day: row.date, market, strip: stripsOn ? 'bottom' : null,
+        key, day: row.date, market, candles, strip: stripsOn ? 'bottom' : null,
         range: [rows[0].date, rows[rows.length - 1].date],
         articles: evidence.open ? articleKindFor(key, row, articleWindow(row.date)?.posts ?? []) : null,
       });
@@ -1300,6 +1313,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   let cancelChartDrag: (() => void) | undefined;
   let resizeAfterChartDrag = false;
   const mainChart = document.getElementById('lb-main-chart');
+  const priceStyleNote = document.getElementById('lb-price-style-note');
   if (mainChart && indexRange) {
     registerChartTouch(mainChart, () => chartWindow, (start, end) => indexRange.setZoom([new Date(start), new Date(end)]),
       () => { lastZoom = Date.now(); });
@@ -1309,6 +1323,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (resized && cancelChartDrag) { resizeAfterChartDrag = true; return; }
     resizeAfterChartDrag = false;
     cancelChartDrag?.();
+    if (priceStyle) priceStyle.hidden = LB.ix !== 'TAIEX';
+    if (priceStyleNote) priceStyleNote.hidden = true;
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
     const picker = dayPickers.chart;
@@ -1329,12 +1345,20 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const full = rows;
     const shared = restoreSharedRange('chart', rows, indexRange);
     const last = rows.at(-1)?.t;
-    const back = last ? { all: null, '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1), '6m': d3.utcMonth.offset(last, -6) }[LB.range] : null;
+    const back = last ? {
+      all: null, '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1),
+      '6m': d3.utcMonth.offset(last, -6), '3m': d3.utcMonth.offset(last, -3),
+    }[LB.range] : null;
     if (back && !LB.zMain) rows = rows.filter((r) => r.t >= back);
     const zoom = LB.zMain;
     if (zoom) rows = rows.filter((r) => r.t >= zoom[0] && r.t <= zoom[1]);
     if (rows.length < 2) { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '這段期間沒有資料，請按「重設範圍」。'; el.append(p); return; }
     indexRange.sync(rows);
+    const wantCandles = LB.ix === 'TAIEX' && priceStyle?.value === 'k';
+    const candles = wantCandles ? rows.flatMap(({ t, price, taiex_candle: candle }) =>
+      candle ? [{ t, close: price, ...candle }] : []) : [];
+    const showCandles = candles.length === rows.length;
+    if (priceStyleNote) priceStyleNote.hidden = !wantCandles || showCandles;
     // 上：指數；中：鄉民恐慌溫度；下：燈號列（選了才畫）
     const strip = stripsOn ? LB.STRIP : [], stripC = LB.FAMC.bottom;
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
@@ -1343,11 +1367,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const labels = stripsOn ? strip.map((s) => s[1]).concat(['雙重確認']) : [];
     const H = (labels.length ? stripTop + labels.length * rowH : fearBottom) + 24;
     const ixName = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
+    const trackName = ixName + (showCandles ? '日 K' : '');
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', ixName + '與鄉民恐慌溫度走勢，標出溫度達 90、95 與雙重確認的事件日、大跌段、國安基金決議進場日' + (stripsOn ? '，以及各訊號亮燈日' : ''));
+      .attr('aria-label', trackName + '與鄉民恐慌溫度走勢，標出溫度達 90、95 與雙重確認的事件日、大跌段、國安基金決議進場日' + (stripsOn ? '，以及各訊號亮燈日' : ''));
     const lab = svg.append('g');
     labels.forEach((t, i) => lab.append('text').attr('y', stripTop + i * rowH + rowH - 3).style('font-size', '11px').text(t));
-    const [lo, hi] = d3.extent(rows, (r) => r.price);
+    const [lo, hi] = d3.extent(showCandles ? candles.flatMap(({ low, high }) => [low, high]) : rows.map((r) => r.price));
     if (lo == null || hi == null) return;
     const y = d3.scaleLog().domain([lo * 0.97, hi * 1.03]).range([priceH - 4, 22]);
     let ticks = y.ticks(6).filter((v) => v >= lo * 0.97 && v <= hi * 1.03);
@@ -1365,10 +1390,25 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       .call(d3.axisBottom<Date>(x).ticks(narrow ? 4 : 8).tickSizeOuter(0).tickFormat(LB.axisFormat()));
     const drops = dropsIn(e.data, rows[0].t, rows[rows.length - 1].t);
     drawDrops(svg, drops, x, m.l, W - m.r, 0, fearBottom);   // 灰色區塊一路畫到溫度區，看得出大跌時溫度有沒有衝上去
-    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(ixName + '（點）');
+    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(trackName + '（點）');
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
-    svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
-      .attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => y(r.price)));
+    if (showCandles) {
+      const dayWidth = x(new Date(+rows[0].t + 24 * 60 * 60 * 1000)) - x(rows[0].t);
+      const bodyWidth = Math.min(12, dayWidth * 0.72);
+      const marks = svg.append('g').attr('class', 'lb-candles').attr('aria-hidden', 'true')
+        .selectAll('g').data(candles).join('g')
+        .attr('transform', (r) => `translate(${x(r.t)},0)`)
+        .style('color', (r) => r.close > r.open ? 'var(--up)' : r.close < r.open ? 'var(--down)' : 'var(--ink-3)');
+      marks.append('line').attr('y1', (r) => y(r.high)).attr('y2', (r) => y(r.low))
+        .attr('stroke', 'currentColor').attr('stroke-width', Math.min(1, bodyWidth));
+      marks.append('rect').attr('x', -bodyWidth / 2).attr('width', bodyWidth)
+        .attr('y', (r) => y(Math.max(r.open, r.close)))
+        .attr('height', (r) => Math.max(1, Math.abs(y(r.open) - y(r.close))))
+        .attr('fill', 'currentColor');
+    } else {
+      svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
+        .attr('d', d3.line<typeof rows[number]>().x((r) => x(r.t)).y((r) => y(r.price)));
+    }
     const yT = d3.scaleLinear().domain([0, 100]).range([fearBottom, fearTop]);
     const fearRows = rows.filter((r): r is typeof r & { fear: number } => r.fear != null);
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data([0, 50, 100]).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yT).attr('y2', yT);
@@ -1477,7 +1517,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const t = date ? LB.parse(date) : null;
       pick.attr('opacity', t && t >= rows[0].t && t <= rows[rows.length - 1].t ? 1 : 0).attr('x1', t ? x(t) : 0).attr('x2', t ? x(t) : 0);
     };
-    const selectDay = connectDayPicker('chart', rows, LB.ix, showPick, shared);
+    const selectDay = connectDayPicker('chart', rows, LB.ix, showCandles, showPick, shared);
     chartEvents(el, [...ev, ...drops, ...funds.map((f) => f.event), ...legacy.map((l) => l.event)], LB.ix, (date) => {
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
@@ -1542,7 +1582,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tip.replaceChildren();
         const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
         const titles = lossTitles(r.date, r.l5);
-        [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2), r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —',
+        const readings = showCandles ? candleReadings(r)?.map(([label, value]) => label + ' ' + LB.num(value, 2)) : undefined;
+        const priceLines = readings
+          ? [readings.slice(0, 2).join('・'), readings.slice(2).join('・')]
+          : [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2)];
+        [...priceLines, r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —',
           '創作文 5 日 ' + r.c5 + ' 篇' + (r.cheat != null ? '（熱度 ' + r.cheat + '）' : '') + '・畢業文 5 日 ' + r.l5 + ' 篇',
           titles ? '畢業文：' + titles : '', r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : '', r.f_bigdrop === 1 ? '對照（不計分）：加權單日跌 ≥3%' : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         const ri = rows.indexOf(r), near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];

@@ -38,7 +38,7 @@
   （2026/12/2 起；之前只看是否滿 10 個交易日，燈沒熄也會再記一筆）。回測期間 2019/1 起（之前的資料只用來算門檻）。
 另印出外資、違約「未正規化」版本的結果，方便比較。
 """
-import sys, os, json, csv, glob, random, bisect, re, statistics as st, datetime as dt, collections
+import sys, os, json, csv, glob, random, bisect, re, statistics as st, datetime as dt, collections, math
 
 D, OUT = sys.argv[1], sys.argv[2]
 SRC = open(os.path.abspath(__file__), encoding="utf-8").read()
@@ -51,7 +51,18 @@ def load_px(paths):
     out = {}
     for p in paths:
         if os.path.exists(p):
-            for r in csv.DictReader(open(p)): out[dt.date.fromisoformat(r["date"])] = (float(r["open"]), float(r["close"]))
+            with open(p, newline="") as file:
+                for row in csv.DictReader(file):
+                    opened, close = float(row["open"]), float(row["close"])
+                    candle = None
+                    try:
+                        high, low = float(row.get("high", "")), float(row.get("low", ""))
+                    except (TypeError, ValueError):
+                        pass
+                    else:
+                        if 0 < low <= opened <= high and low <= close <= high and math.isfinite(high):
+                            candle = {"open": opened, "high": high, "low": low}
+                    out[dt.date.fromisoformat(row["date"])] = (opened, close, candle)
     return out
 tw = load_px([f"{D}/taiex.csv"]); tp = load_px([f"{D}/tpex_early.csv", f"{D}/tpex.csv"])
 turn = {dt.date.fromisoformat(r["date"]): int(r["turnover"]) for r in csv.DictReader(open(f"{D}/turnover.csv"))}
@@ -552,6 +563,9 @@ for i in range(start, N):
     row = {"date": days[i].isoformat(), "taiex": PX["TAIEX"][1][i], "tpex": PX["TPEx"][1][i], "score": score[i], "gscore": gscore[i], "wscore": wscore[i],
            "fear": None if fear[i] is None else round(fear[i], 1), "c5": c5c[i], "l5": l5c[i], "f_dual": int(flag["dual"][i]),
            "cheat": None if ch5[i] is None else round(ch5[i] * 100, 1)}
+    candle = tw[days[i]][2]
+    if candle is not None:
+        row["taiex_candle"] = candle
     row.update({f"f_{k}": int(flag[k][i]) for k in BOT + TOP + WARN + ["bigdrop"]})
     if fear_ref[i] is not None: row["fear_ref"] = round(fear_ref[i], 1)   # 只有試算溫度那一段才有
     daily.append(row)
