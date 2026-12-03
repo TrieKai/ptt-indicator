@@ -25,6 +25,7 @@
           <option value="custom" disabled hidden>自訂期間</option>
         </select>
         <button type="button" class="lb-btn" id="lb-trend-zreset" hidden>重設範圍</button>
+        <p class="lb-cap lb-trend-range-label" id="lb-trend-date-range" role="status"></p>
       </div>
       <div class="lb-legend">
         <span><i class="lb-trend-key lb-trend-key--loss" aria-hidden="true"></i>畢業／虧損文</span>
@@ -33,8 +34,14 @@
         <span><i class="lb-trend-key lb-trend-key--band" aria-hidden="true"></i>創作文的平常範圍</span>
         <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
       </div>
-      <p class="lb-cap lb-chart-hint" id="lb-trend-hint"><span class="lb-hint-touch">雙指縮放、左右拖動看不同時段；點一下查那天。</span><span class="lb-hint-mouse">游標移到圖上查那天；按住滑鼠左右拖曳可放大。</span></p>
-      <div class="lb-chart dash-skeleton" id="lb-trend-chart" data-draw="trend-chart" data-source="daily events" aria-describedby="lb-trend-hint"></div>
+      <p class="lb-cap lb-chart-hint" id="lb-trend-hint">點圖選日期。<span class="lb-hint-touch">雙指縮放，左右拖動。</span><span class="lb-hint-mouse">拖曳可放大。</span><span class="lb-sr">用左右方向鍵選日期，按 Enter 看這 5 日文章。</span></p>
+      <div class="lb-chart-flow">
+        <div class="lb-chart dash-skeleton" id="lb-trend-chart" role="group" aria-label="篇數走勢交易日" data-draw="trend-chart" data-source="daily events" aria-describedby="lb-trend-hint"></div>
+        <div class="lb-chart-selection lb-trend-selection" id="lb-trend-selection" hidden>
+          <div class="lb-trend-reading" role="status"></div>
+          <a class="lb-btn" hidden>看這 5 日文章</a>
+        </div>
+      </div>
       <details class="lb-more">
         <summary>圖表說明</summary>
         <p>上方是加權指數（對數刻度），灰色區塊是大跌段：加權比 60 日高點跌 10% 以上的每一次，從高點畫到最低收盤，最低點旁標這段的跌幅，跟首頁走勢圖相同。中間是畢業／虧損文、下方是創作文，都是近 5 個交易日的篇數。畢業／虧損文是鄉民自己做多、真的賠錢賣出的心得文，由 AI 讀內文和推文判斷（規則見<a href="method/#lb-def-ptt">方法與來源</a>）；虛線是 2 篇，也是雙重確認的畢業文門檻。</p>
@@ -45,6 +52,7 @@
 
     <section class="lb-sec" id="lb-trend-waves">
       <h2>跟過去幾次比</h2>
+      <p class="lb-cap">點日期在篇數走勢上查看那一天。</p>
       <div data-draw="trend-waves" data-source="daily">—</div>
       <p class="lb-cap">「加權距高點」是那天加權指數比前 60 個交易日的最高收盤低多少。創作文的高峰相隔 20 個交易日以上才算另一次；畢業文達 2 篇的日子相隔 20 個交易日以內算同一波，列出那一波篇數最多的一天。2020 年 7 月的創作文是〔創作〕分類剛出現的時候，還沒有一年的資料可以比。</p>
     </section>

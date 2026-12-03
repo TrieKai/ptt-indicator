@@ -306,6 +306,7 @@
   .lb-table th.lb-hl, .lb-table td.lb-hl { background: var(--panel-2); font-weight: 700; }
   .lb-table th.lb-hl { color: var(--ink); }
   .lb-colbtn { display: none; }
+  .lb-summary-toggle, .lb-table .lb-summary-row-detail { display: none; }
   .lb-table tr.lb-click { cursor: pointer; }
   .lb-table tr.lb-click:hover td, .lb-table tr.lb-click:focus-visible td { background: var(--panel-2); }
   .lb-table tr.lb-now td { background: var(--wash-blue); font-weight: 700; }
@@ -317,6 +318,8 @@
   .lb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   #lb-ev-table .lb-event-value, #lb-ev-table .lb-event-progress { white-space: normal; }
   .lb-row-link { display: block; width: fit-content; font-size: var(--fs-cap); color: var(--ink-2); }
+  .lb-event-links { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 4px; }
+  .lb-event-links a { white-space: nowrap; }
   .lb-table tr.lb-event-match td { background: var(--wash-blue); }
   .lb-table tr.lb-event-match:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
   .lb-evidence a { color: var(--ink-2); }
@@ -446,7 +449,7 @@
             padding: 8px 10px; font-size: var(--fs-cap); line-height: 1.55; max-width: 280px; z-index: 3; }
   .lb-tip b { font-weight: 700; }
   .lb-chart > .lb-tip { max-width: min(280px, 100%); box-sizing: border-box; }
-  #lb-main-chart > .lb-tip { inline-size: max-content; max-inline-size: min(220px, 100%); font-variant-numeric: tabular-nums; }
+  :is(#lb-main-chart, #lb-trend-chart) > .lb-tip { inline-size: max-content; max-inline-size: min(220px, 100%); font-variant-numeric: tabular-nums; }
   .lb-main-tip-date { color: var(--ink-2); }
   .lb-main-tip-event { margin-top: 4px; color: var(--ink-2); }
   .lb-tip div { text-wrap: pretty; }
@@ -461,6 +464,10 @@
 
   /* PTT 趨勢（trend/）：畢業文與創作文趨勢 */
   .lb-trend-cutoff { margin: -6px 0 16px; }
+  .lb-trend-range-label { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+  .lb-trend-reading { min-width: 0; }
+  .lb-trend-reading .lb-trend-day-context { margin-top: 2px; }
+  .lb-trend-selection .lb-btn { flex-shrink: 0; }
   .lb-trend-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 16px 32px; }   /* 加權只當對照，欄位窄一點 */
   .lb-trend-cell { display: grid; align-content: start; gap: 2px; min-width: 0; }
   .lb-trend-cell + .lb-trend-cell { border-left: 1px solid var(--rule); padding-left: 32px; }
@@ -491,6 +498,8 @@
   .lb-trend-bars li { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 2.2em; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--rule-2); font-size: var(--fs-sm); }
   .lb-trend-bars li.is-now { border-top: 0; border-bottom: 1px solid var(--rule-ink); font-weight: 700; }
   .lb-trend-bar-label small { display: block; font-size: var(--fs-cap); font-weight: 400; color: var(--ink-3); line-height: 1.4; }
+  .lb-trend-wave-date { font: inherit; color: var(--ink); background: none; border: 0; padding: 5px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.16em; }
+  @media (pointer: coarse) { .lb-trend-wave-date { min-height: 44px; } }
   .lb-trend-bar { height: 12px; background: var(--panel-2); }
   .lb-trend-bar i { display: block; height: 100%; background: var(--lamp-off); }
   .lb-trend-bars li.is-now .lb-trend-bar i { background: var(--lamp-blue); }
@@ -522,6 +531,17 @@
     :is([data-backtest-summary], #lb-ev-table).lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
     #lb-ev-table.lb-compact th .lb-event-value { display: inline; }
     #lb-ev-table.lb-compact td .lb-event-value { display: block; }
+    .lb-compact .lb-summary-name { display: none; }
+    .lb-compact .lb-summary-toggle { display: block; text-align: left; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+    .lb-summary-toggle::before { content: ''; display: inline-block; margin-right: 6px; border: 4px solid transparent; border-right: 0; border-left-color: var(--lamp-blue); }
+    .lb-summary-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+    .lb-compact .lb-summary-row-detail:not([hidden]) { display: table-row; }
+    .lb-compact .lb-summary-row-detail td:first-child { position: static; max-width: none; background: var(--panel-2); padding: 12px 10px; }
+    .lb-summary-row-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
+    .lb-summary-row-detail dt, .lb-summary-row-detail small { font-size: var(--fs-cap); color: var(--ink-3); overflow-wrap: anywhere; }
+    .lb-summary-row-detail dd { margin: 1px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lb-summary-row-detail small { display: block; font-weight: 400; }
+    .lb-summary-row-detail a { display: inline-block; margin-top: 9px; }
   }
   @media (max-width: 960px) {
     .lb-today-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "reading" "fams" "links"; grid-template-rows: none; row-gap: 20px; }

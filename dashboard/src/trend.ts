@@ -2,6 +2,8 @@
 // 三個區塊：現在（三格）、篇數走勢（指數、畢業文、創作文三條）、跟過去幾次比（橫條）。
 import type { DailyRow, EventRow } from './data.ts';
 import type { Dashboard } from './runtime.ts';
+import { chartLinkUrl } from './chart-link.ts';
+import type { ArticleKind } from './chart-link.ts';
 import { pageUrl } from './pages.ts';
 import { drawChartLabels } from './chart-labels.ts';
 import { registerChartTouch } from './chart-touch.ts';
@@ -129,9 +131,16 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   const rangeSelect = document.getElementById('lb-trend-range');
   const resetButton = document.getElementById('lb-trend-zreset');
   const chartBox = document.getElementById('lb-trend-chart');
+  const rangeLabel = document.getElementById('lb-trend-date-range');
+  const daySummary = document.getElementById('lb-trend-selection');
+  const dayReading = daySummary?.querySelector('.lb-trend-reading');
+  const dayArticles = daySummary?.querySelector('a');
   let lastRange = rangeSelect instanceof HTMLSelectElement ? rangeSelect.value : '1y';
   let zoom: [Date, Date] | null = null;
   let chartWindow: ChartWindow | null = null;
+  let selectedDay: string | null = null;
+  let selectedKind: ArticleKind | null = null;
+  let revealDay = false;
   let lastZoom = 0;   // 剛放大完的那一下不要當成「點一下查那天」
   let cancelDrag: (() => void) | undefined;
   const setZoom = (next: [Date, Date] | null) => {
@@ -149,8 +158,31 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     setZoom(null);
     if (rangeSelect instanceof HTMLSelectElement) rangeSelect.focus();   // 按鈕按完會藏起來，焦點交給期間選單
   });
-  if (chartBox) registerChartTouch(chartBox, () => chartWindow, (start, end) => setZoom([new Date(start), new Date(end)]),
-    () => { lastZoom = Date.now(); });
+  if (chartBox) {
+    chartBox.addEventListener('pointerdown', () => { lastZoom = 0; });
+    registerChartTouch(chartBox, () => chartWindow, (start, end) => setZoom([new Date(start), new Date(end)]), () => { lastZoom = Date.now(); });
+  }
+  const showDay = (row: TrendRow | undefined) => {
+    if (!daySummary || !dayReading || !dayArticles) return;
+    daySummary.hidden = !row;
+    dayArticles.hidden = !row || (row.l5 == null && row.c5 == null);
+    if (!row) return;
+    const count = (value: number | null) => value == null ? '—' : value + ' 篇';
+    const reading = make('p', 'lb-cap');
+    reading.append(make('b', '', dateW(row.date)),
+      make('span', '', '畢業／虧損文 ' + count(row.l5)), make('span', '', '創作文 ' + count(row.c5)));
+    const context = make('p', 'lb-cap lb-trend-day-context');
+    context.append(make('span', '', '加權收盤 ' + num(row.taiex, 2)),
+      make('span', '', '距 60 日高點 ' + pct(row.dd)));
+    if (row.c5 != null) context.append(make('span', '', '創作文平常範圍 ' +
+      (row.low != null && row.p90 != null ? row.low + '–' + row.p90 + ' 篇' : '資料未滿一年')));
+    dayReading.replaceChildren(reading, context);
+    if (!dayArticles.hidden) {
+      const kind = selectedKind ?? (row.c5 ? 'creative' : 'loss');
+      dayArticles.href = chartLinkUrl(pageUrl('index'), { key: 'chart', day: row.date, market: 'TAIEX',
+        range: null, strip: null, articles: kind });
+    }
+  };
 
   dash.draw('trend-now', (el) => {
     const d = dash.data('daily');
@@ -213,6 +245,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
 
   dash.draw('trend-chart', (el) => {
     const d = dash.data('daily'), e = dash.data('events');
+    cancelDrag?.();
+    chartWindow = null;
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const d3 = charts();
     const all = derive(d.data);
@@ -220,10 +254,18 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const back = lastRange === '6m' ? d3.utcMonth.offset(end, -6) : lastRange === '3y' ? d3.utcYear.offset(end, -3) : lastRange === 'all' ? null : d3.utcYear.offset(end, -1);
     const span = zoom;
     const rows = span ? all.filter((r) => r.t >= span[0] && r.t <= span[1]) : back ? all.filter((r) => r.t >= back) : all;
-    cancelDrag?.();
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
-    if (rows.length < 2) { failed(el, '這段期間沒有資料，請按「重設範圍」。'); return; }
+    if (rows.length < 2) {
+      el.removeAttribute('tabindex');
+      el.onkeydown = null;
+      if (rangeLabel) rangeLabel.textContent = '';
+      showDay(undefined);
+      failed(el, '這段期間沒有資料，請按「重設範圍」。');
+      return;
+    }
+    const rangeText = slash(rows[0].date) + ' – ' + slash(rows[rows.length - 1].date);
+    if (rangeLabel && rangeLabel.textContent !== rangeText) rangeLabel.textContent = rangeText;
 
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
     const priceH = narrow ? 84 : 116, lossH = narrow ? 102 : 122, creH = narrow ? 134 : 166, gap = 34;
@@ -377,34 +419,70 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     // 查某一天
     const tip = make('div', 'lb-tip');
     tip.hidden = true;
-    tip.setAttribute('role', 'status');
+    tip.setAttribute('aria-hidden', 'true');
     el.append(tip);
     const rule = svg.append('line').attr('y1', pTop - 4).attr('y2', H - 20).style('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
     // 游標那天在三條線上的點
     const dots = ([['taiex', yP], ['l5', yL], ['c5', yC]] as const).map(([key, y]) => ({ key, y,
       dot: svg.append('circle').attr('class', 'lb-trend-dot').attr('r', 3.5).attr('opacity', 0) }));
-    const hide = () => { tip.hidden = true; rule.attr('opacity', 0); dots.forEach(({ dot }) => dot.attr('opacity', 0)); };
     const bis = d3.bisector((r: TrendRow) => r.t).center;
-    const show = (px: number) => {
-      const r = rows[bis(rows, x.invert(px))];
-      rule.attr('x1', x(r.t)).attr('x2', x(r.t)).attr('opacity', 1);
+    const slotAt = (px: number) => bis(rows, x.invert(px));
+    let activeSlot = rows.findIndex((r) => r.date === selectedDay);
+    let hoverSlot = -1;
+    const mark = (r: TrendRow | undefined, selected = false) => {
+      const cx = r ? x(r.t) : 0;
+      rule.attr('x1', cx).attr('x2', cx).attr('opacity', r ? 1 : 0).classed('lb-pick', selected);
       dots.forEach(({ key, y, dot }) => {
-        const value = r[key];
-        dot.attr('opacity', value == null ? 0 : 1).attr('cx', x(r.t)).attr('cy', value == null ? 0 : y(value));
+        const value = r?.[key];
+        dot.attr('opacity', value == null ? 0 : 1).attr('cx', cx).attr('cy', value == null ? 0 : y(value));
       });
-      tip.replaceChildren(make('b', '', dateW(r.date)));
-      const creative = r.c5 == null ? '創作文：〔創作〕分類 2020/3/19 才出現'
-        : '創作文 5 日 ' + r.c5 + ' 篇' + (r.low != null && r.p90 != null ? '（平常 ' + r.low + '–' + r.p90 + ' 篇）' : '（還沒有一年的資料可比）');
-      [
-        '加權 ' + num(r.taiex, 2) + '（距 60 日高點 ' + pct(r.dd) + '）',
-        r.l5 == null ? '畢業／虧損文：2019 年 3 月以前沒有文章資料' : '畢業／虧損文 5 日 ' + r.l5 + ' 篇',
-        creative,
-      ].forEach((t) => tip.append(make('div', '', t)));
+    };
+    const hide = () => {
+      hoverSlot = -1;
+      tip.hidden = true;
+      mark(rows[activeSlot], true);
+    };
+    const select = (slot: number, kind: ArticleKind | null = null) => {
+      activeSlot = slot;
+      selectedDay = rows[slot].date;
+      selectedKind = kind;
+      hide();
+      showDay(rows[slot]);
+    };
+    const show = (px: number) => {
+      const slot = slotAt(px);
+      if (slot === hoverSlot) return;
+      hoverSlot = slot;
+      const r = rows[slot];
+      mark(r);
+      const count = (n: number | null) => n == null ? '—' : n + ' 篇';
+      tip.replaceChildren(make('b', '', dateW(r.date)), make('div', '', '畢業／虧損文 ' + count(r.l5)),
+        make('div', '', '創作文 ' + count(r.c5)));
       tip.hidden = false;
       const k = el.clientWidth / W;
-      placeTipBeside(tip, px * k, x(r.t) * k, el.clientWidth);
+      placeTipBeside(tip, x(r.t) * k, x(r.t) * k, el.clientWidth);
       tip.style.top = '8px';
     };
+    el.tabIndex = 0;
+    el.onkeydown = (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (activeSlot < 0) select(rows.length - 1);
+        if (dayArticles && !dayArticles.hidden) dayArticles.click();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const offset = event.key === 'ArrowLeft' ? -1 : 1;
+      select(activeSlot < 0 ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, activeSlot + offset)));
+    };
+    hide();
+    showDay(rows[activeSlot]);
+    if (revealDay) {
+      revealDay = false;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'center' });
+    }
     // 電腦：按住滑鼠左右拖曳放大（手機的雙指縮放在 chart-touch.ts）
     const selection = svg.append('rect').attr('y', pTop - 4).attr('height', H - 20 - (pTop - 4)).attr('width', 0)
       .style('fill', 'var(--cds-chart-muted)').style('pointer-events', 'none').attr('opacity', 0.35);
@@ -445,7 +523,11 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         window.addEventListener('blur', () => finish(), { signal: drag.signal });
       })
       .on('pointermove', (evt: PointerEvent) => { if (evt.pointerType !== 'touch' && !cancelDrag) show(d3.pointer(evt)[0]); })
-      .on('click', (evt: MouseEvent) => { if (Date.now() - lastZoom > 400) show(d3.pointer(evt)[0]); })
+      .on('click', (evt: MouseEvent) => {
+        if (Date.now() - lastZoom < 400) return;
+        const [px, py] = d3.pointer(evt);
+        select(slotAt(px), py >= cTop - 15 ? 'creative' : py >= lTop - 15 ? 'loss' : null);
+      })
       .on('pointerleave', (evt: PointerEvent) => { if (evt.pointerType !== 'touch' && !cancelDrag) hide(); });
   });
 
@@ -457,14 +539,32 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     const wrap = make('div', 'lb-trend-waves');
-    const list = (title: string, now: number, past: TrendRow[], value: (r: TrendRow) => number) => {
+    const list = (title: string, now: number, past: TrendRow[], kind: ArticleKind, value: (r: TrendRow) => number) => {
       const box = make('div', 'lb-trend-list');
       const ul = make('ul', 'lb-trend-bars');
       const max = Math.max(now, ...past.map(value), 1);
-      const item = (label: string, note: string, v: number, current: boolean) => {
+      const item = (row: TrendRow, v: number, current: boolean) => {
         const li = make('li', current ? 'is-now' : '');
-        const name = make('span', 'lb-trend-bar-label', label);
-        name.append(make('small', '', note));
+        const name = make('span', 'lb-trend-bar-label');
+        if (current) name.append('現在（' + md(row.date) + '）');
+        else {
+          const date = make('button', 'lb-trend-wave-date', slash(row.date));
+          date.type = 'button';
+          date.setAttribute('aria-label', '在篇數走勢查看 ' + slash(row.date));
+          date.onclick = () => {
+            selectedDay = row.date;
+            selectedKind = kind;
+            revealDay = true;
+            if (chartWindow && +row.t >= chartWindow.start && +row.t <= chartWindow.end) dash.draw('trend-chart');
+            else {
+              const position = rows.indexOf(row);
+              setZoom([rows[Math.max(0, position - 15)].t, rows[Math.min(rows.length - 1, position + 15)].t]);
+            }
+            dash.openSection?.('lb-trend');
+          };
+          name.append(date);
+        }
+        name.append(make('small', '', '加權距高點 ' + pct(row.dd)));
         const bar = make('span', 'lb-trend-bar');
         const fill = make('i');
         fill.style.width = (v / max * 100).toFixed(1) + '%';
@@ -472,14 +572,14 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         li.append(name, bar, make('b', '', String(v)));
         ul.append(li);
       };
-      item('現在（' + md(last.date) + '）', '加權距高點 ' + pct(last.dd), now, true);
-      past.forEach((r) => item(slash(r.date), '加權距高點 ' + pct(r.dd), value(r), false));
+      item(last, now, true);
+      past.forEach((r) => item(r, value(r), false));
       box.append(make('h3', '', title), ul);
       wrap.append(box);
     };
     const peaks = creativePeaks(rows), waves = lossWaves(rows);
-    list('創作文：5 日篇數最多的 ' + peaks.length + ' 次', last.c5 ?? 0, peaks, (r) => r.c5 ?? 0);
-    list('畢業／虧損文：5 日達 ' + LOSS_LINE + ' 篇的 ' + waves.length + ' 波', last.l5 ?? 0, waves, (r) => r.l5 ?? 0);
+    list('創作文：5 日篇數最多的 ' + peaks.length + ' 次', last.c5 ?? 0, peaks, 'creative', (r) => r.c5 ?? 0);
+    list('畢業／虧損文：5 日達 ' + LOSS_LINE + ' 篇的 ' + waves.length + ' 波', last.l5 ?? 0, waves, 'loss', (r) => r.l5 ?? 0);
     el.append(wrap);
   });
 }

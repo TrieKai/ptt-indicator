@@ -1033,7 +1033,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     input.min = rows[0].date;
     input.max = rows[rows.length - 1].date;
     details.hidden = false;
-    if (link) {
+    if (link && (!link.showPlot || selected < 0)) {
       details.open = true;
       if (selected >= 0 && link.articles) {
         dayKind[key] = link.articles;
@@ -1631,6 +1631,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       hoverSlot = -1;
     };
     el.tabIndex = 0;
+    if (shared?.showPlot) requestAnimationFrame(() => {
+      if (location.hash !== '#' + el.id) return;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'center' });
+    });
     el.onkeydown = (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -1798,6 +1803,62 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       cell.append(detail);
     }
   });
+  const addSummaryDetails = (row: HTMLTableRowElement, headers: HTMLCollectionOf<HTMLTableCellElement>, fields: Cell[]) => {
+    const first = row.cells[0], name = fields[0][0] ?? '';
+    const label = document.createElement('span'); label.className = 'lb-summary-name';
+    const note = first.querySelector('.lb-cell-note');
+    label.append(...[...first.childNodes].filter((node) => node !== note));
+    const topic = label.querySelector('a');
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'lb-summary-toggle';
+    button.append(...keepTail(name));
+    button.setAttribute('aria-label', '查看' + name + '的完整回測');
+    button.setAttribute('aria-expanded', 'false');
+    first.prepend(label, button);
+
+    const detail = document.createElement('tr'); detail.className = 'lb-summary-row-detail'; detail.hidden = true;
+    detail.id = row.closest('section')?.id + '-detail-' + row.dataset.key?.split(',')[0];
+    const cell = detail.insertCell();
+    const columns = [...headers];
+    cell.colSpan = columns.filter((column) => !column.classList.contains('lb-minor')).length;
+    row.after(detail);
+    button.setAttribute('aria-controls', detail.id);
+    button.onclick = () => {
+      if (!detail.hidden) {
+        detail.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      const previous = row.parentElement?.querySelector<HTMLTableRowElement>('.lb-summary-row-detail:not([hidden])');
+      if (previous) {
+        previous.hidden = true;
+        previous.previousElementSibling?.querySelector('.lb-summary-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+      if (!cell.hasChildNodes()) {
+        const readings = document.createElement('dl');
+        fields.slice(1).forEach(([text, value, detailNote], i) => {
+          const header = columns[i + 1];
+          const item = document.createElement('div'), term = document.createElement('dt'), data = document.createElement('dd');
+          term.textContent = header.textContent?.trim() ?? '';
+          data.textContent = text ?? '';
+          if (value != null) data.className = LB.cls(value);
+          const annotation = header.dataset.field === 'excess20' ? '比配對日多或少的百分點' : i > 0 ? detailNote : '';
+          item.append(term, data);
+          if (annotation) {
+            const help = document.createElement('small'); help.textContent = annotation; data.append(help);
+          }
+          readings.append(item);
+        });
+        cell.append(readings);
+        if (topic) {
+          const link = topic.cloneNode(true) as HTMLAnchorElement;
+          link.textContent = '查看雙重確認的達標條件';
+          cell.append(link);
+        }
+      }
+      detail.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+    };
+  };
   const sampleNote = (n: MaybeNumber) => n == null ? '' : n + ' 筆';
   // p 值由 4000 次隨機抽樣估計，資料存到小數 3 位：不到 0.0005 會存成 0，顯示「<0.001」，不寫成「0.000」
   const pValue = (p: MaybeNumber) => p == null ? '—' : p < 0.0005 ? '<0.001' : p.toFixed(3);
@@ -1826,10 +1887,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     orderOf(el.dataset.side).forEach((k) => {
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
-      writeCells(tr, headers, [[r.name], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
+      const fields: Cell[] = [[r.name], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
         [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [pValue(r.p20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)],
-        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [pValue(r.p60)]]);
+        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [pValue(r.p60)]];
+      writeCells(tr, headers, fields);
       linkTotalEvents(tr.cells[1], r);
+      addSummaryDetails(tr, headers, fields);
     });
   });
 
@@ -1997,6 +2060,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (evidence) sc.append(evidence);
       }
       const date = eventArticlePeriod(r.signal, r.date);
+      const links = document.createElement('div'); links.className = 'lb-event-links';
+      const chartLink = document.createElement('a'); chartLink.className = 'lb-row-link'; chartLink.textContent = '回走勢看當天';
+      chartLink.setAttribute('aria-label', '回走勢看 ' + displayDate(r.date));
+      chartLink.href = chartLinkUrl(sectionBase('lb-thermo'), { key: 'chart', day: r.date, market: LB.eventIndex,
+        strip: null, range: null, articles: null, showPlot: true });
+      links.append(chartLink);
+      dateCell.append(links);
       if (date) {
         const postSignal = r.signal;
         const isPtt = isOption(postSignals, postSignal);
@@ -2005,9 +2075,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = isPtt ? '看文章' : '看 5 日文章';
         link.setAttribute('aria-label', link.textContent + '（' + displayDate(r.date) + '）');
         link.href = sectionUrl('lb-posts', { ...params, post: category, date }).href;
-        tr.cells[0].append(link);
+        links.append(link);
         const open = (evt: MouseEvent) => {
-          if (nativeClick(evt)) return;
+          const target = evt.target instanceof Element ? evt.target.closest('a') : null;
+          if (nativeClick(evt) || (target && target !== link)) return;
           evt.preventDefault();
           goPosts(category, date, params);
         };
@@ -2169,13 +2240,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const now_ = k === 'dual' ? dr?.value === 1 : k === cur;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (now_) tr.className = 'lb-now';
-      writeCells(tr, headers, [
+      const fields: Cell[] = [
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
         [LB.pct0(r.win20)], [excessPoints(r.excess20), r.excess20],
         [LB.pct0(r.beat20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
         [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
-      ]);
+      ];
+      writeCells(tr, headers, fields);
       linkTotalEvents(tr.cells[1], r);
       if (k === 'dual') {
         const link = document.createElement('a');
@@ -2184,6 +2256,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         link.addEventListener('click', (event) => { if (!nativeClick(event) && dualDetails) dualDetails.open = true; });
         tr.cells[0].replaceChildren(link);
       }
+      addSummaryDetails(tr, headers, fields);
     });
   });
 
