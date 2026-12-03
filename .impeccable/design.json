@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T08:07:45+00:00",
+  "generatedAt": "2026-12-03T03:46:06+00:00",
   "title": "Design System: 台股落底訊號回測",
   "extensions": {
     "colorMeta": {
@@ -708,6 +708,66 @@
           "#d4d6d9",
           "#f2f2f3"
         ]
+      },
+      "col-today": {
+        "role": "neutral",
+        "displayName": "Latest Trading Day Column",
+        "canonical": "#eceff4",
+        "tonalRamp": [
+          "oklch(15% 0.0026 260.7)",
+          "oklch(26% 0.0041 260.7)",
+          "oklch(38% 0.0056 260.7)",
+          "oklch(50% 0.0067 260.7)",
+          "oklch(62% 0.0074 260.7)",
+          "oklch(74% 0.0060 260.7)",
+          "oklch(86% 0.0041 260.7)",
+          "oklch(95% 0.0022 260.7)"
+        ]
+      },
+      "col-today-dark": {
+        "role": "neutral",
+        "displayName": "Latest Trading Day Column (dark)",
+        "canonical": "#272c34",
+        "tonalRamp": [
+          "oklch(15% 0.0057 259.8)",
+          "oklch(26% 0.0089 259.8)",
+          "oklch(38% 0.0122 259.8)",
+          "oklch(50% 0.0146 259.8)",
+          "oklch(62% 0.0163 259.8)",
+          "oklch(74% 0.0130 259.8)",
+          "oklch(86% 0.0089 259.8)",
+          "oklch(95% 0.0049 259.8)"
+        ]
+      },
+      "drop": {
+        "role": "neutral",
+        "displayName": "Drawdown Band",
+        "canonical": "#e4e6eb",
+        "tonalRamp": [
+          "oklch(15% 0.0025 268.5)",
+          "oklch(26% 0.0039 268.5)",
+          "oklch(38% 0.0053 268.5)",
+          "oklch(50% 0.0064 268.5)",
+          "oklch(62% 0.0071 268.5)",
+          "oklch(74% 0.0057 268.5)",
+          "oklch(86% 0.0039 268.5)",
+          "oklch(95% 0.0021 268.5)"
+        ]
+      },
+      "drop-dark": {
+        "role": "neutral",
+        "displayName": "Drawdown Band (dark)",
+        "canonical": "#323840",
+        "tonalRamp": [
+          "oklch(15% 0.0057 255.6)",
+          "oklch(26% 0.0090 255.6)",
+          "oklch(38% 0.0122 255.6)",
+          "oklch(50% 0.0147 255.6)",
+          "oklch(62% 0.0163 255.6)",
+          "oklch(74% 0.0130 255.6)",
+          "oklch(86% 0.0090 255.6)",
+          "oklch(95% 0.0049 255.6)"
+        ]
       }
     },
     "typographyMeta": {
@@ -746,6 +806,22 @@
       "lamp-label": {
         "displayName": "Lamp label",
         "purpose": "Names under lamps and matrix date headers."
+      },
+      "display-sm": {
+        "displayName": "Display small",
+        "purpose": "鄉民恐慌溫度 reading at widths up to 720px."
+      },
+      "display-xs": {
+        "displayName": "Display extra small",
+        "purpose": "鄉民恐慌溫度 reading at widths up to 360px."
+      },
+      "score-sm": {
+        "displayName": "Score small",
+        "purpose": "Mobile family-score typography token."
+      },
+      "lamp-label-sm": {
+        "displayName": "Lamp label small",
+        "purpose": "Compact lamp-label typography token."
       }
     },
     "shadows": [
@@ -765,12 +841,30 @@
         "name": "state-150",
         "value": "150ms ease-out",
         "purpose": "Nav hover colours and disclosure-triangle rotation. All transitions are removed under prefers-reduced-motion."
+      },
+      {
+        "name": "share-popover",
+        "value": "160ms ease-out",
+        "purpose": "Desktop share dialog fades in and moves 4px into place."
+      },
+      {
+        "name": "share-sheet",
+        "value": "200ms ease-out",
+        "purpose": "Mobile share sheet rises 32px from the bottom."
       }
     ],
     "breakpoints": [
       {
         "name": "stack",
         "value": "1080px"
+      },
+      {
+        "name": "today-stack",
+        "value": "960px"
+      },
+      {
+        "name": "backtest-compact",
+        "value": "860px"
       },
       {
         "name": "phone",
@@ -824,7 +918,7 @@
       "kind": "button",
       "refersTo": "button",
       "description": "Quiet bordered controls for index switch, range and zoom reset.",
-      "html": "<span class=\"ds-bar\"><select class=\"ds-ctl ds-sel\"><option>加權指數</option></select><button class=\"ds-ctl ds-btn\" type=\"button\">重設縮放</button></span>",
+      "html": "<span class=\"ds-bar\"><select class=\"ds-ctl ds-sel\"><option>加權指數</option></select><button class=\"ds-ctl ds-btn\" type=\"button\">重設範圍</button></span>",
       "css": ".ds-bar{display:inline-flex;gap:8px;align-items:center}.ds-ctl{font-family:\"Noto Sans TC\",system-ui,sans-serif;font-size:.875rem;color:var(--ink,#1c1f24);background:var(--panel,#fff);border:1px solid var(--rule,#d2d5db);border-radius:4px;min-height:34px;box-sizing:border-box}.ds-ctl:hover{border-color:var(--ink-3,#5f6671)}.ds-ctl:focus-visible{outline:2px solid var(--focus,#2456ad);outline-offset:2px}.ds-btn{padding:4px 12px;cursor:pointer;background:var(--panel-2,#f3f4f7)}.ds-btn:active{background:var(--rule-2,#e4e6eb)}.ds-sel{padding:4px 28px 4px 10px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-3,#5f6671) 50%),linear-gradient(135deg,var(--ink-3,#5f6671) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}"
     },
     {
@@ -841,7 +935,7 @@
       "refersTo": "tooltip",
       "description": "The only lifted surface: chart hover detail, and the fixed matrix-cell tooltip that escapes the scroll container.",
       "html": "<div class=\"ds-tip\"><b>2022/10/25</b><div>創作文爆量：亮燈</div><div>那天數值 14 篇（門檻 ≥ 9 篇）</div><div>今日值 6 篇（門檻 ≥ 9 篇）</div><div>上次亮燈 2022/10/25</div></div>",
-      "css": ".ds-tip{display:inline-block;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--panel,#fff);color:var(--ink,#1c1f24);border:1px solid var(--rule,#d2d5db);box-shadow:0 6px 20px rgba(20,24,30,.16);border-radius:4px;padding:8px 10px;font-size:.8125rem;line-height:1.55;max-width:280px}.ds-tip b{font-weight:700}"
+      "css": ".ds-tip{display:inline-block;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--panel,#fff);color:var(--ink,#1c1f24);border:1px solid var(--rule,#d2d5db);box-shadow:var(--shadow-tip,0 6px 20px rgba(20,24,30,.16));border-radius:4px;padding:8px 10px;font-size:.8125rem;line-height:1.55;max-width:280px}.ds-tip b{font-weight:700}"
     },
     {
       "name": "Section tabs",
