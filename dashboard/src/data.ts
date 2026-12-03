@@ -53,7 +53,7 @@ const lampFields = Object.fromEntries(lampSignals.map((signal) => [`f_${signal}`
 const dailyRow = v.object({
   date, taiex: number, tpex: maybeNumber, score: count, gscore: count, wscore: count,
   fear: maybeNumber, c5: count, l5: count, f_dual: binary, cheat: maybeNumber, ...lampFields,
-  fear_ref: optionalNumber,   // 舊算法的參考溫度：只有 2020/3/19–2021/3/26 有，只畫在走勢圖
+  fear_ref: optionalNumber,   // 試算溫度（2026/12/1 以前的舊算法）：只有 2020/3/19–2021/3/26 有，只畫在走勢圖
 });
 export type DailyRow = v.InferOutput<typeof dailyRow>;
 
@@ -92,7 +92,7 @@ const eventRow = v.variant('signal', [
     ...eventBase, ...eventFields, signal: v.literal('nsf'), n: count, note: v.string(), value: v.string(), pending20: v.boolean(),
     lit: v.optional(v.never()),
   }),
-  // 舊算法參考（2020/3/19–2021/3/26）：用 2026/12/1 以前的創作文熱度算法時會亮的燈，of 是那天亮的燈；只畫在走勢圖，不進回測，所以沒有報酬欄位
+  // 試算溫度的亮燈（2020/3/19–2021/3/26）：用 2026/12/1 以前的創作文熱度算法時會亮的燈，of 是那天亮的燈；只畫在走勢圖，不進回測，所以沒有報酬欄位
   v.object({
     ...eventBase, signal: v.literal('ref'), of: v.pipe(v.array(v.picklist(['dual', 'thermo95', 'thermo90'])), v.nonEmpty()), value: v.string(),
     lit: v.optional(v.never()),

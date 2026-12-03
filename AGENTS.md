@@ -66,7 +66,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - PTT 會擋 GitHub 的主機（HTTP 403），雲端抓不到 PTT；PTT 只能由那台 Mac 抓。
 - `main` 會一直收到機器人的 commit（「PTT 文章更新」每 30 分鐘一次，還有 Actions 的資料更新）。推之前先 `git pull --rebase`。
 - 推到 `main` 而且改到 `dashboard/**` 或 `update.yml` 裡列出的腳本，就會觸發重算並部署正式網站。
-- `events.json` 除了訊號事件，還有三種特殊列：`drop`（大跌段）、`nsf`（國安基金決議進場日，依公開報導整理，只當走勢圖的對照標記）與 `ref`（舊算法參考：2020/3/19–2021/3/26 用 12/1 以前的創作文熱度算法時會亮的燈，只畫在走勢圖，沒有報酬欄位；參考溫度在 `daily.json` 的 `fear_ref`）。逐列處理事件的程式（例如距波段低點的分布圖）要先排除這三種，型別檢查也會提醒。國安基金再進場時，在 `build_dashboard_data.py` 的 `NSF` 加一列，出處寫在註解。
+- `events.json` 除了訊號事件，還有三種特殊列：`drop`（大跌段）、`nsf`（國安基金決議進場日，依公開報導整理，只當走勢圖的對照標記）與 `ref`（試算溫度的亮燈：2020/3/19–2021/3/26 用 12/1 以前的創作文熱度算法試算時會亮的燈，只畫在走勢圖，沒有報酬欄位；試算溫度在 `daily.json` 的 `fear_ref`。畫面上不寫「舊算法」，讀者沒看過舊版）。逐列處理事件的程式（例如距波段低點的分布圖）要先排除這三種，型別檢查也會提醒。國安基金再進場時，在 `build_dashboard_data.py` 的 `NSF` 加一列，出處寫在註解。
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。
 - 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
 - 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。

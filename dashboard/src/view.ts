@@ -1236,9 +1236,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       FUND_NOTE].filter(Boolean);
   };
 
-  // 舊算法參考（2020/3/19–2021/3/26，資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測
+  // 試算溫度（2020/3/19–2021/3/26 用 2026/12/1 以前的舊算法；資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測。
+  // 畫面上不寫「舊算法」：讀者沒看過舊版，不知道指什麼（2026/12/3 站長）
   type LegacyEvent = Extract<EventRow, { signal: 'ref' }>;
-  const LEGACY_NOTE = '用 2026/12/1 以前的舊算法：〔創作〕分類出現前的 0 篇也當比較基準，分類剛出現時只要 1 篇熱度就是 100，所以這段偏高。只當參考，不算進回測。';
+  const LEGACY_NOTE = '〔創作〕分類 2020/3/19 才出現第一篇，到 2021/3/26 都還不滿 250 個交易日，算不出正式的溫度。試算溫度先把第一篇出現以前都當成 0 篇來比，剛開始只要 1 篇熱度就是 100，所以偏高。只當參考，不算進回測。';
   const legacyDetail = (r: LegacyEvent) => [r.value, LEGACY_NOTE, ...LB.evLines(r, false)];
 
   const chartEvents = (chart: HTMLElement, marks: readonly EventRow[], index: Market, viewDay: (date: string) => void) => {
@@ -1313,7 +1314,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const picker = dayPickers.chart;
     if (!picker || !indexRange) return;
     picker.details.hidden = true;
-    const legacyLegend = document.getElementById('lb-chart-legacy');   // 圖例「舊算法參考」：看得到那一段時才顯示
+    const legacyLegend = document.getElementById('lb-chart-legacy');   // 圖例「試算溫度」：看得到那一段時才顯示
     if (legacyLegend) legacyLegend.hidden = true;
     const disclosure = el.nextElementSibling;
     if (disclosure instanceof HTMLElement) disclosure.hidden = true;
@@ -1410,8 +1411,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       fundG.append('line').attr('class', 'lb-fund-line').attr('x1', f.x).attr('x2', f.x).attr('y1', FUND_Y + 5).attr('y2', f.y);
       fundG.append('path').attr('class', 'lb-fund').attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
     });
-    // 舊算法參考（2020/3/19–2021/3/26）：溫度區畫灰色虛線，價格線上用虛線圈標出舊算法會亮燈的日子（雙重確認多一圈）。
-    // 溫度區不另標小圈：2020/3/19 貼著左上角的「鄉民恐慌溫度」標題，會蓋住字；虛線本身已經衝到 100。
+    // 試算溫度（2020/3/19–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
+    // 不用虛線：這一區的虛線是 90 與 95 的門檻，資料線畫成虛線，期間一長就糊成一片斜紋（2026/12/3 站長覺得怪，改成實線）。
+    // 溫度區不另標小圈：2020/3/19 貼著左上角的「鄉民恐慌溫度」標題，會蓋住字；灰色線本身已經衝到 100。
     // 只當參考、不算進回測，跟國安基金一樣不用燈號的顏色
     const legacyRows = rows.filter((r): r is typeof r & { fear_ref: number } => r.fear_ref != null);
     const legacy = e.data.flatMap((r) => {
@@ -1423,7 +1425,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (legacyRows.length || legacy.length) {
       if (legacyLegend) legacyLegend.hidden = false;
       const label = svg.attr('aria-label') ?? '';
-      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2020 年 3 月 19 日到 2021 年 3 月 26 日另以虛線畫出舊算法的參考溫度與參考標記，不算進回測。');
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2020 年 3 月 19 日到 2021 年 3 月 26 日另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：創作文還不滿 250 個交易日，數字偏高，只當參考，不算進回測。');
     }
     if (legacyRows.length) {
       legacyG.append('path').datum(legacyRows).attr('class', 'lb-legacy-line')
@@ -1555,12 +1557,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(near.date)) + ' ' + (LB.SHORT[near.signal] || near.signal) + ' 標記'; tip.append(hd);
           if (near.value) { const div = document.createElement('div'); div.textContent = near.value; tip.append(div); }
         }
-        const old = legacy.find((q) => Math.abs(q.day - ri) <= 2);   // 舊算法參考：附近有參考標記就寫標記，否則只寫當天的參考溫度
+        const old = legacy.find((q) => Math.abs(q.day - ri) <= 2);   // 試算溫度：附近有試算亮燈的標記就寫標記，否則只寫當天的試算溫度
         if (old) {
           const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(old.event.date)) + ' ' + old.event.name; tip.append(hd);
-          const div = document.createElement('div'); div.textContent = old.event.value + '。只當參考，不算進回測'; tip.append(div);
+          const div = document.createElement('div'); div.textContent = old.event.value + '。數字偏高，只當參考，不算進回測'; tip.append(div);
         } else if (r.fear_ref != null) {
-          const div = document.createElement('div'); div.textContent = '舊算法參考溫度 ' + r.fear_ref.toFixed(1) + '（不算進回測）'; tip.append(div);
+          const div = document.createElement('div'); div.textContent = '試算溫度 ' + r.fear_ref.toFixed(1) + '（偏高，不算進回測）'; tip.append(div);
         }
         if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
         tip.hidden = false;

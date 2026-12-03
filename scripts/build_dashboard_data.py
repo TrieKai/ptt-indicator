@@ -1,8 +1,8 @@
 """
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
-  daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2020/3/19–2021/3/26 另有舊算法的參考溫度（fear_ref，只畫在走勢圖）
+  daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2020/3/19–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）、
-                國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號），以及舊算法參考（signal = "ref"：同一段用舊算法時會亮的燈，只畫在走勢圖，不算進回測）
+                國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號），以及試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、跌深配對（20 日）、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
@@ -327,10 +327,10 @@ for k in BORDER + TORDER + WORDER + EXTRA:
         elif k not in val or val[k][i] is not None: armed = True
     events[k] = ev
 
-# ---------- 舊算法參考：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
+# ---------- 試算溫度（舊算法）：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
 # 〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
 # 分類出現前的 0 篇也當比較基準，所以分類剛出現時只要 1 篇創作文熱度就是 100，這段的溫度偏高（說明見上面的 cheat）。
-# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色虛線與虛線圈）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
+# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色線與灰色圈）；畫面上叫「試算溫度」，不寫「舊算法」（讀者沒看過舊版，2026/12/3 站長）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
 FEAR_SINCE = next(i for i in range(N) if fear[i] is not None)
 REF_SPAN = range(CREATIVE_SINCE, FEAR_SINCE)
 fear_ref, cheat_ref = [None] * N, [None] * N
@@ -531,17 +531,17 @@ print("== 國安基金進場（決議日，走勢圖的對照標記）")
 for r in [r for r in ev_rows if r["signal"] == "nsf"]:
     print(f"  {r['date']} 第 {r['n']} 次｜{r['value']}｜後 20 日 {r['tw_ret20']}%｜20 日內最多再跌 {r['tw_further']}%｜距波段低點 {r['tw_ext']} 日｜{r['note']}")
 
-# 舊算法參考（規則在上面的 ref_days）：每天一列，of 是那天會亮的燈；不附後續報酬，因為不算進回測
+# 試算溫度的亮燈（規則在上面的 ref_days）：每天一列，of 是那天會亮的燈；不附後續報酬，因為不算進回測
 REF_NAME = {"dual": "雙重確認", "thermo95": "溫度 ≥95", "thermo90": "溫度 ≥90"}
 for i in sorted(ref_days):
     ks = ref_days[i]
-    value = f"舊算法溫度 {fear_ref[i]:.1f}：創作文 5 日 {c5c[i]} 篇（熱度 {cheat_ref[i] * 100:.0f}）、畢業文 5 日 {l5c[i]} 篇"
+    value = f"試算溫度 {fear_ref[i]:.1f}：創作文 5 日 {c5c[i]} 篇（熱度 {cheat_ref[i] * 100:.0f}）、畢業文 5 日 {l5c[i]} 篇"
     if "dual" in ks: value += f"、加權距 60 日高點 {dd60[i] * 100:.1f}%"
-    row = {"signal": "ref", "name": "舊算法參考：" + "、".join(REF_NAME[k] for k in ks if not (k == "thermo90" and "thermo95" in ks)),
+    row = {"signal": "ref", "name": "試算亮燈：" + "、".join(REF_NAME[k] for k in ks if not (k == "thermo90" and "thermo95" in ks)),
            "side": "bottom", "date": days[i].isoformat(), "of": ks, "value": value, "tw_close": PX["TAIEX"][1][i], "tp_close": PX["TPEx"][1][i]}
     row.update(context(i))
     ev_rows.append(row)
-print("== 舊算法參考（2020/3/19–2021/3/26，只畫在走勢圖，不算進回測）")
+print("== 試算溫度的亮燈（2020/3/19–2021/3/26 用舊算法，只畫在走勢圖，不算進回測）")
 for r in [r for r in ev_rows if r["signal"] == "ref"]: print(f"  {r['date']} {r['name']}｜{r['value']}")
 
 daily = []
@@ -550,7 +550,7 @@ for i in range(start, N):
            "fear": None if fear[i] is None else round(fear[i], 1), "c5": c5c[i], "l5": l5c[i], "f_dual": int(flag["dual"][i]),
            "cheat": None if ch5[i] is None else round(ch5[i] * 100, 1)}
     row.update({f"f_{k}": int(flag[k][i]) for k in BOT + TOP + WARN + ["bigdrop"]})
-    if fear_ref[i] is not None: row["fear_ref"] = round(fear_ref[i], 1)   # 只有舊算法參考那一段才有
+    if fear_ref[i] is not None: row["fear_ref"] = round(fear_ref[i], 1)   # 只有試算溫度那一段才有
     daily.append(row)
 
 UNIT = {"creative": "篇", "loss": "篇（5 日）", "hot_ptt": "篇（5 日）", "margin": "%", "margin_up": "%", "default": "萬分之",
