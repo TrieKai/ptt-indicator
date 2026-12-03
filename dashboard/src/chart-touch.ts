@@ -2,8 +2,8 @@
 // 點一下照舊是選交易日；上下滑交給瀏覽器捲動頁面（CSS 的 touch-action: pan-y）。電腦的滑鼠框選在 view.ts。
 // 每次縮放都會整張圖重畫，所以手勢的狀態放在圖外面，掛在不會被換掉的圖表容器上。
 
-// 目前畫出來的時段（毫秒）、全部資料的頭尾，以及繪圖區在 SVG 座標裡的位置
-export type ChartWindow = { start: number; end: number; min: number; max: number; left: number; width: number; viewWidth: number };
+// 目前畫出來的範圍、全部資料的頭尾，以及繪圖區在 SVG 座標裡的位置。採交易日索引的圖要傳入自己的 minSpan。
+export type ChartWindow = { start: number; end: number; min: number; max: number; minSpan?: number; left: number; width: number; viewWidth: number };
 
 const DAY = 24 * 60 * 60 * 1000;
 const MIN_SPAN = 30 * DAY;   // 最多放大到約 1 個月（約 20 個交易日）
@@ -27,7 +27,7 @@ export function registerChartTouch(el: HTMLElement, current: () => ChartWindow |
   };
   const schedule = (start: number, span: number, view: ChartWindow) => {
     const full = view.max - view.min;
-    const width = Math.min(Math.max(span, Math.min(MIN_SPAN, full)), full);
+    const width = Math.min(Math.max(span, view.minSpan ?? MIN_SPAN), full);
     const from = Math.min(Math.max(start, view.min), view.max - width);
     pending = [from, from + width];
     if (!frame) frame = requestAnimationFrame(() => {
