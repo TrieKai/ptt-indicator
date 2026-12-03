@@ -246,15 +246,18 @@ def score_of(keys):
 score, gscore, wscore = score_of(BOT), score_of(TOP), score_of(WARN)
 flag["combo3"] = [s >= 3 for s in score]; flag["combo4"] = [s >= 4 for s in score]
 for t in (95, 90, 85, 80): flag[f"thermo{t}"] = [f is not None and f >= t for f in fear]      # 溫度分級
-# 雙重確認：畢業文 5 日 >= 3 篇（有人認賠出場），同時創作文 5 日熱度 >= 0.90（大家正在恐慌），
-#           而且加權指數距 60 日高點至少跌 5%（大盤真的有跌；當初為了排除 2020/7/20 合一重挫這種單一個股事件而加。
-#           畢業文改讀內文後那天只剩 1 篇，目前資料中這個條件沒有擋掉任何一天）
+# 雙重確認：畢業文 5 日 >= 2 篇（有人認賠出場），同時創作文 5 日熱度 >= 0.90（大家正在恐慌），
+#           而且加權指數距 60 日高點至少跌 10%（大盤真的進入大跌段，跟下面大跌段的 DROP 同一個跌幅）。
+# 2026/12/3 站長決定從「畢業文 >= 3 篇、跌 >= 5%」改成現在的門檻，是看過回測結果才調的（方法頁有寫）：
+# 同樣 5 波、每波提早 0–1 個交易日亮。舊的 5% 是為了排除 2020/7/20 合一重挫這種單一個股事件而加，3 篇時沒有擋掉任何一天；
+# 2 篇時 10% 會擋掉 2021/5/11–12、5/18–19 與 2026/7/31–8/5（都在同一波裡）。各門檻的比較：scripts/dual_drawdown.py
+DUAL_LOSS, DUAL_DD = 2, -0.10
 ch5 = [cheat(i) for i in range(N)]
 dd60 = [ctw[i] / max(ctw[max(0, i - 60):i + 1]) - 1 for i in range(N)]
 _ctp = PX["TPEx"][1]
 DD = {"TAIEX": dd60, "TPEx": [_ctp[i] / max(x for x in _ctp[max(0, i - 60):i + 1] if x) - 1 if _ctp[i] else None for i in range(N)]}   # 跌深配對用：各自距 60 日高點的跌幅
-dual_checks = [{"loss": l5c[i] >= 3, "creative": ch5[i] is not None and ch5[i] >= 0.90,
-                "drawdown": dd60[i] <= -0.05} for i in range(N)]
+dual_checks = [{"loss": l5c[i] >= DUAL_LOSS, "creative": ch5[i] is not None and ch5[i] >= 0.90,
+                "drawdown": dd60[i] <= DUAL_DD} for i in range(N)]
 flag["dual"] = [all(checks.values()) for checks in dual_checks]
 score5 = score_of(BOT[:5]); flag["combo5_3"] = [s >= 3 for s in score5]   # 對照：加入選擇權／期貨／VIX 前的 5 訊號版本
 flag["gcombo3"] = [s >= 3 for s in gscore]; flag["gcombo4"] = [s >= 4 for s in gscore]
@@ -309,7 +312,7 @@ def off_ext(ix, i, top):
 
 # 事件：上一個事件之後燈要熄過（armed）才能再記；燈一直亮著不重記。
 # - 溫度各級與雙重確認（WAVE）：每次熄燈後再亮（衝上門檻）就記一筆，不管離上一筆多久，標記一定落在衝上門檻那天。
-#   燈閃一下也會再記（例如溫度 2021/10/14 掉到 89.4、10/15 回到 91.4；雙重確認 2026/11/24 熄、11/25 再亮），
+#   燈閃一下也會再記（例如溫度 2021/10/14 掉到 89.4、10/15 回到 91.4），
 #   相隔不到 20 個交易日時，兩筆的持有期會重疊。
 # - 其餘訊號：還要距上一個事件滿 GAP 個交易日（這些燈常常每天忽亮忽暗，每次再亮都算事件會多很多）。
 # 缺資料的日子不算熄燈（例如美股休市那天沒有 VIX，2025/4/18），不然同一波會被拆成兩筆。
@@ -337,7 +340,7 @@ fear_ref, cheat_ref = [None] * N, [None] * N
 for i in REF_SPAN:
     hc_, hl_ = heat(c5c, i), heat(l5c, i)
     if hc_ is not None and hl_ is not None: cheat_ref[i], fear_ref[i] = hc_, (hc_ + hl_) / 2 * 100
-ref_lit = {"dual": lambda i: l5c[i] >= 3 and cheat_ref[i] >= 0.90 and dd60[i] <= -0.05,
+ref_lit = {"dual": lambda i: l5c[i] >= DUAL_LOSS and cheat_ref[i] >= 0.90 and dd60[i] <= DUAL_DD,
            "thermo95": lambda i: fear_ref[i] >= 95, "thermo90": lambda i: fear_ref[i] >= 90}
 ref_days = collections.defaultdict(list)            # 交易日 → 那天舊算法會記新事件的燈（雙重確認、≥95、≥90 的順序）
 for k, lit in ref_lit.items():

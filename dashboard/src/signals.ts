@@ -14,6 +14,10 @@ export const temperatureLevels = [[0, '平常', '<80'], [80, '留意', '80–85'
 // 雙重確認：固定用語。網頁、圖卡與連結預覽都用這個名稱，括號裡的白話說明它看哪三項
 export const dualName = '雙重確認';
 export const dualDetail = 'PTT 畢業文、創作文與大盤跌幅';
+// 雙重確認的門檻（同 scripts/build_dashboard_data.py 的 DUAL_LOSS、DUAL_DD）：2026/12/3 起畢業文 5 日 2 篇、加權距 60 日高點跌 10%，
+// 之前是 3 篇、5%。首頁「查看達標條件」、方法頁、README 也寫了這兩個數字，改門檻要一起改
+export const dualLoss = 2;
+export const dualDrop = 10;
 // 寫明是哪一天：非交易時段（例如週一早上）看到的是上一個交易日，「本交易日」容易被讀成今天
 export const shortDay = (iso: string) => {
   const d = new Date(iso + 'T00:00:00Z');

@@ -1,6 +1,6 @@
 // 今日圖卡：網頁上的「分享今天」與連結預覽圖（og:image）共用這一份畫法。
 // 圖卡一律用淺色，1200 × 630（連結預覽的標準比例）；scale 2 給分享用的高解析度版本。
-import { dualDetail, dualName, dualStatus, FAM, plainLabel, temperatureLevels as LEVELS } from './signals.ts';
+import { dualDetail, dualDrop, dualLoss, dualName, dualStatus, FAM, plainLabel, temperatureLevels as LEVELS } from './signals.ts';
 import type { DailyRow, Family, LampSignal, LampState, StatusRow, SummaryRow } from './data.ts';
 
 // 右欄：雙重確認與三項條件，下面是落底訊號的參考燈號（分數回測不顯著，跟網頁一樣標「參考」並畫出近 5 日亮過幾項）。
@@ -36,9 +36,9 @@ export const model = (status: StatusRow[], dailyLast: DailyRow | null, summary: 
   const d = status.find((r) => r.signal === 'dual'), s95 = sm('thermo95');
   // 雙重確認的三項條件，門檻跟網頁「查看達標條件」一樣；沒有 checks 的舊資料不標達標與否
   const conditions = d ? [
-    { label: '畢業／虧損文', value: '近 5 日 ' + d.l5 + ' 篇', need: '門檻 3 篇', ok: d.checks?.loss },
+    { label: '畢業／虧損文', value: '近 5 日 ' + d.l5 + ' 篇', need: '門檻 ' + dualLoss + ' 篇', ok: d.checks?.loss },
     { label: '創作文熱度', value: d.creative_heat.toFixed(1), need: '門檻 90', ok: d.checks?.creative },
-    { label: '加權指數距高點', value: d.dd60.toFixed(2) + '%', need: '門檻 至少跌 5%', ok: d.checks?.drawdown },
+    { label: '加權指數距高點', value: d.dd60.toFixed(2) + '%', need: '門檻 至少跌 ' + dualDrop + '%', ok: d.checks?.drawdown },
   ] : [];
   return {
     asof: ymd(t.asof), ptt: t.ptt_asof ? t.ptt_asof.slice(5).replace('-', '/') : null,

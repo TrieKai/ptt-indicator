@@ -12,7 +12,7 @@ import { registerReportStatus } from './report-status.ts';
 import { registerBacktestTabs } from './backtest-tabs.ts';
 import { registerTrend } from './trend.ts';
 import { sectionBase, sectionHref } from './pages.ts';
-import { dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
+import { dualDrop, dualLoss, dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
 
 type MaybeNumber = number | null | undefined;
 type Zoom = [Date, Date] | null;
@@ -841,9 +841,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const day = start + i;
         const high = day >= 60 ? Math.max(...d.data.slice(day - 60, day + 1).map((row) => row.taiex)) : null;
         const drawdown = high ? (dr.taiex / high - 1) * 100 : null;
-        lines.push('近 5 日畢業／虧損文 ' + dr.l5 + ' 篇・門檻 ≥ 3 篇',
+        lines.push('近 5 日畢業／虧損文 ' + dr.l5 + ' 篇・門檻 ≥ ' + dualLoss + ' 篇',
           '創作文熱度 ' + (dr.cheat?.toFixed(1) ?? '—') + '・門檻 ≥ 90',
-          '加權距 60 日高點 ' + LB.pct(drawdown) + '・門檻 ≤ -5%');
+          '加權距 60 日高點 ' + LB.pct(drawdown) + '・門檻 ≤ -' + dualDrop + '%');
       } else {
         const rec = r.recent?.find((entry) => entry[0] === dr.date);
         const sameDay = r.asof === dr.date;

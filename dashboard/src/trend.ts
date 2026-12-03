@@ -5,7 +5,7 @@ import type { Dashboard } from './runtime.ts';
 import { pageUrl } from './pages.ts';
 import { drawChartLabels } from './chart-labels.ts';
 import { registerChartTouch } from './chart-touch.ts';
-import { shortDay } from './signals.ts';
+import { dualLoss, shortDay } from './signals.ts';
 import type { ChartWindow } from './chart-touch.ts';
 
 type Charts = typeof import('./charts.ts');
@@ -13,9 +13,9 @@ type DropEvent = Extract<EventRow, { signal: 'drop' }>;
 
 // 看板 2019 年 2 月以前的一般文章已被自動刪除：那之前的 0 篇不是真的沒有，畢業文從 3 月起畫
 const PTT_SINCE = '2019-03-01';
-const LOSS_LINE = 3;   // 雙重確認的畢業文門檻
+const LOSS_LINE = dualLoss;   // 雙重確認的畢業文門檻（2026/12/3 起 2 篇）
 const PAST = 250;      // 創作文平常範圍：過去 250 個交易日，跟創作文熱度同一段
-const APART = 20;      // 創作文高峰相隔 20 個交易日以上才算另一次；畢業文達 3 篇的日子相隔 20 個交易日以內算同一波
+const APART = 20;      // 創作文高峰相隔 20 個交易日以上才算另一次；畢業文達門檻的日子相隔 20 個交易日以內算同一波
 const PEAKS = 6;
 const CREATIVE_FLOOR = 15;   // 還沒有平常範圍的時候（2020/3/19–2021/3/26），5 日 15 篇以上才標高峰
 const DROP_OFFSETS = [20, 34, 48, -14, -28, -42] as const;   // 大跌段的跌幅先試標在最低點下方，跟首頁走勢圖一樣
@@ -79,7 +79,7 @@ function creativePeaks(rows: TrendRow[]) {
   return picked.map((i) => rows[i]);
 }
 
-// 畢業文：達 3 篇的日子相隔 20 個交易日以內算同一波，每一波取篇數最多的第一天
+// 畢業文：達門檻（LOSS_LINE）的日子相隔 20 個交易日以內算同一波，每一波取篇數最多的第一天
 function lossWaves(rows: TrendRow[]) {
   const waves: { start: number; end: number }[] = [];
   rows.forEach((r, i) => {
@@ -182,7 +182,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const nobr = (text: string) => make('span', 'lb-nobr', text);
     const line = (...parts: (string | Node)[]) => { const p = make('p'); p.append(...parts); return p; };
 
-    // 畢業文：過去一年大多是 0 篇，所以 0 篇就是平常；3 篇是雙重確認的畢業文門檻
+    // 畢業文：過去一年大多是 0 篇，所以 0 篇就是平常；LOSS_LINE 是雙重確認的畢業文門檻
     const l5 = last.l5 ?? 0;
     const zeroDays = year.filter((r) => r.l5 === 0).length;
     const lossDays = year.filter((r) => (r.l5 ?? 0) >= LOSS_LINE).length;
@@ -316,7 +316,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       .attr('d', d3.line<TrendRow>().defined(hasCreative).x((r) => x(r.t)).y((r) => yC(r.c5 ?? 0)));
 
     // 自動標點：畫面內創作文的高峰（高出平常範圍、彼此相隔夠遠，手機 2 個、電腦 4 個）、
-    // 畢業文達 3 篇的每一波（標篇數最多的那天）。標籤放不下就略過，不蓋到線、標題和其他標籤。
+    // 畢業文達門檻的每一波（標篇數最多的那天）。標籤放不下就略過，不蓋到線、標題和其他標籤。
     // 畫面包含最新一天時，三條線的尾端畫空心圈，右邊留白寫最新的數值
     const latest = rows[rows.length - 1] === all[all.length - 1];
     const withYear = +rows[rows.length - 1].t - +rows[0].t > 400 * 86400000;
