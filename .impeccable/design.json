@@ -925,8 +925,8 @@
       "name": "Page nav",
       "kind": "nav",
       "refersTo": "nav-link",
-      "description": "Sticky top-bar links to the four pages (今天, 回測, PTT 文章, 方法與來源); the current page inverts to ink at 700.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">今天</a><a href=\"#\">回測</a><a href=\"#\">PTT 文章</a><a href=\"#\">方法與來源</a></nav>",
+      "description": "Sticky top-bar links to the five pages (今天, 回測, PTT 趨勢, PTT 文章, 方法與來源); the current page inverts to ink at 700.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">今天</a><a href=\"#\">回測</a><a href=\"#\">PTT 趨勢</a><a href=\"#\">PTT 文章</a><a href=\"#\">方法與來源</a></nav>",
       "css": ".ds-nav{display:flex;gap:2px;font-family:\"Noto Sans TC\",system-ui,sans-serif;background:var(--ground,#e8eaee);padding:12px}.ds-nav a{padding:6px 12px;border-radius:4px;font-size:.875rem;font-weight:500;color:var(--ink-2,#464d58);text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out}.ds-nav a:hover{background:var(--panel-2,#f3f4f7);color:var(--ink,#1c1f24)}.ds-nav a:focus-visible{outline:2px solid var(--focus,#2456ad);outline-offset:2px}.ds-nav a[aria-current=\"page\"]{font-weight:700;background:var(--ink,#1c1f24);color:var(--panel,#fff)}"
     },
     {

@@ -44,7 +44,7 @@ function loadScript<T>(file: string, version: string | undefined, getValue: () =
   });
 }
 
-// 網站有四頁，回測、PTT 文章、方法與來源放在子資料夾：資料與首頁的網址都從這支程式的位置（assets/）算
+// 網站分成幾頁，首頁以外都放在子資料夾：資料與首頁的網址都從這支程式的位置（assets/）算
 const siteUrl = (path: string) => new URL('../' + path, import.meta.url).href;
 
 export function createDashboard(today: Today) {

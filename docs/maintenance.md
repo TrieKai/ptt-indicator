@@ -18,7 +18,7 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 - 某個來源失敗會保留舊資料、繼續其他來源，最後列出成功／部分成功／失敗；新抓的資料比已存的少了日期（來源暫時回「沒有資料」或只給一部分），就報錯並保留舊檔，不讓已存的日子消失。
 - 下一個交易日 09:00 之後的 PTT 文章，那天還沒有收盤資料，先列在文章表並標「尚未收盤，暫不計分」。
 - 找不到網址時的 `404.html` 會把連結指到 `SITE_URL` 的路徑；本機要預覽它，用 `SITE_URL=http://localhost:8000/ python3 -I scripts/build_site.py dashboard site` 建置，再開 http://localhost:8000/404.html。
-- 開發時可單獨跑 `npm run typecheck`。claude.ai 私人版用 `npm run build:fragment` 產生 `dashboard/.build/fragment.html`：四頁的內容依序排在同一頁，頁首導覽改成頁內連結。
+- 開發時可單獨跑 `npm run typecheck`。claude.ai 私人版用 `npm run build:fragment` 產生 `dashboard/.build/fragment.html`：各頁的內容依序排在同一頁，頁首導覽改成頁內連結。
 
 ## 自己架一份（GitHub Pages）
 

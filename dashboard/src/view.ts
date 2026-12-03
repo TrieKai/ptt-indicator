@@ -10,6 +10,7 @@ import type { ChartWindow } from './chart-touch.ts';
 import { registerReadingComparison } from './reading-comparison.ts';
 import { registerReportStatus } from './report-status.ts';
 import { registerBacktestTabs } from './backtest-tabs.ts';
+import { registerTrend } from './trend.ts';
 import { sectionBase, sectionHref } from './pages.ts';
 import { dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
 
@@ -55,7 +56,7 @@ function byId<T extends HTMLElement>(id: string, type: new () => T): T {
   return requireElement(document.getElementById(id), type);
 }
 
-// 網站分成四頁之後，各區段只在自己那一頁：找不到就回傳 null，由呼叫的地方略過
+// 網站分頁之後，各區段只在自己那一頁：找不到就回傳 null，由呼叫的地方略過
 function optionalById<T extends HTMLElement>(id: string, type: new () => T): T | null {
   const element = document.getElementById(id);
   return element ? requireElement(element, type) : null;
@@ -84,6 +85,7 @@ const lampShort = Object.fromEntries([...strips.bottom, ...strips.top, ...strips
 export function registerDashboard(dash: Dashboard, charts: () => typeof import('./charts.ts')) {
   registerReadingComparison(dash.today);
   registerReportStatus(dash.today, dash.dataUrl);
+  registerTrend(dash, charts);   // PTT 趨勢頁（trend/）
   let sharedDay = readChartLink(new URL(location.href));
   const state: ViewState = {
     ix: sharedDay?.market ?? 'TAIEX', range: '1y',

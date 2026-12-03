@@ -6,7 +6,7 @@ type Marker = Point & { radius: number };
 // alternates：錨點附近都放不下時，再改試這些位置（例如大跌段的中間）
 // right：這個標籤可以用到的右界，沒給就是 bounds.right（例如國安基金標籤可以用到圖右側的留白）
 type Label = Point & { day: number; text: string; priority: number; manual: boolean; offsets?: readonly number[]; alternates?: readonly Point[]; right?: number };
-type Box = { left: number; top: number; right: number; bottom: number };
+export type Box = { left: number; top: number; right: number; bottom: number };
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -24,9 +24,10 @@ function crossesPriceLine(box: Box, points: readonly Point[]) {
   return false;
 }
 
+// avoid：標籤不能蓋到的其他方框（例如軌道標題）。回傳放得下的標籤（例如只替放得下的標籤畫點）
 export function drawChartLabels(svg: Selection<SVGSVGElement, unknown, null, undefined>, labels: Label[],
-  markers: readonly Marker[], bounds: Box, priceLine: readonly Point[]) {
-  const markerBoxes = markers.map(({ x, y, radius }) => ({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius }));
+  markers: readonly Marker[], bounds: Box, priceLine: readonly Point[], avoid: readonly Box[] = []) {
+  const markerBoxes = [...markers.map(({ x, y, radius }) => ({ left: x - radius, top: y - radius, right: x + radius, bottom: y + radius })), ...avoid];
   const placed: { label: Label; box: Box }[] = [];
   const candidates = labels.filter(({ text }) => text).sort((a, b) => a.priority - b.priority || a.day - b.day);
   svg.append('g').attr('aria-hidden', 'true').selectAll<SVGTextElement, unknown>('text').data(candidates).join('text')
@@ -55,4 +56,5 @@ export function drawChartLabels(svg: Selection<SVGSVGElement, unknown, null, und
       }
       this.remove();
     });
+  return placed.map(({ label }) => label);
 }

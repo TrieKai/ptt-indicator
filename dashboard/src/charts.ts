@@ -3,7 +3,7 @@
 export { pointer, select } from 'd3-selection';
 export { scaleBand, scaleLinear, scaleLog, scaleUtc } from 'd3-scale';
 export { axisBottom } from 'd3-axis';
-export { area, line } from 'd3-shape';
+export { area, curveStepAfter, line } from 'd3-shape';
 export { bisector, extent, max, min } from 'd3-array';
 export { utcMonth, utcYear } from 'd3-time';
 export { utcFormat } from 'd3-time-format';

@@ -19,12 +19,14 @@ subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
 
 NAMES = ["daily", "events", "summary", "status", "posts", "post_days"]
 LAYOUT = Path(SRC, "layout.html").read_text(encoding="utf-8")
-# 網站分成四頁（2026/11/29 起）。id 要跟頁首導覽的 data-page 與 dashboard/src/pages.ts 一致
+# 網站分成五頁（2026/11/29 起分頁，2026/12/3 加了 PTT 趨勢）。id 要跟頁首導覽的 data-page 與 dashboard/src/pages.ts 一致
 PAGES = [
     ("index", "", None,
      None),
     ("backtest", "backtest/", "回測",
      "鄉民恐慌溫度、落底訊號、過熱訊號與偏空警示亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，以及每一次事件的明細。回測期間 2019 年起（恐慌溫度與雙重確認 2021 年 3 月起），樣本少，請保守看待。"),
+    ("trend", "trend/", "畢業文與創作文趨勢",
+     "PTT 股票版畢業／虧損文與創作文近 5 個交易日的篇數走勢，跟平常和過去幾次大跌時比較。"),
     ("posts", "posts/", "PTT 文章",
      "PTT 股票版計入鄉民恐慌溫度的創作文、畢業／虧損文，以及過熱文，附發文時間與推文數。"),
     ("method", "method/", "方法與來源",
@@ -100,6 +102,12 @@ def seed_today(page):
         + f"<b>{e(label)}</b><span>{e(bounds)}</span></li>"
         for threshold, label, bounds in levels
     )
+    # PTT 趨勢頁「現在」：篇數計入到哪個時間點；之後已收錄、還在等收盤資料的文章（狀態列的 pending）也寫出來
+    waiting = [(k, name, (st.get(k) or {}).get("pending") or 0) for k, name in (("creative", "創作文"), ("loss", "畢業／虧損文"))]
+    waiting_text = "、".join(f"{name} {n} 篇" + ("（內文待確認）" if k == "loss" else "") for k, name, n in waiting if n)
+    ptt_cutoff = ("近 5 個交易日的篇數，" + (f"預計計入至 {cutoff}，篇數仍可能變動。" if cutoff_pending else f"計入至 {cutoff}。")
+                  + (f"之後已收錄{waiting_text}，等收盤資料出來才計入（"
+                     f'<a href="posts/?post={next(k for k, _, n in waiting if n)}#lb-posts">看待計入的文章</a>）。' if waiting_text else ""))
     values = {
         "stamp": stamp,
         "report-close": e(date(thermo["asof"])),
@@ -122,6 +130,7 @@ def seed_today(page):
         "sc-score": str(st["score"]["value"]),
         "asof-day": e(short_day(thermo["asof"])),
         "thermo-cutoff": f"本次溫度預計計入至 {cutoff}，溫度仍可能變動。" if cutoff_pending else f"本次溫度計入至 {cutoff}。",
+        "ptt-cutoff": ptt_cutoff,
     }
     for key, value in values.items():
         tag = rf'(<(?P<tag>[a-z]+)\b[^>]*\bdata-(?:draw|seed)="{key}"[^>]*>)[^<]*(</(?P=tag)>)'
@@ -258,7 +267,7 @@ for page_id, path, name, desc in PAGES:
 BASE_PATH = urlparse(SITE_URL).path or "/"
 head404 = (HEAD.replace("%REDIRECT%", f'<base href="{e(BASE_PATH)}">\n<meta name="robots" content="noindex">\n')
            .replace("%TITLE%", e("找不到這個頁面｜台股落底訊號回測"))
-           .replace("%DESC%", e("找不到這個網址。網站分成今天、回測、PTT 文章、方法與來源四頁。"))
+           .replace("%DESC%", e("找不到這個網址。網站分成今天、回測、PTT 趨勢、PTT 文章、方法與來源五頁。"))
            .replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC))
 for script in ('<script type="application/json" id="dashboard-today">%TODAY%</script>\n',
                '<script type="module" src="assets/dashboard.js?v=%DASHBOARD%"></script>\n'):

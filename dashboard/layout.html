@@ -229,7 +229,7 @@
   .lb-share-text { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; font-size: var(--fs-sm); resize: vertical; }
   .lb-share-text[hidden] { display: none; }
 
-  /* 回測、PTT 文章、方法與來源的頁首 */
+  /* 首頁以外各頁（回測、PTT 趨勢、PTT 文章、方法與來源）的頁首 */
   .lb-pagehead { background: var(--panel); border-bottom: 1px solid var(--rule); padding: 28px 0 24px; }
   .lb-pagehead h1 { margin: 0; font-size: var(--fs-h2); font-weight: 900; letter-spacing: 0.01em; line-height: 1.4; }
   .lb-lede { margin: 6px 0 0; max-width: 46em; color: var(--ink-2); text-wrap: pretty; }
@@ -398,8 +398,8 @@
   .lb-chart.dash-skeleton { min-height: 260px; }
   .lb-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   /* 走勢圖：上下滑照常捲動頁面，雙指與左右拖動交給圖表（chart-touch.ts） */
-  #lb-main-chart { touch-action: pan-y; }
-  #lb-main-chart svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #lb-main-chart, #lb-trend-chart { touch-action: pan-y; }
+  :is(#lb-main-chart, #lb-trend-chart) svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lb-chart-hint { margin-top: -4px; }
   .lb-chart-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
   .lb-chart-flow > .lb-chart { grid-row: 1; }
@@ -439,6 +439,55 @@
   .lb-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .lb-legend .lamp { --ls: 12px; }
   .lb-legend .lb-ring { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 3.5px var(--lamp-blue); }
+
+  /* PTT 趨勢（trend/）：畢業文與創作文趨勢 */
+  .lb-trend-cutoff { margin: -6px 0 16px; }
+  .lb-trend-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 16px 32px; }   /* 加權只當對照，欄位窄一點 */
+  .lb-trend-cell { display: grid; align-content: start; gap: 2px; min-width: 0; }
+  .lb-trend-cell + .lb-trend-cell { border-left: 1px solid var(--rule); padding-left: 32px; }
+  .lb-trend-cell h3 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
+  .lb-trend-cell p { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .lb-trend-cell p.lb-trend-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 4px; margin: 4px 0 8px; line-height: 1; color: var(--ink-3); }
+  .lb-trend-figure { display: inline-flex; align-items: baseline; gap: 6px; }
+  .lb-trend-num b { font-size: 3.25rem; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .lb-trend-cell--ref h3 { color: var(--ink-2); }
+  .lb-trend-cell--ref .lb-trend-num b { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-2); }
+  .lb-trend-num small { font-size: var(--fs-body); }
+  .lb-trend-level b { color: var(--ink); }
+  .lb-trend-level b.lb-trend-high { color: var(--lamp-blue); }
+  .lb-trend-lines { display: grid; align-content: start; gap: 2px; min-width: 0; }
+  .lb-trend-link { justify-self: start; margin-top: 6px; font-size: var(--fs-sm); }
+  .lb-trend-key { display: inline-block; width: 16px; height: 10px; box-sizing: border-box; }
+  .lb-trend-key--loss { background: var(--wash-blue); border-top: 2px solid var(--lamp-blue); }
+  .lb-trend-key--dash { height: 0; border-top: 1.5px dashed var(--ink-3); }
+  .lb-trend-key--creative { height: 0; border-top: 2px solid var(--lamp-blue); }
+  .lb-trend-key--band { background: var(--cds-chart-muted); }
+  .lb-chart .lb-trend-band { fill: var(--cds-chart-muted); }
+  .lb-chart .lb-trend-mark { fill: var(--lamp-blue); stroke: var(--color-bg); stroke-width: 1.5; }
+  .lb-chart .lb-trend-mark--now { fill: var(--color-bg); stroke: var(--lamp-blue); stroke-width: 2; }
+  .lb-chart .lb-trend-dot { fill: var(--color-bg); stroke: var(--ink-2); stroke-width: 1.5; pointer-events: none; }
+  .lb-trend-waves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+  .lb-trend-list h3 { margin: 0 0 6px; }
+  .lb-trend-bars { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+  .lb-trend-bars li { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 2.2em; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--rule-2); font-size: var(--fs-sm); }
+  .lb-trend-bars li.is-now { border-top: 0; border-bottom: 1px solid var(--rule-ink); font-weight: 700; }
+  .lb-trend-bar-label small { display: block; font-size: var(--fs-cap); font-weight: 400; color: var(--ink-3); line-height: 1.4; }
+  .lb-trend-bar { height: 12px; background: var(--panel-2); }
+  .lb-trend-bar i { display: block; height: 100%; background: var(--lamp-off); }
+  .lb-trend-bars li.is-now .lb-trend-bar i { background: var(--lamp-blue); }
+  .lb-trend-bars li b { text-align: right; }
+  @media (max-width: 860px) { .lb-trend-waves { grid-template-columns: minmax(0, 1fr); } }
+  /* 手機：三格上下排，每格數字在左、說明在右 */
+  @media (max-width: 720px) {
+    .lb-trend-now { grid-template-columns: minmax(0, 1fr); }
+    .lb-trend-cell { grid-template-columns: 5.6em minmax(0, 1fr); column-gap: 12px; }
+    .lb-trend-cell + .lb-trend-cell { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 14px; }
+    .lb-trend-cell h3 { grid-column: 1 / -1; margin-bottom: 4px; }
+    .lb-trend-cell p.lb-trend-num { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; }
+    .lb-trend-num .lb-level { align-self: flex-start; margin-left: 0; }
+    .lb-trend-num b { font-size: 2rem; }
+    .lb-trend-cell--ref .lb-trend-num b { font-size: 1.25rem; }   /* 指數五位數：放得進左欄 */
+  }
 
   .site-foot { max-width: 1240px; margin: 0 auto; padding: 8px 24px 40px; box-sizing: border-box; font-size: var(--fs-cap); color: var(--ink-3); line-height: 1.7; }
 
@@ -546,6 +595,9 @@
     .lb-matrix .lb-name { min-width: 6.5em; }
     .site-foot { padding: 4px 16px 32px; }
   }
+  /* 頁首五個連結：窄手機縮小左右留白（360px 放得下），320px 再縮小字 */
+  @media (max-width: 400px) { .lb-nav a { padding: 0 8px; } }
+  @media (max-width: 340px) { .lb-nav a { padding: 0 6px; font-size: var(--fs-cap); } }
   @media (max-width: 360px) {
     .lb-reading-num b { font-size: 3.25rem; }
     .lb-matrix .lb-d { width: 22px; min-width: 22px; }
@@ -562,7 +614,7 @@
   <div class="lb-wrap lb-top-in">
     <h1 class="lb-brand"><a href="./"><span class="lb-mark" aria-hidden="true"><i style="background:var(--lamp-blue)"></i><i style="background:linear-gradient(135deg,var(--lamp-amber) 50%,var(--lamp-blue) 50%)"></i><i style="background:var(--lamp-green)"></i><i style="background:var(--lamp-yr)"></i><i style="background:var(--lamp-red)"></i></span>台股落底訊號回測</a></h1>
     <nav class="lb-nav" aria-label="網站頁面">
-      <a href="./" data-page="index">今天</a><a href="backtest/" data-page="backtest">回測</a><a href="posts/" data-page="posts">PTT 文章</a><a href="method/" data-page="method">方法與來源</a>
+      <a href="./" data-page="index">今天</a><a href="backtest/" data-page="backtest">回測</a><a href="trend/" data-page="trend">PTT 趨勢</a><a href="posts/" data-page="posts">PTT 文章</a><a href="method/" data-page="method">方法與來源</a>
     </nav>
     <p class="lb-stamp"><a href="./#lb-report-times" data-draw="stamp" data-source="status">—</a></p>
   </div>

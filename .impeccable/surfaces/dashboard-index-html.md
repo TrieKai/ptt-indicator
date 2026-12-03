@@ -9,7 +9,7 @@ related_targets: ["dashboard/layout.html", "dashboard/pages/backtest.html", "das
 
 Mode: Operate. Public visitors (often from a PTT/social link) check today's state in seconds on phone or desktop, then leave; a smaller share dig into backtests. Every existing section and interaction stays (see PRODUCT.md).
 
-Pages (split at the user's request, 2026-11-29, one URL each): 今天 `/` (today band, 恐慌溫度與指數走勢, 燈號明細), 回測 `backtest/` (tabs 恐慌溫度・落底訊號・過熱訊號・偏空警示・事件明細, one section shown at a time), PTT 文章 `posts/`, 方法與來源 `method/` (definitions grouped under headings, expanded). Old single-page `#` links redirect to the page that now holds the section. Memorable moment: the score is visibly "how many lamps are lit".
+Pages (split at the user's request, 2026-11-29, one URL each): 今天 `/` (today band, 恐慌溫度與指數走勢, 燈號明細), 回測 `backtest/` (tabs 恐慌溫度・落底訊號・過熱訊號・偏空警示・事件明細, one section shown at a time), PTT 趨勢 `trend/` (added 2026-12-03: 現在 three cells, 畢業文／創作文 5-day counts with the creative normal band, past peaks as bars), PTT 文章 `posts/`, 方法與來源 `method/` (definitions grouped under headings, expanded). Old single-page `#` links redirect to the page that now holds the section. Memorable moment: the score is visibly "how many lamps are lit".
 
 ## Direction contract
 

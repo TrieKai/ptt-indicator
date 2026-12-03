@@ -18,13 +18,14 @@
 |---|---|
 | `scripts/build_dashboard_data.py` | 所有訊號、門檻、回測與輸出 JSON 的定義（檔頭有完整說明） |
 | `scripts/update_data.py` | 增量抓資料並重算；`--only ptt` 只抓 PTT |
-| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出四頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、舊連結轉址 |
+| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出各頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、舊連結轉址 |
 | `scripts/collect_ptt.sh`、`scripts/setup_mac_collector.sh` | 抓 PTT 的 Mac 排程（launchd，每小時 00 分與 30 分） |
 | `.github/workflows/update.yml` | 市場資料排程、推到 main 後重算並部署 |
-| `dashboard/layout.html` | 全部 CSS 與頁首（四頁共用的導覽與資料時間） |
-| `dashboard/pages/*.html` | 四頁的內容：`index`（今天）、`backtest`（回測）、`posts`（PTT 文章）、`method`（方法與來源），以及 `404`（找不到網址時） |
+| `dashboard/layout.html` | 全部 CSS 與頁首（各頁共用的導覽與資料時間） |
+| `dashboard/pages/*.html` | 五頁的內容：`index`（今天）、`backtest`（回測）、`trend`（PTT 趨勢）、`posts`（PTT 文章）、`method`（方法與來源），以及 `404`（找不到網址時） |
 | `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
+| `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90 |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
 | `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
@@ -77,7 +78,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 ## 檢查
 
 - `python3 -I scripts/build_site.py dashboard site` 要通過。
-- 在瀏覽器看四頁（`/`、`backtest/`、`posts/`、`method/`）的 375px 手機寬度與桌機寬度、淺色與深色：沒有橫向捲動、圖表提示框與點選正常、文字沒有孤字斷行。
+- 在瀏覽器看五頁（`/`、`backtest/`、`trend/`、`posts/`、`method/`）的 375px 手機寬度與桌機寬度、淺色與深色：沒有橫向捲動、圖表提示框與點選正常、文字沒有孤字斷行。
 - 改到資料算法時，比對 `dashboard/data/summary.json` 改前改後的差異，並在回報中說明。
 
 ## Commit

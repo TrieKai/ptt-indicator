@@ -1,6 +1,6 @@
-// 網站分成四頁（2026/11/29 起）：今天（首頁）、回測、PTT 文章、方法與來源。
+// 網站分成五頁（2026/11/29 起分頁，2026/12/3 加了 PTT 趨勢）：今天（首頁）、回測、PTT 趨勢、PTT 文章、方法與來源。
 // 每頁的網址都取自頁首導覽的連結，所以 GitHub Pages、本機預覽，以及所有區段排在同一頁的 claude.ai 私人版都用同一套程式。
-export const pageIds = ['index', 'backtest', 'posts', 'method'] as const;
+export const pageIds = ['index', 'backtest', 'trend', 'posts', 'method'] as const;
 export type PageId = typeof pageIds[number];
 
 // 區段在哪一頁；沒列出的都在首頁。scripts/build_site.py 的 LEGACY_SECTIONS 用同一份對照，把舊的單頁連結導到新頁面。

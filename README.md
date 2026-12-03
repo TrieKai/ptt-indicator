@@ -18,10 +18,11 @@
 
 > **歷史統計不代表未來，也不是投資建議。** 事件數少，請保守看待。這是非商業的公開研究。
 
-## 網站有四頁
+## 網站有五頁
 
 - **[今天](https://triekai.github.io/ptt-indicator/)**：鄉民恐慌溫度與雙重確認、落底訊號的參考燈號，以及恐慌溫度與指數走勢、燈號明細。今天的圖卡可以下載，或直接分享到 LINE、Facebook、Threads、X。
 - **[回測](https://triekai.github.io/ptt-indicator/backtest/)**：每個訊號亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，離真正的低點、高點多近，以及每一次亮燈的日期與當時的 PTT 文章。
+- **[PTT 趨勢](https://triekai.github.io/ptt-indicator/trend/)**：畢業／虧損文與創作文近 5 個交易日有幾篇，跟平常、跟過去幾次大跌時比。創作文的平常範圍是過去 250 個交易日中間八成的日子，高出平常範圍就是創作文熱度 90 以上。這頁只看鄉民情緒的走勢，不談回測。
 - **[PTT 文章](https://triekai.github.io/ptt-indicator/posts/)**：計入鄉民恐慌溫度的創作文、畢業／虧損文，以及過熱文，附發文時間與推文數。
 - **[方法與來源](https://triekai.github.io/ptt-indicator/method/)**：訊號怎麼算、門檻怎麼定、資料從哪裡來，以及這份回測的限制。
 
@@ -121,7 +122,7 @@ flowchart TD
     market["市場資料<br>GitHub Actions<br>排程更新"] --> data
     data[("data/<br>原始資料<br>CSV 與 JSON")] --> calc["scripts/build_dashboard_data.py<br>算訊號與回測"]
     calc --> build["scripts/build_site.py<br>驗證資料<br>建置網站"]
-    build --> pages["GitHub Pages<br>網站四頁"]
+    build --> pages["GitHub Pages<br>網站五頁"]
 ```
 
 所有訊號與回測的定義都在 [`scripts/build_dashboard_data.py`](scripts/build_dashboard_data.py) 檔頭。想在自己的電腦上跑、或架一份自己的網站，請看[維護說明](docs/maintenance.md)。
