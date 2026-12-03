@@ -47,9 +47,11 @@ function present<T>(value: T): value is NonNullable<T> {
   return value != null;
 }
 
-function candleReadings(row: DailyRow) {
-  const candle = row.taiex_candle;
-  return candle && [['開盤', candle.open], ['最高', candle.high], ['最低', candle.low], ['收盤', row.taiex]] as const;
+function candleReadings(row: DailyRow, index: 'taiex' | 'tpex') {
+  const candle = row[`${index}_candle`], close = row[index];
+  return candle && close != null
+    ? [['開盤', candle.open], ['最高', candle.high], ['最低', candle.low], ['收盤', close]] as const
+    : undefined;
 }
 
 function requireElement<T extends HTMLElement>(element: Element | null | undefined, type: new () => T): T {
@@ -1066,7 +1068,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const title = document.createElement('b'); title.textContent = LB.dateW(LB.parse(row.date));
       const metrics = document.createElement('dl');
       const close = [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', row[price]] as const;
-      const prices = (candles ? candleReadings(row) : undefined) ?? [close];
+      const prices = (candles ? candleReadings(row, price) : undefined) ?? [close];
       for (const [label, value] of [
         ...prices.map(([label, value]) => [label, LB.num(value, 2)]),
         ['鄉民恐慌溫度', row.fear?.toFixed(1) ?? '—'],
@@ -1349,11 +1351,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (zoom) rows = rows.filter((r) => r.t >= zoom[0] && r.t <= zoom[1]);
     if (rows.length < 2) { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '這段期間沒有資料，請按「重設範圍」。'; el.append(p); return; }
     indexRange.sync(rows);
-    const wantCandles = LB.ix === 'TAIEX';
-    const candles = wantCandles ? rows.flatMap(({ t, price, taiex_candle: candle }) =>
-      candle ? [{ t, close: price, ...candle }] : []) : [];
+    const candles = rows.flatMap((row) => {
+      const candle = row[`${key}_candle`];
+      return candle ? [{ t: row.t, close: row.price, ...candle }] : [];
+    });
     const showCandles = candles.length === rows.length;
-    if (priceStyleNote) priceStyleNote.hidden = !wantCandles || showCandles;
+    if (priceStyleNote) priceStyleNote.hidden = showCandles;
     // 上：指數；中：鄉民恐慌溫度；下：燈號列（選了才畫）
     const strip = stripsOn ? LB.STRIP : [], stripC = LB.FAMC.bottom;
     const W = Math.max(280, el.clientWidth), narrow = W < 560;
@@ -1594,7 +1597,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         tip.replaceChildren();
         const b = document.createElement('b'); b.textContent = LB.dateW(r.t); tip.append(b);
         const titles = lossTitles(r.date, r.l5);
-        const readings = showCandles ? candleReadings(r)?.map(([label, value]) => label + ' ' + LB.num(value, 2)) : undefined;
+        const readings = showCandles ? candleReadings(r, key)?.map(([label, value]) => label + ' ' + LB.num(value, 2)) : undefined;
         const priceLines = readings
           ? [readings.slice(0, 2).join('・'), readings.slice(2).join('・')]
           : [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2)];

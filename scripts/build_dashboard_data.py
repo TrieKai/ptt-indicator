@@ -563,9 +563,10 @@ for i in range(start, N):
     row = {"date": days[i].isoformat(), "taiex": PX["TAIEX"][1][i], "tpex": PX["TPEx"][1][i], "score": score[i], "gscore": gscore[i], "wscore": wscore[i],
            "fear": None if fear[i] is None else round(fear[i], 1), "c5": c5c[i], "l5": l5c[i], "f_dual": int(flag["dual"][i]),
            "cheat": None if ch5[i] is None else round(ch5[i] * 100, 1)}
-    candle = tw[days[i]][2]
-    if candle is not None:
-        row["taiex_candle"] = candle
+    for index, prices in (("taiex", tw), ("tpex", tp)):
+        price = prices.get(days[i])
+        if price is not None and price[2] is not None:
+            row[f"{index}_candle"] = price[2]
     row.update({f"f_{k}": int(flag[k][i]) for k in BOT + TOP + WARN + ["bigdrop"]})
     if fear_ref[i] is not None: row["fear_ref"] = round(fear_ref[i], 1)   # 只有試算溫度那一段才有
     daily.append(row)

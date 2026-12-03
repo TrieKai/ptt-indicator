@@ -50,9 +50,10 @@ const side = v.picklist(families);
 const lampFields = Object.fromEntries(lampSignals.map((signal) => [`f_${signal}`, binary])) as
   Record<`f_${LampSignal}`, typeof binary>;
 
+const indexCandle = v.optional(v.object({ open: number, high: number, low: number }));
 const dailyRow = v.object({
   date, taiex: number, tpex: maybeNumber, score: count, gscore: count, wscore: count,
-  taiex_candle: v.optional(v.object({ open: number, high: number, low: number })),
+  taiex_candle: indexCandle, tpex_candle: indexCandle,
   fear: maybeNumber, c5: count, l5: count, f_dual: binary, cheat: maybeNumber, ...lampFields,
   fear_ref: optionalNumber,   // 試算溫度（2026/12/1 以前的舊算法）：只有 2020/3/19–2021/3/26 有，只畫在走勢圖
 });
