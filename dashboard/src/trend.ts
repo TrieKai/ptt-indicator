@@ -487,8 +487,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const selection = svg.append('rect').attr('y', pTop - 4).attr('height', H - 20 - (pTop - 4)).attr('width', 0)
       .style('fill', 'var(--cds-chart-muted)').style('pointer-events', 'none').attr('opacity', 0.35);
     const node = svg.node();
-    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - 20)
-      .attr('fill', 'transparent').style('cursor', 'crosshair')
+    // 刻度旁與底部日期軸都能起拖；查那天與提示框仍由繪圖區接收（同首頁走勢圖）
+    const interaction = svg.append('g').attr('fill', 'transparent').style('cursor', 'crosshair')
       .on('pointerdown', (evt: PointerEvent) => {
         if (evt.pointerType !== 'mouse' || evt.button !== 0 || !node) return;
         evt.preventDefault();
@@ -524,7 +524,9 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         }, options);
         window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) finish(); }, options);
         window.addEventListener('blur', () => finish(), { signal: drag.signal });
-      })
+      });
+    interaction.append('rect').attr('width', W).attr('height', H);
+    interaction.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H - 20)
       .on('pointermove', (evt: PointerEvent) => { if (evt.pointerType !== 'touch' && !cancelDrag) show(d3.pointer(evt)[0]); })
       .on('click', (evt: MouseEvent) => {
         if (Date.now() - lastZoom < 400) return;
