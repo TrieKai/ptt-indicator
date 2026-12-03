@@ -105,10 +105,9 @@
   .lb-today-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "reading fams" "links fams"; grid-template-rows: auto 1fr; gap: 0 56px; }
   .lb-reading { grid-area: reading; }
   .lb-reading-links { grid-area: links; align-self: start; }
-  .lb-reading h2, .lb-fam h3, .lb-fams-h h3 { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
-  .lb-fams-h { display: grid; gap: 4px; margin-bottom: 10px; }
-  .lb-fams-h h3 { display: flex; align-items: center; gap: 8px; }
-  .lb-fams-h p { margin: 0; max-width: 46em; }
+  .lb-reading h2, .lb-fam h3, .lb-fams-title { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
+  .lb-fams-title { margin-bottom: 8px; }
+  .lb-fams-note { margin: 8px 0 0; max-width: 46em; }
   .lb-ref { font-size: var(--fs-cap); font-weight: 500; color: var(--ink-3); border: 1px solid var(--rule); border-radius: 3px; padding: 0 6px; line-height: 1.6; }
   .lb-reading-num { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 16px; line-height: 1; }
   .lb-reading-num b { font-size: 5.5rem; font-weight: 900; letter-spacing: -0.035em; }
@@ -194,7 +193,9 @@
   .lb-key em { font-style: normal; }
   .lb-sm { display: none; }
   .lb-disclaim { padding-top: 12px; padding-bottom: 14px; }
-  .lb-share { position: relative; display: flex; align-items: center; margin-top: 16px; }
+  .lb-today-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .lb-today-actions + .lb-more { margin-top: 8px; }
+  .lb-share { position: relative; display: flex; align-items: center; }
   .lb-share[hidden], .lb-share-panel .lb-btn[hidden] { display: none; }   /* 按鈕的 inline-flex 會蓋掉 hidden，不支援分享檔案時「分享圖卡」才藏得起來 */
   .lb-btn.lb-btn--primary { display: inline-flex; align-items: center; gap: 7px; background: var(--ink); color: var(--panel); border-color: var(--ink); font-weight: 700; padding: 5px 14px; }
   .lb-btn.lb-btn--primary:hover { background: var(--ink-2); border-color: var(--ink-2); }
@@ -506,6 +507,8 @@
   }
   @media (max-width: 960px) {
     .lb-today-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "reading" "fams" "links"; grid-template-rows: none; row-gap: 20px; }
+    .lb-reading-trend { display: inline-flex; align-items: center; }
+    .lb-today-actions .lb-btn { min-height: 44px; }
   }
   @media (max-width: 720px) {
     html { scroll-padding-top: 88px; }
@@ -523,10 +526,8 @@
     .lb-scale-mobile { display: grid; margin-top: 10px; }
     .lb-fams { padding-top: 8px; border-top: 1px solid var(--rule); }
     .lb-dual { margin-top: 10px; padding-top: 10px; }
-    .lb-reading-trend { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
     select, .lb-btn, .lb-date input { min-height: 44px; }   /* 手機的觸控目標 */
     details > summary { min-height: 40px; }
-    .lb-share { margin-top: 4px; }
     .lb-share-close { width: 44px; height: 44px; margin-right: -12px; }
     .lb-fam { padding: 10px 0; gap: 6px; }
     .lb-fam:first-child { padding-top: 10px; }
@@ -535,14 +536,7 @@
     .lb-scale .lamp { --ls: 16px; }
     .lb-scale li { gap: 2px; }
     .lb-reading-num b { font-size: 3.75rem; }
-    /* 手機：先看燈。說明句排到燈號列後面，說明框只留四種狀態一行（首頁只有藍燈，顏色對照與點燈提示省略） */
-    .lb-fams { display: flex; flex-direction: column; }
-    .lb-fams-h { display: contents; }
-    .lb-fams-h h3 { order: 0; margin-bottom: 8px; }
-    .lb-key { order: 1; }
-    .lb-fam { order: 2; }
-    .lb-fams-h p { order: 3; margin-top: 12px; }
-    .lb-share { order: 4; }
+    /* 手機首頁的圖例只留四種燈號狀態。 */
     .lb-key .lb-key-br, .lb-key .lb-key-colour, .lb-key .lb-key-tip { display: none; }   /* 要壓過上面 .lb-key span 的 inline-flex */
     .lb-key { gap: 4px 10px; padding: 7px 10px; font-size: 0.75rem; }
     .lb-key-h { display: none; }
@@ -562,9 +556,9 @@
     .lb-pagehead { padding: 16px 0 14px; }
     .lb-tabbar { position: static; }
     .lb-pagehead.lb-pagehead--tabs { padding-bottom: 2px; }
-    .lb-tabs { gap: 0; }
-    .lb-tabs a { gap: 5px; padding: 0 9px; font-size: var(--fs-sm); }
-    .lb-tabs-sep { margin-inline: 3px; }
+    .lb-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+    .lb-tabs a { justify-content: center; gap: 4px; padding-inline: 4px; font-size: var(--fs-sm); }
+    .lb-tabs-sep { display: none; }
     .lb-tabbar + .lb-main > .lb-sec { scroll-margin-top: 52px; }
     .lb-deflist { line-height: 1.75; }
     .lb-matrix-pager:not([hidden]) { display: flex; justify-content: space-between; }
