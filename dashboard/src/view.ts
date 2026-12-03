@@ -1007,6 +1007,25 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const chartStatus = document.getElementById('lb-chart-status');
   const chartReading = chartStatus?.querySelector('p');
   const chartMore = chartStatus?.querySelector('button');
+  // 2021/3/29 以前沒有鄉民恐慌溫度，原因分三段（界線同 build_dashboard_data.py）：PTT_SINCE（2019/3/4）以前看板沒有留下文章，
+  // 也沒有試算溫度（fear_ref）；CREATIVE_SINCE（2020/3/19）以前還沒有〔創作〕文；之後創作文還不滿 250 個交易日
+  type FearGap = 'noposts' | 'nocreative' | 'young';
+  const CREATIVE_SINCE = '2020-03-19';
+  const fearGap = (row: DailyRow): FearGap | null =>
+    row.fear != null ? null : row.fear_ref == null ? 'noposts' : row.date < CREATIVE_SINCE ? 'nocreative' : 'young';
+  const FEAR_GAP: Record<FearGap, string> = {   // 提示框在「恐慌溫度 —」下一行寫的原因（接在同一行會折行）
+    noposts: '看板沒有留下 2019/2 以前的文章',
+    nocreative: '〔創作〕分類 2020/3/19 才出現第一篇',
+    young: '創作文還不滿 250 個交易日',
+  };
+  const FEAR_GAP_NOTE: Record<FearGap, string> = {   // 交易日區塊寫在數字下面
+    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，這天沒有文章篇數，也算不出溫度。',
+    nocreative: '〔創作〕分類 2020/3/19 才出現第一篇，這天算不出溫度。試算溫度把創作文當成 0 篇，只反映畢業文，最高 50；只當參考，不算進回測。',
+    young: '〔創作〕分類 2020/3/19 才出現第一篇，要累積滿 250 個交易日才能比，溫度 2021/3/29 起才有。試算溫度先把第一篇出現以前都當成 0 篇來比，偏高；只當參考，不算進回測。',
+  };
+  // 試算溫度後面的括號：2020/3/19 以前只反映畢業文；之後偏高（0 篇的日子是 0，不寫偏高）
+  const legacyTag = (row: DailyRow) => fearGap(row) === 'nocreative' ? '（只反映畢業文，不算進回測）' : row.fear_ref ? '（偏高，不算進回測）' : '（不算進回測）';
+
   const showChartDay = (row: DailyRow | null, market: Market, more: () => void) => {
     if (!chartReading || !chartMore) return;
     chartMore.hidden = !row;
@@ -1014,7 +1033,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!row) { chartReading.replaceChildren(); return; }
     const day = document.createElement('b'); day.textContent = LB.dateW(LB.parse(row.date)).slice(5);
     chartReading.replaceChildren(day, ' ' + (market === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2) +
-      '・溫度 ' + (row.fear?.toFixed(1) ?? '—'));
+      '・溫度 ' + (row.fear?.toFixed(1) ?? '—' + (row.fear_ref != null ? '（試算 ' + row.fear_ref.toFixed(1) + '）' : '')));
   };
   const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, candles: boolean, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
@@ -1069,15 +1088,18 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const metrics = document.createElement('dl');
       const close = [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', row[price]] as const;
       const prices = (candles ? candleReadings(row, price) : undefined) ?? [close];
+      const gap = fearGap(row), posts = (n: number) => gap === 'noposts' ? '—' : n + ' 篇';   // 2019/2 以前沒有文章資料，不寫 0 篇
       for (const [label, value] of [
         ...prices.map(([label, value]) => [label, LB.num(value, 2)]),
         ['鄉民恐慌溫度', row.fear?.toFixed(1) ?? '—'],
-        ['畢業／虧損文（近 5 日）', row.l5 + ' 篇'], ['創作文（近 5 日）', row.c5 + ' 篇'],
+        ...(row.fear_ref != null ? [['試算溫度', row.fear_ref.toFixed(1)]] : []),
+        ['畢業／虧損文（近 5 日）', posts(row.l5)], ['創作文（近 5 日）', posts(row.c5)],
       ]) {
         const item = document.createElement('div'), term = document.createElement('dt'), data = document.createElement('dd');
         term.append(...keepTail(label)); data.textContent = value; item.append(term, data); metrics.append(item);
       }
       reading.replaceChildren(title, metrics);
+      if (gap) { const note = document.createElement('p'); note.className = 'lb-cap'; note.textContent = FEAR_GAP_NOTE[gap]; reading.append(note); }
       syncPick();
       dash.draw('day-posts');
     };
@@ -1244,7 +1266,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       FUND_NOTE].filter(Boolean);
   };
 
-  // 試算溫度（2020/3/19–2021/3/26 用 2026/12/1 以前的舊算法；資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測。
+  // 試算溫度（2019/3/4–2021/3/26 用 2026/12/1 以前的舊算法；資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測。
+  // 亮燈都在 2020/3/19 以後，所以亮燈的說明只講分類出現後偏高
   // 畫面上不寫「舊算法」：讀者沒看過舊版，不知道指什麼（2026/12/3 站長）
   type LegacyEvent = Extract<EventRow, { signal: 'ref' }>;
   const LEGACY_NOTE = '〔創作〕分類 2020/3/19 才出現第一篇，到 2021/3/26 都還不滿 250 個交易日，算不出正式的溫度。試算溫度先把第一篇出現以前都當成 0 篇來比，剛開始只要 1 篇熱度就是 100，所以偏高。只當參考，不算進回測。';
@@ -1470,7 +1493,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       fundG.append('line').attr('class', 'lb-fund-line').attr('x1', f.x).attr('x2', f.x).attr('y1', FUND_Y + 5).attr('y2', f.y);
       fundG.append('path').attr('class', 'lb-fund').attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
     });
-    // 試算溫度（2020/3/19–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
+    // 試算溫度（2019/3/4–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
+    // 2026/12/3 起從 2019/3 畫起（站長覺得線在 2020/3/19 突然出現很突兀）；2020/3/19 以前創作文都是 0 篇，線只反映畢業文、最高 50。
     // 不用虛線：這一區的虛線是 90 與 95 的門檻，資料線畫成虛線，期間一長就糊成一片斜紋（2026/12/3 站長覺得怪，改成實線）。
     // 溫度區不另標小圈：2020/3/19 貼著左上角的「鄉民恐慌溫度」標題，會蓋住字；灰色線本身已經衝到 100。
     // 只當參考、不算進回測，跟國安基金一樣不用燈號的顏色
@@ -1484,7 +1508,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (legacyRows.length || legacy.length) {
       if (legacyLegend) legacyLegend.hidden = false;
       const label = svg.attr('aria-label') ?? '';
-      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2020 年 3 月 19 日到 2021 年 3 月 26 日另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：創作文還不滿 250 個交易日，數字偏高，只當參考，不算進回測。');
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2019 年 3 月到 2021 年 3 月 26 日另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：2020 年 3 月 19 日以前還沒有創作文，只反映畢業文；之後創作文還不滿 250 個交易日，數字偏高。只當參考，不算進回測。');
     }
     if (legacyRows.length) {
       legacyG.append('path').datum(legacyRows).attr('class', 'lb-legacy-line')
@@ -1605,8 +1629,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const priceLines = readings
           ? [readings.slice(0, 2).join('・'), readings.slice(2).join('・')]
           : [(LB.ix === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(r.price, 2)];
-        [...priceLines, r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —',
-          '創作文 5 日 ' + r.c5 + ' 篇' + (r.cheat != null ? '（熱度 ' + r.cheat + '）' : '') + '・畢業文 5 日 ' + r.l5 + ' 篇',
+        const gap = fearGap(r);
+        [...priceLines, r.fear != null ? '恐慌溫度 ' + r.fear.toFixed(1) : '恐慌溫度 —', gap ? FEAR_GAP[gap] : '',
+          gap === 'noposts' ? '' : '創作文 5 日 ' + r.c5 + ' 篇' + (r.cheat != null ? '（熱度 ' + r.cheat + '）' : '') + '・畢業文 5 日 ' + r.l5 + ' 篇',
           titles ? '畢業文：' + titles : '', r.f_dual === 1 ? DUAL_LIT : '', lit.length ? '當天亮燈：' + lit.join('、') : '', r.f_bigdrop === 1 ? '對照（不計分）：加權單日跌 ≥3%' : ''].filter(Boolean).forEach((t) => { const div = document.createElement('div'); div.textContent = t; tip.append(div); });
         const near = ev.filter((q) => Math.abs(q.day - ri) <= 2).sort((a, b) => ORD[b.signal] - ORD[a.signal])[0];
         const drop = drops.find((q) => q.start <= r.date && r.date <= q.end);
@@ -1625,7 +1650,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           const hd = document.createElement('b'); hd.textContent = LB.dateW(LB.parse(old.event.date)) + ' ' + old.event.name; tip.append(hd);
           const div = document.createElement('div'); div.textContent = old.event.value + '。數字偏高，只當參考，不算進回測'; tip.append(div);
         } else if (r.fear_ref != null) {
-          const div = document.createElement('div'); div.textContent = '試算溫度 ' + r.fear_ref.toFixed(1) + '（偏高，不算進回測）'; tip.append(div);
+          const div = document.createElement('div'); div.textContent = '試算溫度 ' + r.fear_ref.toFixed(1) + legacyTag(r); tip.append(div);
         }
         if (titles) { const div = document.createElement('div'); div.className = 'lb-tip-hint'; div.textContent = PICK_HINT; tip.append(div); }
         tip.hidden = false;

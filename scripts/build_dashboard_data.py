@@ -1,6 +1,6 @@
 """
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
-  daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2020/3/19–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）
+  daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2019/3/4–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）、
                 國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號），以及試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、跌深配對（20 日）、精準度
@@ -342,11 +342,15 @@ for k in BORDER + TORDER + WORDER + EXTRA:
     events[k] = ev
 
 # ---------- 試算溫度（舊算法）：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
-# 〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
-# 分類出現前的 0 篇也當比較基準，所以分類剛出現時只要 1 篇創作文熱度就是 100，這段的溫度偏高（說明見上面的 cheat）。
-# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色線與灰色圈）；畫面上叫「試算溫度」，不寫「舊算法」（讀者沒看過舊版，2026/12/3 站長）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
+# 看板留下文章的第一個交易日（PTT_SINCE，2019/3/4）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
+# 分類出現前的 0 篇也當比較基準。〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）以前創作文熱度都是 0，溫度只反映畢業文、最高 50；
+# 分類剛出現時只要 1 篇創作文熱度就是 100，之後這段的溫度偏高（說明見上面的 cheat）。
+# 2026/12/2 站長決定在走勢圖上標出來當參考（灰色線與灰色圈）；12/3 從 2020/3/19 往前畫到 2019/3（站長覺得線在 2020/3/19 突然出現很突兀）。
+# 畫面上叫「試算溫度」，不寫「舊算法」（讀者沒看過舊版，2026/12/3 站長）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
+# PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除（資料裡 2018/9–2019/2 一篇都沒有），那段的 0 篇是沒有資料，不畫（同 trend.ts 的 PTT_SINCE）。
+PTT_SINCE = bisect.bisect_left(days, dt.date(2019, 3, 1))
 FEAR_SINCE = next(i for i in range(N) if fear[i] is not None)
-REF_SPAN = range(CREATIVE_SINCE, FEAR_SINCE)
+REF_SPAN = range(PTT_SINCE, FEAR_SINCE)
 fear_ref, cheat_ref = [None] * N, [None] * N
 for i in REF_SPAN:
     hc_, hl_ = heat(c5c, i), heat(l5c, i)
@@ -555,7 +559,8 @@ for i in sorted(ref_days):
            "side": "bottom", "date": days[i].isoformat(), "of": ks, "value": value, "tw_close": PX["TAIEX"][1][i], "tp_close": PX["TPEx"][1][i]}
     row.update(context(i))
     ev_rows.append(row)
-print("== 試算溫度的亮燈（2020/3/19–2021/3/26 用舊算法，只畫在走勢圖，不算進回測）")
+print(f"== 試算溫度的亮燈（{days[PTT_SINCE]}–{days[FEAR_SINCE - 1]} 用舊算法，只畫在走勢圖，不算進回測；"
+      f"{days[CREATIVE_SINCE]} 以前最高 {max(fear_ref[i] for i in range(PTT_SINCE, CREATIVE_SINCE)):.1f}）")
 for r in [r for r in ev_rows if r["signal"] == "ref"]: print(f"  {r['date']} {r['name']}｜{r['value']}")
 
 daily = []
