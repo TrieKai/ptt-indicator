@@ -504,20 +504,23 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         };
         cancelDrag = () => finish();
         hide();
-        const options = { capture: true, signal: drag.signal };
-        window.addEventListener('pointermove', (event) => {
-          if (event.pointerId !== pointerId) return;
-          if (!(event.buttons & 1)) { finish(); return; }
-          const px = plotX(event);
-          selection.attr('x', Math.min(px, startX)).attr('width', Math.abs(px - startX));
-        }, options);
-        window.addEventListener('pointerup', (event) => {
-          if (event.pointerId !== pointerId) return;
-          const px = plotX(event);
+        let endX = startX;   // 灰框目前的另一端
+        const release = (px: number) => {
           if (Math.abs(px - startX) <= 8) { finish(); return; }   // 沒拖動：當成點一下
           lastZoom = Date.now();
           const a = bis(rows, x.invert(Math.min(px, startX))), b = bis(rows, x.invert(Math.max(px, startX)));
           finish(a < b ? [rows[a].t, rows[b].t] : null);
+        };
+        const options = { capture: true, signal: drag.signal };
+        window.addEventListener('pointermove', (event) => {
+          if (event.pointerId !== pointerId) return;
+          // 已經沒按著，pointerup 卻還沒到：當成在灰框的位置放開。Mac 用觸控板按壓拖動時，Chrome 放開前有時會先送來這種移動
+          if (!(event.buttons & 1)) { release(endX); return; }
+          endX = plotX(event);
+          selection.attr('x', Math.min(endX, startX)).attr('width', Math.abs(endX - startX));
+        }, options);
+        window.addEventListener('pointerup', (event) => {
+          if (event.pointerId === pointerId) release(plotX(event));
         }, options);
         window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) finish(); }, options);
         window.addEventListener('blur', () => finish(), { signal: drag.signal });
