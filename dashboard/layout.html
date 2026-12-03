@@ -123,6 +123,7 @@
   .lb-what { margin: -6px 0 4px; font-size: var(--fs-sm); color: var(--ink-2); max-width: 40em; }
   .lb-inputs { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--ink-2); }
   .lb-inputs a { color: var(--ink); white-space: nowrap; }
+  .lb-input-cutoff { display: block; margin-top: 2px; }
   .lb-dual { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
   .lb-dual .lamp { --ls: 24px; margin-top: 1px; }
   .lb-dual > p { margin: 0; }
@@ -373,8 +374,9 @@
   .lb-day-reading dd { margin: 1px 0 0; font-size: var(--fs-body); font-weight: 700; }
   .lb-day-share { margin-bottom: 10px; }
   .lb-day-share input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; }
-  .lb-day-evidence select { max-width: 100%; margin-block: 3px 6px; }
   .lb-day-posts { margin: 4px 0 0; }
+  .lb-day-posts .lb-bar { margin-block: 3px 6px; }
+  .lb-day-posts .lb-btn[aria-pressed="true"] { color: var(--panel); background: var(--ink); border-color: var(--ink); }
   .lb-article-list { list-style: none; margin: 6px 0 0; padding: 0; }
   .lb-article-list li { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
   .lb-day-posts .lb-article-list li { grid-template-columns: 9.5em minmax(0, 1fr) auto; }
@@ -383,7 +385,7 @@
   .lb-article-replies { text-align: right; }
   #lb-posts select { max-width: 100%; }
   @media (max-width: 560px) {
-    .lb-chart-event-actions .lb-btn { min-height: 44px; }
+    .lb-chart-event-actions .lb-btn, .lb-day-posts .lb-btn { min-height: 44px; }
     .lb-day-controls input, .lb-day-controls button { min-height: 44px; font-size: 1rem; }
     .lb-day-share button, .lb-day-share input { min-height: 44px; }
     .lb-day-share input { font-size: 1rem; }
@@ -398,13 +400,15 @@
   /* 走勢圖：上下滑照常捲動頁面，雙指與左右拖動交給圖表（chart-touch.ts） */
   #lb-main-chart { touch-action: pan-y; }
   #lb-main-chart svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  /* 圖上方的狀態列：沒選日子時是操作提示（手機、電腦各一句），點了某一天就換成那天的讀值 */
-  .lb-chart-status { min-height: 1.6em; margin-top: -4px; }
-  .lb-chart-status b { color: var(--ink); }
+  .lb-chart-hint { margin-top: -4px; }
+  .lb-chart-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .lb-chart-flow > .lb-chart { grid-row: 1; }
+  .lb-chart-selection { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+  .lb-chart-selection .lb-cap { margin: 0; }
+  .lb-chart-selection b { color: var(--ink); }
+  .lb-chart-selection .lb-btn:not([hidden]) { min-height: 44px; }
   .lb-hint-touch { display: none; }
   @media (pointer: coarse) { .lb-hint-touch { display: inline; } .lb-hint-mouse { display: none; } }
-  .lb-linkbtn { all: unset; cursor: pointer; color: var(--lamp-blue); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .lb-linkbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
   .lb-strip-pick { margin-top: 8px; }
   .lb-chart text { font-size: 12px; fill: var(--ink-3); font-family: var(--font); }
   .lb-chart text.lb-chart-track { fill: var(--ink-2); font-weight: 700; }
@@ -530,7 +534,7 @@
     [data-backtest-summary].lb-compact th:first-child { width: 38%; }
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
-    .lb-table.lb-compact .lb-backtest-sample .lb-cell-note { white-space: nowrap; }   /* 「共 N 次」不拆行，特異度要高過上一行 */
+    .lb-table.lb-compact .lb-backtest-sample .lb-cell-note { white-space: nowrap; }   /* 事件連結不拆行，特異度要高過上一行 */
     .lb-matrix .lb-short { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
     .lb-table td:first-child { word-break: keep-all; }   /* 訊號名稱只在空格或括號前換行，不拆開詞 */

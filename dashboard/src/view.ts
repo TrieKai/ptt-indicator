@@ -902,7 +902,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const dayPick: Record<ChartKey, string | null> = { chart: null };
   const displayedDay: Record<ChartKey, string | null> = { chart: null };
   const articleLabels = { loss: '畢業／虧損文', creative: '創作文' };
-  const dayKind: Record<ChartKey, ArticleKind> = { chart: 'loss' };
+  const dayKind: Partial<Record<ChartKey, ArticleKind>> = {};
   let lastZoom = 0;
   let indexedPosts: PostRow[] | undefined;
   const postsByDay = new Map<string, PostRow[]>();
@@ -929,6 +929,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return { days, row, end: next ?? p.latest_window.end, estimated: !next && p.latest_window.end_estimated,
       posts: days.flatMap((day) => postsByDay.get(day) ?? []) };
   };
+  const articleKindFor = (key: ChartKey, row: DailyRow, posts: readonly PostRow[]) =>
+    dayKind[key] ?? articleKinds.find((kind) => posts.some((post) => post.signal === kind)) ??
+    (row.l5 || !row.c5 ? 'loss' : 'creative');
   const shortTitle = (title: string) => {
     const t = title.replace(/^[[［][^\]］]*[\]］]\s*/, '');
     return t.length > 16 ? t.slice(0, 16) + '…' : t;
@@ -993,17 +996,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus };
   };
   const dayPickers: Record<ChartKey, ReturnType<typeof dayPicker> | null> = { chart: document.getElementById('lb-thermo') ? dayPicker('lb-thermo') : null };
-  // 走勢圖上方的狀態列：沒選日子時是操作提示，點了某一天就換成那天的讀值（手機上不必捲到圖下方才看得到）
   const chartStatus = document.getElementById('lb-chart-status');
-  const chartHint = chartStatus ? [...chartStatus.childNodes].map((node) => node.cloneNode(true)) : [];
+  const chartReading = chartStatus?.querySelector('p');
+  const chartMore = chartStatus?.querySelector('button');
   const showChartDay = (row: DailyRow | null, market: Market, more: () => void) => {
-    if (!chartStatus) return;
-    if (!row) { chartStatus.replaceChildren(...chartHint.map((node) => node.cloneNode(true))); return; }
+    if (!chartReading || !chartMore) return;
+    chartMore.hidden = !row;
+    chartMore.onclick = row ? more : null;
+    if (!row) { chartReading.replaceChildren(); return; }
     const day = document.createElement('b'); day.textContent = LB.dateW(LB.parse(row.date)).slice(5);
-    const link = document.createElement('button'); link.type = 'button'; link.className = 'lb-linkbtn'; link.textContent = '看數值與文章';
-    link.addEventListener('click', more);
-    chartStatus.replaceChildren(day, ' ' + (market === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2) +
-      '・溫度 ' + (row.fear?.toFixed(1) ?? '—') + '　', link);
+    chartReading.replaceChildren(day, ' ' + (market === 'TAIEX' ? '加權 ' : '櫃買 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2) +
+      '・溫度 ' + (row.fear?.toFixed(1) ?? '—'));
   };
   const connectDayPicker = (key: ChartKey, rows: readonly DailyRow[], market: Market, showPick: (date: string | null) => void,
     link: ReturnType<typeof readChartLink>) => {
@@ -1088,11 +1091,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
     prev.onclick = () => { if (selected > 0) select(selected - 1); };
     next.onclick = () => { if (selected < rows.length - 1) select(selected + 1); };
-    const shareUrl = () => chartLinkUrl(new URL(location.href), {
-      key, day: rows[selected].date, market, strip: stripsOn ? 'bottom' : null,
-      range: [rows[0].date, rows[rows.length - 1].date],
-      articles: evidence.open ? dayKind[key] : null,
-    });
+    const shareUrl = () => {
+      const row = rows[selected];
+      return chartLinkUrl(new URL(location.href), {
+        key, day: row.date, market, strip: stripsOn ? 'bottom' : null,
+        range: [rows[0].date, rows[rows.length - 1].date],
+        articles: evidence.open ? articleKindFor(key, row, articleWindow(row.date)?.posts ?? []) : null,
+      });
+    };
     shareButton.onclick = async () => {
       const url = shareUrl();
       try {
@@ -1109,7 +1115,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         shareStatus.textContent = '請複製下方連結';
       }
     };
-    // 點圖：只選日子，讀值顯示在圖上方的狀態列；從「查看圖上事件」跳來：再打開文章並捲到交易日區塊
+    // 點圖只選日子，在圖下方顯示讀值；從事件跳來時也打開文章並捲到交易日區塊。
     return (position: number, jump = false) => {
       details.open = true;
       select(position);
@@ -1129,12 +1135,27 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     range.textContent = '台灣時間 ' + start + ' 09:00 至 ' + displayDate(window.end) + ' 09:00' +
       (window.estimated ? '（結束日暫按下一個平日估計）' : '') + '。';
     const count = { loss: window.row.l5, creative: window.row.c5 };
-    const filter = document.createElement('select'); filter.setAttribute('aria-label', '計入溫度的文章類別');
-    articleKinds.forEach((kind) => filter.add(new Option(articleLabels[kind] + '（' + count[kind] + ' 篇）', kind)));
-    filter.value = dayKind[key];
+    const filter = document.createElement('div');
+    filter.className = 'lb-bar';
+    filter.setAttribute('role', 'group');
+    filter.setAttribute('aria-label', '計入溫度的文章類別');
+    const buttons = articleKinds.map((kind) => {
+      const button = document.createElement('button');
+      button.className = 'lb-btn';
+      button.type = 'button';
+      button.textContent = articleLabels[kind] + '（' + count[kind] + ' 篇）';
+      button.onclick = () => {
+        dayKind[key] = kind;
+        const picker = dayPickers[key];
+        if (picker) { picker.shareStatus.textContent = ''; picker.shareInput.hidden = true; }
+        render(kind);
+      };
+      filter.append(button);
+      return { button, kind };
+    });
     const result = document.createElement('div');
     const render = (kind: ArticleKind) => {
-      dayKind[key] = kind;
+      for (const option of buttons) option.button.setAttribute('aria-pressed', String(option.kind === kind));
       const rows = window.posts.filter((post) => post.signal === kind).reverse();
       result.replaceChildren();
       if (rows.length !== count[kind] || !rows.length) {
@@ -1145,14 +1166,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       }
       if (rows.length) result.append(articleList(rows));
     };
-    filter.onchange = () => {
-      if (!isOption(articleKinds, filter.value)) return;
-      const picker = dayPickers[key];
-      if (picker) { picker.shareStatus.textContent = ''; picker.shareInput.hidden = true; }
-      render(filter.value);
-    };
     el.append(range, filter, result);
-    render(dayKind[key]);
+    render(articleKindFor(key, window.row, window.posts));
   });
 
   const eventEvidence = (event: EventRow) => {
@@ -1280,12 +1295,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 主圖：手機用雙指縮放、單指左右拖動（chart-touch.ts），電腦用滑鼠框選（下方的 pointerdown／pointerup）
   let chartWindow: ChartWindow | null = null;
   let cancelChartDrag: (() => void) | undefined;
+  let resizeAfterChartDrag = false;
   const mainChart = document.getElementById('lb-main-chart');
   if (mainChart && indexRange) {
     registerChartTouch(mainChart, () => chartWindow, (start, end) => indexRange.setZoom([new Date(start), new Date(end)]),
       () => { lastZoom = Date.now(); });
   }
-  dash.draw('chart', (el) => {
+  dash.draw('chart', (el, resized) => {
+    // 尺寸變動時先留著原圖，等滑鼠放開再用新尺寸重畫。
+    if (resized && cancelChartDrag) { resizeAfterChartDrag = true; return; }
+    resizeAfterChartDrag = false;
     cancelChartDrag?.();
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
@@ -1459,7 +1478,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
     });
-    // 刻度旁也能起拖；查日期與提示框仍由繪圖區接收。
+    // 刻度旁與底部日期軸都能起拖；查日期與提示框仍由繪圖區接收。
     const interaction = svg.append('g').attr('fill', 'transparent').style('cursor', 'crosshair')
       .on('pointerdown', function (evt: PointerEvent) {
         if (evt.pointerType !== 'mouse' || evt.button !== 0) return;
@@ -1469,11 +1488,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         const startX = plotX(evt);
         const { pointerId } = evt;
         const drag = new AbortController();
-        const cancel = () => {
+        const finish = (zoom: Zoom = null) => {
           drag.abort();
           cancelChartDrag = undefined;
           selR.attr('width', 0);
+          if (zoom) indexRange.setZoom(zoom);
+          else if (resizeAfterChartDrag) requestAnimationFrame(() => {
+            if (resizeAfterChartDrag && !cancelChartDrag) dash.draw('chart');
+          });
         };
+        const cancel = () => finish();
         cancelChartDrag = cancel;
         tip.hidden = true;
         rule.attr('opacity', 0);
@@ -1489,17 +1513,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         window.addEventListener('pointerup', (event) => {
           if (event.pointerId !== pointerId) return;
           const px = plotX(event);
-          cancel();
-          if (Math.abs(px - startX) <= 8) return;
+          if (Math.abs(px - startX) <= 8) { cancel(); return; }
           lastZoom = Date.now();
           const start = bis(rows, x.invert(Math.min(px, startX)));
           const end = bis(rows, x.invert(Math.max(px, startX)));
-          if (start < end) indexRange.setZoom([rows[start].t, rows[end].t]);
+          finish(start < end ? [rows[start].t, rows[end].t] : null);
         }, options);
         window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) cancel(); }, options);
         window.addEventListener('blur', cancel, { signal: drag.signal });
       });
-    interaction.append('rect').attr('width', W).attr('height', H - 20);
+    interaction.append('rect').attr('width', W).attr('height', H);
     interaction.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H - 20)
       .on('click', (evt: MouseEvent) => {
         if (Date.now() - lastZoom < 400) return;
@@ -1622,15 +1645,15 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const sampleNote = (n: MaybeNumber) => n == null ? '' : n + ' 筆';
   // p 值由 4000 次隨機抽樣估計，資料存到小數 3 位：不到 0.0005 會存成 0，顯示「<0.001」，不寫成「0.000」
   const pValue = (p: MaybeNumber) => p == null ? '—' : p < 0.0005 ? '<0.001' : p.toFixed(3);
-  const backtestSampleCell = (r: SummaryRow): Cell => [sampleNote(r.n20) || '—', null, '共 ' + r.n + ' 次'];
+  const backtestSampleCell = (r: SummaryRow): Cell => [sampleNote(r.n20) || '—', null, r.n ? '看 ' + r.n + ' 筆事件' : '無事件'];
   const linkTotalEvents = (cell: HTMLTableCellElement, row: SummaryRow) => {
     cell.classList.add('lb-backtest-sample');
     const note = cell.querySelector('small');
     if (!note || !row.n) return;
     const link = document.createElement('a');
-    const { signal, index, name, n } = row;
-    link.textContent = '共 ' + n + ' 次';
-    link.setAttribute('aria-label', link.textContent + '，查看' + name + '的事件明細');
+    const { signal, index, name } = row;
+    link.textContent = note.textContent;
+    link.setAttribute('aria-label', link.textContent + '（' + name + '）');
     link.href = sectionUrl('lb-events', { signal, event: null, index }).href;
     link.addEventListener('click', (event) => {
       if (nativeClick(event)) return;

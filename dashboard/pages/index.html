@@ -6,7 +6,10 @@
         <p class="lb-cap" data-draw="reading-status" data-source="status" role="status">正在載入恐慌溫度…</p>
         <p class="lb-reading-num"><b class="lb-num" data-draw="thermo-val" data-source="status" data-field="value" data-where="signal=thermo">—</b><small>/ 100</small><span class="lb-chip lb-level" data-draw="thermo-chip" data-source="status">—</span></p>
         <p class="lb-what">把 PTT 股票版近 5 個交易日的畢業文與創作文篇數，和過去一年相比。</p>
-        <p class="lb-inputs">這 5 個交易日：<a href="posts/?post=creative&amp;date=window-latest#lb-posts" data-post-window="creative">創作文 <span class="lb-num" data-draw="thermo-c5" data-source="status">—</span> 篇</a>・<a href="posts/?post=loss&amp;date=window-latest#lb-posts" data-post-window="loss">畢業／虧損文 <span class="lb-num" data-draw="thermo-l5" data-source="status">—</span> 篇</a></p>
+        <p class="lb-inputs">
+          這 5 個交易日：<a href="posts/?post=creative&amp;date=window-latest#lb-posts" data-post-window="creative">創作文 <span class="lb-num" data-draw="thermo-c5" data-source="status">—</span> 篇</a>・<a href="posts/?post=loss&amp;date=window-latest#lb-posts" data-post-window="loss">畢業／虧損文 <span class="lb-num" data-draw="thermo-l5" data-source="status">—</span> 篇</a>
+          <span class="lb-cap lb-input-cutoff" data-seed="thermo-cutoff"></span>
+        </p>
         <ol class="lb-scale lb-scale-desktop" data-draw="thermo-scale" data-source="status" aria-label="溫度等級"></ol>
         <div class="lb-dual" id="lb-dual">
           <i class="lamp lamp--bottom" data-draw="dual-lamp" data-source="status" data-s="missing" aria-hidden="true"></i>
@@ -195,13 +198,19 @@
         <span><i class="lb-fund-key" aria-hidden="true"></i><a href="method/#lb-def-sources">國安基金決議進場</a></span>
         <span id="lb-chart-legacy" hidden><i class="lb-legacy-key" aria-hidden="true"></i>舊算法參考（不算進回測）</span>
       </div>
-      <p class="lb-cap lb-chart-status" id="lb-chart-status" aria-live="polite"><span class="lb-hint-touch">雙指縮放、左右拖動看不同時段；點一下查那天。</span><span class="lb-hint-mouse">點圖查某一天；按住滑鼠左右拖曳可放大。</span><span class="lb-sr">用鍵盤選日：圖下方的「查交易日與文章」。</span></p>
-      <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events" data-load-near aria-describedby="lb-chart-status"></div>
-      <details class="lb-more lb-chart-events" hidden>
-        <summary>查看圖上事件</summary>
-        <div class="lb-chart-event"></div>
-      </details>
-      <details class="lb-more lb-day-picker" hidden>
+      <p class="lb-cap lb-chart-hint" id="lb-chart-hint"><span class="lb-hint-touch">雙指縮放、左右拖動看不同時段；點一下查那天。</span><span class="lb-hint-mouse">點圖查某一天；按住滑鼠左右拖曳可放大。</span><span class="lb-sr">用鍵盤選日：圖下方的「查交易日與文章」。</span></p>
+      <div class="lb-chart-flow">
+        <div class="lb-chart-selection" id="lb-chart-status">
+          <p class="lb-cap" role="status"></p>
+          <button type="button" class="lb-btn" aria-controls="lb-chart-day-picker" hidden>看數值與文章</button>
+        </div>
+        <div class="lb-chart dash-skeleton" id="lb-main-chart" data-draw="chart" data-source="daily events" data-load-near aria-describedby="lb-chart-hint"></div>
+        <details class="lb-more lb-chart-events" hidden>
+          <summary>查看圖上事件</summary>
+          <div class="lb-chart-event"></div>
+        </details>
+      </div>
+      <details class="lb-more lb-day-picker" id="lb-chart-day-picker" hidden>
         <summary>查交易日與文章</summary>
         <details class="lb-day-evidence">
           <summary>看計入溫度的 5 日文章</summary>
@@ -211,7 +220,7 @@
       <details class="lb-more">
         <summary>圖表說明</summary>
         <p>上方是指數（可切換加權或櫃買，價格軸採對數刻度），中間是鄉民恐慌溫度，虛線是 90 與 95。藍色標記是溫度衝上 90、95 和雙重確認亮燈的事件日（一直亮著不重標，熄燈後再亮就再標一次）；雙重確認要同時達到畢業文、創作文和大盤跌幅的門檻。灰色區塊是大跌段：加權指數比 60 日高點跌 10% 以上的每一次都會標出，從高點畫到最低收盤，最低點旁標這段期間的漲跌幅（切到櫃買時標櫃買同期的漲跌，大跌段仍依加權認定）；有事件說明的，指向區塊或在「查看圖上事件」可以看到。標記旁的文字是當時文章的常見主題。頂端的菱形是國安基金管理委員會決議進場的日子，點線連到當天收盤；決議日依公開報導整理，只當對照，不是本站的訊號，也不算進回測。溫度從 2021 年 3 月 29 日起才有：看板 2019 年 3 月以後的〔創作〕原文，2020 年 3 月 19 日才出現第一篇，創作文要累積滿 250 個交易日才能跟過去比。2020 年 3 月 19 日到 2021 年 3 月 26 日的灰色虛線是參考：用 2026 年 12 月 1 日以前的舊算法，把分類出現前的 0 篇也當比較基準，分類剛出現時只要 1 篇熱度就是 100，所以偏高；價格線上的虛線圈是舊算法會亮燈的日子（雙重確認多一圈），只當參考，不算進回測。另外，PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除。</p>
-        <p>圖下方的燈號列預設不顯示，可在「自訂日期與燈號列」選落底訊號，每一列是該訊號的亮燈日，最後一列是雙重確認。點圖可查交易日，圖上方會列出那天的指數與溫度。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能在「自訂日期與燈號列」指定日期。放大後會出現「重設範圍」，按了回到上次選的期間。</p>
+        <p>圖下方的燈號列預設不顯示，可在「自訂日期與燈號列」選落底訊號，每一列是該訊號的亮燈日，最後一列是雙重確認。點圖可查交易日，圖下方會列出那天的指數與溫度。電腦上按住滑鼠左右拖曳可放大；手機上用雙指縮放，放大後左右拖動可移動時段。也能在「自訂日期與燈號列」指定日期。放大後會出現「重設範圍」，按了回到上次選的期間。</p>
       </details>
     </section>
 

@@ -90,6 +90,10 @@ def seed_today(page):
     if thermo.get("ptt_asof"):
         stamp += "・PTT 最新發文 " + date(thermo["ptt_asof"][5:])
     stamp = e(stamp)
+    posts_end = payloads["post_days"]["latest_window"]["end"]
+    ptt_checked = thermo.get("ptt_checked") or generated or ""
+    cutoff_pending = ptt_checked < posts_end + " 09:00"
+    cutoff = f'<time class="lb-nobr" datetime="{e(posts_end)}T09:00:00+08:00">{e(short_day(posts_end))} 09:00</time>'
     scale = "".join(
         ("<li class=\"is-now\" aria-current=\"true\">" if threshold == limit else "<li>")
         + f'<i class="lamp lamp--bottom" data-s="{"on" if threshold == limit else "off"}" aria-hidden="true"></i>'
@@ -117,6 +121,7 @@ def seed_today(page):
         **{f"dual-check-{key}": "達標" if passed else "未達標" for key, passed in dual.get("checks", {}).items()},
         "sc-score": str(st["score"]["value"]),
         "asof-day": e(short_day(thermo["asof"])),
+        "thermo-cutoff": f"本次溫度預計計入至 {cutoff}，溫度仍可能變動。" if cutoff_pending else f"本次溫度計入至 {cutoff}。",
     }
     for key, value in values.items():
         tag = rf'(<(?P<tag>[a-z]+)\b[^>]*\bdata-(?:draw|seed)="{key}"[^>]*>)[^<]*(</(?P=tag)>)'

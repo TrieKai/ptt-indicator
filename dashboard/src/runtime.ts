@@ -10,7 +10,7 @@ declare global {
     LBCard?: Card;
   }
 }
-type Renderer = (element: HTMLElement) => void;
+type Renderer = (element: HTMLElement, resized: boolean) => void;
 type Binding = { el: HTMLElement; group: Group; sources: DataName[]; chart: boolean; name: string };
 type Group = { active: boolean; charts: boolean; sources: Set<DataName>; bindings: Binding[]; status?: HTMLElement };
 
@@ -66,11 +66,11 @@ export function createDashboard(today: Today) {
   let cardRequest: Promise<Card> | undefined;
 
   const waiting = (n: DataName) => store[n].status === 'idle' || store[n].status === 'loading';
-  const render = (binding: Binding) => {
+  const render = (binding: Binding, resized = false) => {
     if (!binding.group.active || (binding.chart && chartState !== 'ok')) return;
     if (binding.chart && !binding.el.getClientRects().length) return;   // 藏起來的回測分段量不到寬度，切過去時再畫
     if (binding.name !== 'reading-status' && binding.sources.some(waiting)) return;
-    try { renderers.get(binding.name)?.(binding.el); }
+    try { renderers.get(binding.name)?.(binding.el, resized); }
     catch (error) { console.error('draw ' + binding.name, error); }
   };
   const showGroupStatus = (group: Group) => {
@@ -104,7 +104,7 @@ export function createDashboard(today: Today) {
     group.status.append(action);
   };
   const notify = (source: DataName | 'charts') => {
-    bindings.filter((binding) => source === 'charts' ? binding.chart : binding.sources.includes(source)).forEach(render);
+    bindings.filter((binding) => source === 'charts' ? binding.chart : binding.sources.includes(source)).forEach((binding) => render(binding));
     groups.forEach((group) => {
       if (source === 'charts' ? group.charts : group.sources.has(source)) showGroupStatus(group);
     });
@@ -145,7 +145,7 @@ export function createDashboard(today: Today) {
     group.active = true;
     group.sources.forEach((n) => { if (store[n].status === 'idle') void load(n); });
     if (group.charts && chartState === 'idle') loadCharts();
-    group.bindings.forEach(render);
+    group.bindings.forEach((binding) => render(binding));
     showGroupStatus(group);
   };
   const openSection = (id: string) => {
@@ -158,7 +158,7 @@ export function createDashboard(today: Today) {
     data: (name) => store[name],
     draw(name, renderer) {
       if (renderer) renderers.set(name, renderer);
-      bindings.filter((binding) => binding.name === name).forEach(render);
+      bindings.filter((binding) => binding.name === name).forEach((binding) => render(binding));
     },
     openSection, reload: load,
     dataUrl: (file) => siteUrl('data/' + file),
@@ -231,7 +231,7 @@ export function createDashboard(today: Today) {
     if (window.innerWidth === width) return;
     width = window.innerWidth;
     clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => bindings.filter((binding) => binding.chart).forEach(render), 200);
+    resizeTimer = window.setTimeout(() => bindings.filter((binding) => binding.chart).forEach((binding) => render(binding, true)), 200);
   });
   const charts = () => {
     if (!d3) throw new Error('圖表程式尚未載入');
