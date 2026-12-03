@@ -1459,12 +1459,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const day = idxOf.get(date);
       if (day != null) selectDay(day, true);
     });
-    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - 20).attr('fill', 'transparent').style('cursor', 'crosshair')
-      .on('click', (evt: MouseEvent) => {
-        if (Date.now() - lastZoom < 400) return;
-        selectDay(bis(rows, x.invert(d3.pointer(evt)[0])));
-      })
-      .on('pointerenter', loadHoverPosts)
+    // 刻度旁也能起拖；查日期與提示框仍由繪圖區接收。
+    const interaction = svg.append('g').attr('fill', 'transparent').style('cursor', 'crosshair')
       .on('pointerdown', function (evt: PointerEvent) {
         if (evt.pointerType !== 'mouse' || evt.button !== 0) return;
         evt.preventDefault();
@@ -1502,7 +1498,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         }, options);
         window.addEventListener('pointercancel', (event) => { if (event.pointerId === pointerId) cancel(); }, options);
         window.addEventListener('blur', cancel, { signal: drag.signal });
+      });
+    interaction.append('rect').attr('width', W).attr('height', H - 20);
+    interaction.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', H - 20)
+      .on('click', (evt: MouseEvent) => {
+        if (Date.now() - lastZoom < 400) return;
+        selectDay(bis(rows, x.invert(d3.pointer(evt)[0])));
       })
+      .on('pointerenter', loadHoverPosts)
       .on('pointermove', (evt: PointerEvent) => {
         if (cancelChartDrag || evt.pointerType === 'touch') return;   // 手指在圖上是縮放與拖動；點一下看交易日
         const [px] = d3.pointer(evt);
