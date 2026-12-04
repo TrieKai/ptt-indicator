@@ -328,6 +328,9 @@
   #lb-ev-table tr.lb-has-sub td { border-bottom: 0; padding-bottom: 2px; }
   #lb-ev-table tr.lb-evsub td { position: static; text-align: left; white-space: normal; font-size: var(--fs-cap); color: var(--ink-3); padding-top: 0; padding-bottom: 9px; line-height: 1.55; }
   #lb-ev-table tr.lb-evsub td span + span::before { content: '｜'; margin: 0 4px; color: var(--rule); }
+  /* 2019/3 以前的參考事件：不算進回測，底色畫灰色，前面一列說明 */
+  #lb-ev-table tr.lb-early td { background: var(--panel-2); }
+  #lb-ev-table tr.lb-early-note td { position: static; text-align: left; white-space: normal; font-size: var(--fs-cap); color: var(--ink-2); padding-block: 14px 8px; line-height: 1.55; }
   .lb-pend { display: block; font-size: 0.75rem; color: var(--warn); }
 
   /* 燈號明細 */
@@ -414,7 +417,7 @@
   .lb-chart-hint { margin-top: -4px; }
   #lb-thermo .lb-chart-hint { margin-top: 0; font-size: var(--fs-cap); }
   .lb-chart-legend { border-top: 1px solid var(--rule); padding-top: 10px; }
-  .lb-chart-legend > span:not(#lb-chart-legacy) { white-space: nowrap; }
+  .lb-chart-legend > span:not(#lb-chart-legacy, #lb-chart-early) { white-space: nowrap; }
   .lb-chart-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
   .lb-chart-flow > .lb-chart { grid-row: 1; }
   .lb-chart-selection:not([hidden]) { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-block: 1px solid var(--rule); padding-block: 5px; margin-block: 8px 2px; }
@@ -442,6 +445,11 @@
   /* 圖例「試算溫度」：灰色線穿過灰色圈，對應溫度區的灰色線與價格線上的圈 */
   .lb-legacy-key { position: relative; display: inline-block; width: 20px; height: 12px; background: linear-gradient(var(--ink-3), var(--ink-3)) center / 100% 1.5px no-repeat; }
   .lb-legacy-key::after { content: ''; position: absolute; left: 4px; top: 0; width: 12px; height: 12px; border: 1.5px solid var(--ink-2); border-radius: 50%; background: var(--panel); box-sizing: border-box; }
+  /* 2019/3 以前的參考亮燈（落底分數、備份網站的畢業文）：價格線上的灰色圈，燈號列的灰色塊；燈號列還沒有資料的那段畫灰色虛線 */
+  .lb-early-key { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--ink-2); border-radius: 50%; background: var(--panel); box-sizing: border-box; }
+  .lb-chart .lb-strip-ref { fill: var(--ink-3); }
+  .lb-chart .lb-strip-none { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+  .lb-nodata-key { display: inline-block; width: 18px; height: 10px; background: linear-gradient(90deg, var(--ink-3) 50%, transparent 0) left center / 6px 1px repeat-x; }
   .lb-legend span[hidden] { display: none; }
   .lb-chart .lb-axis path, .lb-chart .lb-axis line { stroke: var(--cds-chart-axis); }
   .lb-chart .lb-grid line { stroke: var(--cds-chart-grid); }

@@ -23,7 +23,7 @@ def load_px(paths):
             for r in csv.DictReader(open(p)): out[r["date"]] = (float(r["open"]), float(r["close"]))
     return out
 tw, tp = load_px([f"{D}/taiex.csv"]), load_px([f"{D}/tpex_early.csv", f"{D}/tpex.csv"])
-days = sorted(d for d in tw if d >= "2017-06-01"); N = len(days)
+days = sorted(d for d in tw if d >= "2013-01-01"); N = len(days)   # 跟 build_dashboard_data.py 一樣從 2013/1 起（2026/12/5 起，之前是 2017/6）
 PX = {"加權": ([tw[d][0] for d in days], [tw[d][1] for d in days]), "櫃買": ([tp.get(d, (None, None))[0] for d in days], [tp.get(d, (None, None))[1] for d in days])}
 open_cut = [dt.datetime.combine(dt.date.fromisoformat(d), dt.time(9, 0), TZ).timestamp() for d in days]
 _nd = dt.date.fromisoformat(days[-1]) + dt.timedelta(days=1)
@@ -61,7 +61,8 @@ loss_d = daily(loss_posts())
 from loss_rules import CAT
 crea_d = daily([p for p in seen.values() if CAT(p["title"]) == "創作" and not re.match(r"(Re|RE|Fw|FW)\s*:", p["title"])])   # 半形、全形括號都算
 CREATIVE_SINCE = next(i for i in range(N) if crea_d[i])   # 跟儀表板一樣：〔創作〕第一次出現（2020/3/19）之後滿 250 個交易日才算創作文熱度
-start = days.index(next(d for d in days if d >= "2019-01-02"))
+start = days.index(next(d for d in days if d >= "2019-01-02"))   # PTT 的事件從 2019 年起找（PTT 文章 2019/3 起才有）
+POOL_START = days.index(next(d for d in days if d >= "2015-01-05"))   # 跌深配對的候選日跟網站一樣從回測起點 2015/1/5 起（2026/12/5 起，之前是 2019/1/2）
 roll = lambda c, w: [sum(c[max(0, i - w + 1):i + 1]) for i in range(N)]
 def heat(series, since=0):
     """since：這個序列從哪一天才有意義（創作文傳 CREATIVE_SINCE）；過去 250 天都要在那之後才算"""

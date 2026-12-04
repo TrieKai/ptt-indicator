@@ -52,7 +52,7 @@ const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 type History = { rows: HistoryRow[]; posts: HistoryPost[] };
 let cached: { source: DailyRow[]; history: HistoryRow[] | undefined; rows: TrendRow[] } | undefined;
-// daily 從 2019/1/2 開始；更早的日子只有備份資料（history.json）的加權與畢業文，接在前面。daily 的 2019/3 以前也用備份資料的畢業文篇數
+// daily 從 2015/1/5 開始（2026/12/5 起，之前是 2019/1/2）；history.json 比 daily 早的日子接在前面（現在沒有）。daily 的 2019/3 以前用備份資料的畢業文篇數
 function derive(source: DailyRow[], history?: History): TrendRow[] {
   if (cached?.source === source && cached.history === history?.rows) return cached.rows;
   const creativeSince = source.find((r) => r.c5 > 0)?.date;
@@ -311,7 +311,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const d3 = charts();
     const all = trendRows(d.data);
-    // 「全部」從資料的第一年起（備份資料沒載入時是 2019 年）
+    // 「全部」從資料的第一年起（每日資料從 2015 年起）
     const allOption = rangeSelect?.querySelector('option[value="all"]');
     if (allOption && all.length) allOption.textContent = all[0].date.slice(0, 4) + ' 年至今';
     const latestDate = all[all.length - 1]?.t;
@@ -410,9 +410,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         .tickFormat((i) => tickLabels.get(i) ?? ''));
 
     // 大跌段（跟首頁走勢圖同一份資料）：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤，只畫在指數軌。
-    // 2019 年以前的大跌段在 history.json（同樣的算法）。事件資料載入失敗時照樣畫圖，只是沒有大跌段
-    const drops: Drop[] = [...(h.status === 'ok' ? h.drops : []),
-      ...(e.status === 'ok' ? e.data.filter((r): r is DropEvent => r.signal === 'drop') : [])]
+    // 2026/12/5 回測延伸到 2015 年以後，2015–2018 的大跌段也在 events.json。事件資料載入失敗時照樣畫圖，只是沒有大跌段
+    const drops: Drop[] = (e.status === 'ok' ? e.data.filter((r): r is DropEvent => r.signal === 'drop') : [])
       .filter((r) => r.end >= firstRow.date && r.start <= lastRow.date);
     const dropX0 = (r: Drop) => x(dayIndex.left(rows, r.start));
     const dropX1 = (r: Drop) => x(dayIndex.right(rows, r.end) - 1);

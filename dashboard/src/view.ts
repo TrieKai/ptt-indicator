@@ -1,6 +1,6 @@
 import type { BaseType, Selection } from 'd3';
 import { backtestSignals, eventColumnNames, families, isOption, markets, postSignals, statusSignals, validDate } from './data.ts';
-import type { BacktestEvent, BacktestSignal, DailyRow, EventField, EventRow, Family, LampSignal, LampState, Market, PostRow, PostSignal, StatusRow, StatusSignal, SummaryRow } from './data.ts';
+import type { BacktestEvent, BacktestSignal, DailyRow, EarlySignal, EventField, EventRow, Family, LampSignal, LampState, Market, PostRow, PostSignal, StatusRow, StatusSignal, SummaryRow } from './data.ts';
 import type { Dashboard } from './runtime.ts';
 import { articleKinds, chartLinkUrl, chartSections, readChartLink } from './chart-link.ts';
 import type { ArticleKind, ChartKey } from './chart-link.ts';
@@ -394,7 +394,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   dash.draw('reference-backtest', (el) => {
     const r = sumRow('combo4', 'TAIEX');
     if (!r) { el.textContent = '回測資料暫時無法顯示。'; return; }
-    el.replaceChildren('7 個訊號中至少 4 個在近 5 個交易日亮過，2019 年以來共 ' + r.n + ' 次' +
+    el.replaceChildren('7 個訊號中至少 4 個在近 5 個交易日亮過，2019 年 3 月有 PTT 資料以來共 ' + r.n + ' 次' +
       (r.n20 == null ? '' : '，其中 ' + r.n20 + ' 次已滿 20 個交易日') + '。加權指數 20 日平均報酬 ',
       colored(LB.pct(r.ret20), r.ret20), '，', ...versusPeers(r.excess20), '。 ', howToRead('lb-bottom'));
   });
@@ -899,8 +899,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
   });
 
+  // PTT 原文；2019/3 以前的參考事件連到備份網站 pttweb.cc（PTT 上的原文已刪除，同 trend.ts 的 backupList）
   const articleLink = (article: { title: string; url: string }) => {
-    if (!/^https:\/\/www\.ptt\.cc\/bbs\/Stock\//.test(article.url)) return null;
+    if (!/^https:\/\/www\.ptt(?:web)?\.cc\/bbs\/Stock\//.test(article.url)) return null;
     const a = document.createElement('a');
     a.href = article.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = article.title;
     return a;
@@ -1000,7 +1001,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const fearGap = (row: DailyRow): FearGap | null =>
     row.fear != null ? null : row.fear_ref == null ? 'noposts' : row.date < CREATIVE_SINCE ? 'nocreative' : 'young';
   const FEAR_GAP_NOTE: Record<FearGap, string> = {   // 交易日區塊寫在數字下面
-    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，這天沒有文章篇數，也算不出溫度。',
+    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，這天沒有文章篇數，也算不出溫度。畢業文另用備份網站 pttweb.cc 的篇數當參考（收錄不完整，不算進回測），文章在 PTT 趨勢頁。',
     nocreative: '〔創作〕分類 2020/3/19 才出現第一篇，這天算不出溫度。試算溫度把創作文當成 0 篇，只反映畢業文，最高 50；只當參考，不算進回測。',
     young: '〔創作〕分類 2020/3/19 才出現第一篇，要累積滿 250 個交易日才能比，溫度 2021/3/29 起才有。試算溫度先把第一篇出現以前都當成 0 篇來比，偏高；只當參考，不算進回測。',
   };
@@ -1082,6 +1083,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         ...(row.fear_ref != null ? [['試算溫度', row.fear_ref.toFixed(1)]] : []),
         ...[close, ...(candles?.slice(0, 3) ?? [])].map(([label, value]) => [label, LB.num(value, 2)]),
         ['畢業／虧損文（近 5 日）', posts(row.l5)], ['創作文（近 5 日）', posts(row.c5)],
+        ...(gap === 'noposts' ? [['畢業文（備份網站，參考）', (row.l5_backup ?? 0) + ' 篇']] : []),
         ...(row.cheat == null ? [] : [['創作文熱度', row.cheat.toFixed(1)]]),
       ]) {
         const item = document.createElement('div'), term = document.createElement('dt'), data = document.createElement('dd');
@@ -1194,7 +1196,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const links = (event.loss_sources || []).slice(0, 2).map(articleLink).filter(present);
     if (!links.length) return null;
     const group = document.createElement('span'); group.className = 'lb-evidence';
-    group.append('畢業文原文　');
+    group.append((event.loss_sources || []).some((article) => article.url.includes('pttweb.cc')) ? '畢業文（備份網站）　' : '畢業文原文　');
     links.forEach((link, i) => {
       if (i) group.append('、');
       group.append(link);
@@ -1252,10 +1254,30 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const LEGACY_NOTE = '〔創作〕分類 2020/3/19 才出現第一篇，到 2021/3/26 都還不滿 250 個交易日，算不出正式的溫度。試算溫度先把第一篇出現以前都當成 0 篇來比，剛開始只要 1 篇熱度就是 100，所以偏高。只當參考，不算進回測。';
   const legacyDetail = (r: LegacyEvent) => [r.value, LEGACY_NOTE, ...LB.evLines(r, false)];
 
+  // 2019/3 以前的參考事件（資料與規則在 build_dashboard_data.py 的 early）：附後續報酬，但不算進回測。
+  // 2026/12/5 站長決定回測延伸到 2015 年，資料不齊的部分畫灰色、只當參考（跟試算溫度一樣）
+  type EarlyEvent = Extract<EventRow, { signal: 'early' }>;
+  const EARLY_NOTE: Record<EarlySignal, string> = {
+    combo4: '7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料（PTT 的畢業文、創作文與違約交割都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    combo3: '7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料（PTT 的畢業文、創作文與違約交割都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    combo5_3: '這 5 個燈只有外資、融資 2 個有資料。只當參考，不算進回測。',
+    gcombo4: '8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    gcombo3: '8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    loss: 'PTT 股票版的原文多已刪除，畢業文取自備份網站 pttweb.cc，收錄不完整。只當參考，不算進回測。',
+  };
+  const earlyName = (r: EarlyEvent) => (LB.SHORT[r.of] || r.name) + '（參考）';
+  const earlyDetail = (r: EarlyEvent, index: Market) => {
+    const tw = index === 'TAIEX';
+    return [r.value, r.lit ? '亮燈：' + r.lit : '',
+      (tw ? '加權' : '櫃買') + '後 20 日 ' + LB.pct(r[tw ? 'tw_ret20' : 'tp_ret20']) + '、後 60 日 ' + LB.pct(r[tw ? 'tw_ret60' : 'tp_ret60']),
+      '2019 年 3 月以前，' + EARLY_NOTE[r.of], ...LB.evLines(r, false)].filter(Boolean);
+  };
+
   const chartEventName = (event: EventRow, index: Market) => event.signal === 'drop'
     ? '大跌段 ' + dropLabel(event, index) + (index === 'TPEx' && event.tp_depth != null ? '（櫃買同期）' : '')
+    : event.signal === 'early' ? earlyName(event)
     : event.signal === 'nsf' || event.signal === 'ref' ? event.name : LB.SHORT[event.signal] || event.name;
-  const chartEventKey = (event: EventRow) => event.date + ',' + event.signal;
+  const chartEventKey = (event: EventRow) => event.date + ',' + (event.signal === 'early' ? 'early-' + event.of : event.signal);
   const chartEvents = (chart: HTMLElement, marks: readonly EventRow[], index: Market, hasDay: (date: string) => boolean,
     viewDay: (date: string) => void) => {
     const disclosure = chart.nextElementSibling;
@@ -1281,7 +1303,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = chartEventName(event, index);
-      const summary = event.signal === 'drop' ? dropDetail(event) : event.signal === 'nsf' ? fundDetail(event, index) : event.signal === 'ref' ? legacyDetail(event) : [
+      const summary = event.signal === 'drop' ? dropDetail(event) : event.signal === 'nsf' ? fundDetail(event, index) : event.signal === 'ref' ? legacyDetail(event)
+        : event.signal === 'early' ? earlyDetail(event, index) : [
         event.value,
         (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])),
         ...LB.evLines(event, !evidence),
@@ -1298,11 +1321,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       }
       info.append(actions);
       if (event.signal === 'drop' || event.signal === 'nsf' || event.signal === 'ref') return;   // 這三種沒有回測的事件明細
+      const signal = event.signal === 'early' ? event.of : event.signal;   // 參考事件列在原本訊號的事件明細後面
       const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = '看這筆事件明細';
-      link.href = sectionUrl('lb-events', { signal: event.signal, event: event.date, index }).href;
+      link.href = sectionUrl('lb-events', { signal, event: event.date, index }).href;
       link.addEventListener('click', (evt) => {
         if (nativeClick(evt)) return;
-        evt.preventDefault(); goEvents(event.signal, event.date, index);
+        evt.preventDefault(); goEvents(signal, event.date, index);
       });
       actions.append(link);
     };
@@ -1329,6 +1353,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const chartRangeButtons = chartRangeNav?.querySelectorAll<HTMLButtonElement>('[data-page-step]');
   const priceStyleNote = document.getElementById('lb-price-style-note');
   const legacyLegend = document.getElementById('lb-chart-legacy');
+  const earlyLegend = document.getElementById('lb-chart-early');
+  const noDataLegend = document.getElementById('lb-chart-nodata');
   if (mainChart && indexRange) {
     // 只擋手勢結束時產生的點擊，新一次按下可以立即選日期或事件。
     mainChart.addEventListener('pointerdown', () => { lastZoom = 0; });
@@ -1345,6 +1371,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     chartWindow = null;
     if (priceStyleNote) priceStyleNote.hidden = true;
     if (legacyLegend) legacyLegend.hidden = true;
+    if (earlyLegend) earlyLegend.hidden = true;
+    if (noDataLegend) noDataLegend.hidden = true;
     const d3 = charts();
     const d = dash.data('daily'), e = dash.data('events');
     const picker = dayPickers.chart;
@@ -1493,7 +1521,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const idxOf = new Map(rows.map((r, i) => [r.date, i]));
     const ORD = { thermo90: 0, thermo95: 1, dual: 2 };   // 後畫的蓋在上面：雙重確認最上層
     const ev = e.data.flatMap((r) => {
-      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref') return [];
+      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref' || r.signal === 'early') return [];
       const signal = r.signal, price = r[ckey], day = idxOf.get(r.date);
       return isOption(['thermo90', 'thermo95', 'dual'], signal) && day != null && price != null
         ? [{ ...r, signal, price, day }] : [];
@@ -1531,7 +1559,19 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const day = idxOf.get(r.date), price = r[ckey];
       return day == null || price == null ? [] : [{ event: r, day, x: x(LB.parse(r.date)), y: y(price), radius: r.of.includes('dual') ? 11 : 7 }];
     });
+    // 2019/3 以前的參考事件（落底分數、備份網站的畢業文）：價格線上的灰色圈，跟試算溫度的亮燈同一種標記，兩段不重疊。
+    // 只畫落底那一邊：今天頁從 2026/12/1 起不放過熱訊號（過熱分數的參考事件只列在回測頁的事件明細）。同一天有兩筆時只畫一個圈
+    const early = e.data.flatMap((r) => {
+      if (r.signal !== 'early' || r.side !== 'bottom') return [];
+      const day = idxOf.get(r.date), price = r[ckey];
+      return day == null || price == null ? [] : [{ event: r, day, x: x(LB.parse(r.date)), y: y(price), radius: 7 }];
+    });
+    if (earlyLegend) earlyLegend.hidden = !early.length;
     const legacyG = svg.append('g').attr('aria-hidden', 'true');
+    if (early.length) {
+      const label = svg.attr('aria-label') ?? '';
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2019 年 3 月以前另以灰色圈標出落底分數與畢業文的亮燈：當時只有部分燈號有資料，畢業文取自備份網站，只當參考，不算進回測。');
+    }
     if (legacyRows.length || legacy.length) {
       if (legacyLegend) legacyLegend.hidden = false;
       const label = svg.attr('aria-label') ?? '';
@@ -1544,6 +1584,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     legacy.forEach(({ event, x: cx, y: cy }) => {
       if (event.of.includes('dual')) legacyG.append('circle').attr('class', 'lb-legacy-mark').attr('cx', cx).attr('cy', cy).attr('r', 9.5).style('fill', 'none');
       legacyG.append('circle').attr('class', 'lb-legacy-mark').attr('cx', cx).attr('cy', cy).attr('r', 5.5);
+    });
+    new Set(early.map((mark) => mark.day)).forEach((day) => {
+      const mark = early.find((m) => m.day === day);
+      if (mark) legacyG.append('circle').attr('class', 'lb-legacy-mark').attr('cx', mark.x).attr('cy', mark.y).attr('r', 5.5);
     });
     const mk = svg.append('g');
     signalMarkers.forEach(({ event, x: cx, y: cy }) => {
@@ -1565,20 +1609,35 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
       ...funds.map((f) => ({ x: f.x + 12 + fundW / 2, y: FUND_Y + 4, day: f.day + 0.5, text: '國安基金', priority: 1, manual: true, offsets: [0], right: W - 2,
         alternates: [{ x: f.x - 12 - fundW / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] })),
-    ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
+    ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy, ...early], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
+    // 燈號列：每列一個燈。這個燈第一次能亮燈以前（daily.json 的 since：PTT 的燈 2019/3、違約交割 2020/2、創作文 2020/3、雙重確認 2021/3）
+    // 畫灰色虛線＝還沒有資料，跟熄燈分開。2019/3 以前備份網站的畢業文達門檻的日子畫灰色（只當參考，不算進回測）
     const step = Math.max(1.5, dayWidth);
+    const since = d.since ?? {};
+    let noData = false, backupLit = false;
+    const stripRow = (key: LampSignal | 'dual', top: number, lit: (row: typeof rows[number]) => boolean, color: string) => {
+      const from = since[key];
+      const begin = from == null || from <= rows[0].date ? plotLeft : from > rows[lastRow].date ? plotRight : x(LB.parse(from)) - step / 2;
+      if (begin > plotLeft) {
+        noData = true;
+        svg.append('line').attr('class', 'lb-strip-none').attr('x1', plotLeft).attr('x2', begin).attr('y1', top + rowH / 2).attr('y2', top + rowH / 2);
+      }
+      if (begin < plotRight) svg.append('rect').attr('x', begin).attr('width', plotRight - begin).attr('y', top + 3).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
+      svg.append('g').selectAll('rect').data(rows.filter(lit)).join('rect')
+        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', top + 2).attr('height', rowH - 4).style('fill', color);
+    };
     strip.forEach(([k], i) => {
-      svg.append('rect').attr('x', plotLeft).attr('width', plotRight - plotLeft).attr('y', stripTop + i * rowH + 3).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
-      svg.append('g').selectAll('rect').data(rows.filter((r) => r[`f_${k}`] === 1)).join('rect')
-        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', stripTop + i * rowH + 2).attr('height', rowH - 4).style('fill', stripC);
+      stripRow(k, stripTop + i * rowH, (r) => r[`f_${k}`] === 1, stripC);
+      if (k !== 'loss') return;
+      const backup = rows.filter((r) => (r.l5_backup ?? 0) >= dualLoss);
+      backupLit = backup.length > 0;
+      svg.append('g').selectAll('rect').data(backup).join('rect').attr('class', 'lb-strip-ref')
+        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', stripTop + i * rowH + 2).attr('height', rowH - 4);
     });
-    if (stripsOn) {   // 最後一列是雙重確認
-      const sy = stripTop + strip.length * rowH + 2;
-      svg.append('rect').attr('x', plotLeft).attr('width', plotRight - plotLeft).attr('y', sy + 1).attr('height', rowH - 6).style('fill', 'var(--panel-2)');
-      svg.append('g').selectAll('rect').data(rows.filter((r) => r.f_dual === 1)).join('rect')
-        .attr('x', (r) => x(r.t) - step / 2).attr('width', step).attr('y', sy).attr('height', rowH - 4).style('fill', 'var(--lamp-blue)');
-    }
+    if (stripsOn) stripRow('dual', stripTop + strip.length * rowH, (r) => r.f_dual === 1, 'var(--lamp-blue)');   // 最後一列是雙重確認
+    if (noDataLegend) noDataLegend.hidden = !noData;
+    if (earlyLegend && backupLit) earlyLegend.hidden = false;
     const tip = document.createElement('div'); tip.className = 'lb-tip'; tip.hidden = true; el.append(tip);
     tip.setAttribute('aria-hidden', 'true');   // 鍵盤與輔助科技使用圖下方的選取讀值
     const tipDate = document.createElement('div'); tipDate.className = 'lb-main-tip-date';
@@ -1598,7 +1657,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       selectedFear.attr('opacity', fear == null ? 0 : 1).attr('cx', center).attr('cy', fear == null ? 0 : yT(fear));
     };
     const dayPicker = connectDayPicker('chart', rows, LB.ix, showPick, shared);
-    const showEvent = chartEvents(el, [...ev, ...drops, ...funds.map((f) => f.event), ...legacy.map((mark) => mark.event)], LB.ix, (date) => idxOf.has(date), (date) => {
+    const showEvent = chartEvents(el, [...ev, ...drops, ...funds.map((f) => f.event), ...legacy.map((mark) => mark.event), ...early.map((mark) => mark.event)],
+      LB.ix, (date) => idxOf.has(date), (date) => {
       const slot = idxOf.get(date);
       if (slot == null) return;
       dayPicker.select(slot);
@@ -1607,6 +1667,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const annotations = [
       ...signalMarkers.map((marker) => ({ ...marker, hitRadius: marker.radius + 4 })),
       ...legacy.map((marker) => ({ ...marker, hitRadius: marker.radius + 4 })),
+      ...early.map((marker) => ({ ...marker, hitRadius: marker.radius + 4 })),
       ...temperatureMarkers.map((marker) => ({ ...marker, hitRadius: 10 })),
       ...lows.map((marker) => ({ ...marker, hitRadius: 9 })),
       ...funds.map((marker) => ({ ...marker, y: FUND_Y, hitRadius: 11 })),
@@ -1934,7 +1995,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (e.status !== 'ok') { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '事件資料載入失敗。'; el.append(p); return; }
     const side = el.dataset.side, sigs = orderOf(side), f = LB.ix === 'TAIEX' ? 'tw_ext' : 'tp_ext';
     const pts = e.data.flatMap((r) => {
-      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref' || !sigs.includes(r.signal)) return [];
+      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref' || r.signal === 'early' || !sigs.includes(r.signal)) return [];   // 參考事件不算進回測
       const offset = r[f];
       return offset == null ? [] : [{ ...r, offset }];
     });
@@ -2006,7 +2067,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       return;
     }
     const rows = e.data.filter((r): r is BacktestEvent => r.signal === LB.evsig).reverse();
-    if (!rows.length) { empty('這個訊號在回測期間沒有亮過燈。', 'lb-l'); return; }
+    // 2019/3 以前的參考事件（落底分數、過熱分數、備份網站的畢業文）：不算進回測，列在回測事件後面、底色畫成灰色，前面加一列說明
+    const early = e.data.filter((r): r is EarlyEvent => r.signal === 'early' && r.of === LB.evsig).reverse();
+    if (!rows.length && !early.length) { empty('這個訊號在回測期間沒有亮過燈。', 'lb-l'); return; }
     const selectedRow = rows.findIndex((r) => r.date === LB.eventDate);
     if (selectedRow > 0) rows.unshift(...rows.splice(selectedRow, 1));
     const market = LB.eventIndex === 'TPEx' ? 'tp' : 'tw';
@@ -2028,8 +2091,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const headers = columns.map(({ th }) => th);
     head.append(...headers);
     let match: HTMLTableRowElement | null = null;
-    rows.forEach((r) => {
-      const tr = el.insertRow(); tr.dataset.key = r.signal + ',' + r.date;
+    const writeEvent = (r: BacktestEvent | EarlyEvent) => {
+      const tr = el.insertRow(); tr.dataset.key = (r.signal === 'early' ? 'early-' + r.of : r.signal) + ',' + r.date;
+      if (r.signal === 'early') tr.classList.add('lb-early');
       if (r.date === LB.eventDate) {
         tr.classList.add('lb-event-match'); tr.id = 'lb-event-match'; tr.tabIndex = -1;
         match = tr;
@@ -2045,7 +2109,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const dateCell = tr.cells[0];
       const reading = document.createElement('small'); reading.className = 'lb-cell-note lb-event-value'; reading.textContent = r.value;
       dateCell.append(reading);
-      if (r.pending20 || (r.trading_days_elapsed != null && r.trading_days_elapsed < 60)) {
+      if (r.signal !== 'early' && (r.pending20 || (r.trading_days_elapsed != null && r.trading_days_elapsed < 60))) {
         const timing = document.createElement('small'); timing.className = 'lb-cell-note lb-event-progress';
         if (!r.pending20) timing.classList.add('lb-minor');
         timing.textContent = r.trading_days_elapsed == null ? '尚未進場' : '進場後已過\u00a0' + r.trading_days_elapsed + '\u00a0日';
@@ -2055,11 +2119,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const sub = LB.evLines(r, !evidence).concat(r.lit ? ['亮燈：' + r.lit] : []);
       if (sub.length || evidence) {
         tr.classList.add('lb-has-sub');
-        const sr = el.insertRow(); sr.className = 'lb-evsub'; const sc = sr.insertCell(); sc.colSpan = columns.length;
+        const sr = el.insertRow(); sr.className = 'lb-evsub' + (r.signal === 'early' ? ' lb-early' : ''); const sc = sr.insertCell(); sc.colSpan = columns.length;
         sub.forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; sc.append(sp); });
         if (evidence) sc.append(evidence);
       }
-      const date = eventArticlePeriod(r.signal, r.date);
       const links = document.createElement('div'); links.className = 'lb-event-links';
       const chartLink = document.createElement('a'); chartLink.className = 'lb-row-link'; chartLink.textContent = '回走勢看當天';
       chartLink.setAttribute('aria-label', '回走勢看 ' + displayDate(r.date));
@@ -2067,6 +2130,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         strip: null, range: null, articles: null, showPlot: true });
       links.append(chartLink);
       dateCell.append(links);
+      if (r.signal === 'early') return;   // 參考事件的文章在備份網站（上面的原文連結），文章列表頁沒有
+      const date = eventArticlePeriod(r.signal, r.date);
       if (date) {
         const postSignal = r.signal;
         const isPtt = isOption(postSignals, postSignal);
@@ -2085,7 +2150,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (isPtt) { tr.classList.add('lb-click'); tr.addEventListener('click', open); }
         else link.addEventListener('click', open);
       }
-    });
+    };
+    rows.forEach(writeEvent);
+    if (early.length) {
+      const note = el.insertRow(); note.className = 'lb-early-note';
+      const cell = note.insertCell(); cell.colSpan = columns.length;
+      cell.textContent = '以下 ' + early.length + ' 筆在 2019 年 3 月以前，' + EARLY_NOTE[early[0].of];
+      early.forEach(writeEvent);
+    }
     if (!LB.eventDate) return;
     locationNote.hidden = false;
     locationNote.textContent = match ? '已定位 ' + displayDate(LB.eventDate) + '・' + marketName : '這個訊號在 ' + displayDate(LB.eventDate) + ' 沒有回測事件。';

@@ -89,15 +89,16 @@ mkdir -p ~/.config/ptt-indicator && chmod 700 ~/.config/ptt-indicator && read -r
 
 ## 重現研究
 
-完整歷史資料（日常更新不需要）：
+完整歷史資料（日常更新不需要）。回測 2015/1 起，250 個交易日的門檻要 2014 年起的資料，成交金額爆量與乖離的 120 日窗再早半年，所以市場資料從 2013/1 起：
 
 ```bash
-python3 -I scripts/fetch_taiex.py 2015-01 2026-11 data/taiex.csv                 # 加權指數（約 6 分鐘）
-python3 -I scripts/fetch_tpex.py 2017-06 2019-05 data/tpex_early.csv            # 早期櫃買指數
+python3 -I scripts/fetch_taiex.py 2013-01 2026-11 data/taiex.csv                 # 加權指數（約 7 分鐘）
+python3 -I scripts/fetch_tpex.py 2013-01 2019-05 data/tpex_early.csv            # 早期櫃買指數
 python3 -I scripts/fetch_tpex.py 2019-06 2026-11 data/tpex.csv                  # 櫃買指數（約 5 分鐘）
-python3 -I scripts/fetch_taifex.py pc 2017-06 2026-11 data/taifex_pc.csv        # 選擇權 P/C 比（約 7 分鐘）
-python3 -I scripts/fetch_default.py 2019-02 2026-11 data/default_daily.csv data/default_stocks.csv   # 違約交割
-python3 -I scripts/fetch_turnover.py 2017-06 2026-11 data/turnover.csv            # 成交金額（證交所 FMTQIK，約 5 分鐘）
+python3 -I scripts/fetch_taifex.py pc 2013-01 2026-11 data/taifex_pc.csv        # 選擇權 P/C 比（約 10 分鐘）
+python3 -I scripts/fetch_default.py 2019-02 2026-11 data/default_daily.csv data/default_stocks.csv   # 違約交割（證交所 2019/2 起才公告）
+python3 -I scripts/fetch_turnover.py 2013-01 2026-11 data/turnover.csv            # 成交金額（證交所 FMTQIK，約 7 分鐘）
+python3 -I scripts/backfill_history.py data 2013-01                              # 已有的市場資料往前補到 2013/1（含 FinMind 的融資、三大法人、匯率，約 5 分鐘）
 python3 -I scripts/fetch_ptt_search.py 創作 400 data/creative_search.json        # PTT 站內搜尋（約 2 分鐘）
 python3 -I scripts/fetch_ptt_search.py 畢業 200 data/graduation_search.json
 for q in 斷頭 違約交割 歸零 賠光 追繳 爆倉; do python3 -I scripts/fetch_ptt_search.py "$q" 200 "data/kw_$q.json"; done
@@ -107,6 +108,7 @@ curl -sL https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv
 python3 -I scripts/build_dashboard_data.py data dashboard/data                   # 產生網站資料與逐日文章檔 post_days.json
 ```
 
+- `backfill_history.py`（2026/12/5 回測延伸到 2015 年時用）：每個檔案從指定月份補到原始檔第一天所在的月份，重疊的那個月逐列核對，有一個檔案不一致就全部不寫；原有的列一個字都不動。`update_data.py` 只換掉新資料涵蓋的日期，補進來的歷史會保留。違約交割與外資臺股期貨抓不到更早的資料（證交所 2019/2 起才公告違約；FinMind 的外資期貨 2018/6/5 以前是空的）。
 - PTT 的兩支抓取腳本會併進既有檔案、不覆蓋。PTT 看板篇數滿了會自動刪掉最舊、沒被板主標記的文章（股票版 2019/3 以前的一般文章已經被刪），刪掉的就抓不回來，只剩這裡存的標題。要從頭重抓請先自己刪檔。
 - 融資：FinMind `TaiwanStockTotalMarginPurchaseShortSale`；`scripts/fetch_margin.py` 可直接從證交所抓（較慢，每天一次請求）。融資當晚才公布，只用隔天進場。融資大減、融資大增都用金額（`margin_amount`）；張數會被低價股、ETF 短線融資與分割扭曲，`margin_units` 欄位保留但不用。
 - 成交金額：證交所「市場成交資訊」FMTQIK（`scripts/fetch_turnover.py`），2026/12 起改抓證交所。之前用 FinMind `TaiwanStockPrice`（data_id=TAIEX）的 `Trading_money`，2017/12、2018/9、2026/2 整月是 0；`update_data.py` 每次更新都會檢查，加權指數有收盤、成交金額卻是 0 或缺漏的日子（檢查到加權最新一天的前一個交易日），會重抓那幾個月補上，補不到就把這一步記成「部分成功」。收盤後到約 18:00，證交所當天的成交金額是不含鉅額交易的暫定值，`fetch_turnover.py` 這時先不寫入當天，定稿後的下一次更新才補上。
@@ -118,9 +120,9 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 研究腳本：
 
 - 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起，事件規則也跟網站一樣（`window_sensitivity.events()`，2026/12/2 起）：恐慌溫度、雙重確認與它們的變化版傳 `every=True`，每次熄燈後再亮都算；畢業文、創作文等單項要距上一筆滿 10 個交易日。
-- 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字。
+- 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字；PTT 的事件從 2019 年起找，跌深配對的候選日跟網站一樣從 2015/1/5 起（`window_sensitivity.POOL_START`）。
 - 畢業／虧損文：送內文判斷的候選是 `scripts/loss_rules.py` 的 `candidate()`（只排除空軍、債券、債券 ETF 代號與新聞等分類）；舊的嚴格規則 `classify()` 只用在內文還沒判斷到的新文章暫時計算。判斷規則（2026/12/1 站長訂定：真的賠錢賣出才算、沒賣不算、之前賺過不管、推文當輔助；12/2 補：沒寫方向的照其他條件判斷、玩笑文不算）寫在 `scripts/analyze_loss_groq.py` 的 `SYSTEM`（loss-v5）；推文只用到所屬那一天收齊（下一個交易日 09:00）為止（`ptt_content.bucket_close()`、`pushes_before()`）；Groq 先用當時的推文暫時判斷，過了那個時間再用收齊前的推文重判一次，以重判為準。結果在 `data/loss_labels_ref.json`（2026/11/26 以前，2026/12/1〔心得〕原文全部重判、12/2 複核）與 `data/loss_labels.json`（之後）；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
-- 2019/3 以前的畢業文（只給 PTT 趨勢頁當參考）：PTT 上的原文已被自動刪除，2026/12/4 從 PTT 備份網站 pttweb.cc 的股票版分頁讀出 2013/1–2019/3 的標題，照 `candidate()` 挑出 43 篇讀內文，由 Claude 照 loss-v5 獨立判讀兩次，意見不同的 2 篇再整合。結果只存判斷欄位（不存內文與作者）在 `data/ptt_pre2019_loss.json`，是一次性的整理，排程不會更新；`build_dashboard_data.py` 讀它產生 `history.json`。
+- 2019/3 以前的畢業文（只當參考）：PTT 上的原文已被自動刪除，2026/12/4 從 PTT 備份網站 pttweb.cc 的股票版分頁讀出 2013/1–2019/3 的標題，照 `candidate()` 挑出 43 篇讀內文，由 Claude 照 loss-v5 獨立判讀兩次，意見不同的 2 篇再整合。結果只存判斷欄位（不存內文與作者）在 `data/ptt_pre2019_loss.json`，是一次性的整理，排程不會更新；`build_dashboard_data.py` 讀它產生 `history.json`、每日資料的 `l5_backup`（走勢圖燈號列的灰色畢業文）與 `early` 參考事件。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
 - 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。

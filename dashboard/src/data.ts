@@ -22,6 +22,9 @@ export const backtestSignals = [
   'combo3', 'combo4', 'combo5_3', 'gcombo3', 'gcombo4',
 ] as const;
 export type BacktestSignal = typeof backtestSignals[number];
+// 2019/3 以前只當參考的訊號（events.json 的 signal = "early"）
+export const earlySignals = ['combo4', 'combo3', 'combo5_3', 'gcombo4', 'gcombo3', 'loss'] as const satisfies readonly BacktestSignal[];
+export type EarlySignal = typeof earlySignals[number];
 
 const standardStatusSignals = [...lampSignals, 'score', 'gscore', 'wscore'] as const;
 export const statusSignals = [...standardStatusSignals, 'dual', 'thermo'] as const;
@@ -56,6 +59,7 @@ const dailyRow = v.object({
   taiex_candle: indexCandle, tpex_candle: indexCandle,
   fear: maybeNumber, c5: count, l5: count, f_dual: binary, cheat: maybeNumber, ...lampFields,
   fear_ref: optionalNumber,   // 試算溫度（2026/12/1 以前的舊算法）：只有 2019/3/4–2021/3/26 有，只畫在走勢圖；2020/3/19 以前創作文都是 0 篇，只反映畢業文
+  l5_backup: v.optional(count),   // 2019/3 以前備份網站 pttweb.cc 的畢業文 5 日篇數（有文章的日子才有）：只當參考，燈號列畫灰色，不算進溫度與回測
 });
 export type DailyRow = v.InferOutput<typeof dailyRow>;
 
@@ -98,6 +102,11 @@ const eventRow = v.variant('signal', [
   v.object({
     ...eventBase, signal: v.literal('ref'), of: v.pipe(v.array(v.picklist(['dual', 'thermo95', 'thermo90'])), v.nonEmpty()), value: v.string(),
     lit: v.optional(v.never()),
+  }),
+  // 2019/3 以前（PTT 正式資料開始前）的參考事件，of 是原本的訊號：落底分數、過熱分數當時只有部分燈號有資料，畢業文取自 PTT 備份網站。
+  // 報酬欄位跟回測事件一樣，但不算進回測（summary.json）；走勢圖畫灰色圈（只畫落底那一邊），事件明細列在後面、畫成灰色
+  v.object({
+    ...eventBase, ...eventFields, signal: v.literal('early'), of: v.picklist(earlySignals), value: v.string(), lit: v.string(),
   }),
 ]);
 export type BacktestEvent = v.InferOutput<typeof backtestEvent>;
@@ -143,12 +152,10 @@ const postRow = v.object({
 export type PostRow = v.InferOutput<typeof postRow>;
 
 // 2015/1/5 到 PTT 正式資料開始（2019/3/4）前：加權收盤與畢業文 5 日篇數，只給 PTT 趨勢頁當參考，不算進溫度、訊號與回測。
-// 那段的畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）；drops 是那段的大跌段，posts 是計入的文章（day 是歸屬的交易日）
+// 那段的畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）；posts 是計入的文章（day 是歸屬的交易日）。那段的大跌段在 events.json
 const historyRow = v.object({ date, taiex: number, l5: count });
-const historyDrop = v.object({ start: date, end: date, depth: number });
 const historyPost = v.object({ ...article, day: date, posted: v.string(), nrec: v.string() });
 export type HistoryRow = v.InferOutput<typeof historyRow>;
-export type HistoryDrop = v.InferOutput<typeof historyDrop>;
 export type HistoryPost = v.InferOutput<typeof historyPost>;
 
 const meta = v.object({ label: v.string(), value: v.string(), type: v.optional(v.string()), lang: v.optional(v.string()) });
@@ -159,7 +166,8 @@ const statusRows = v.pipe(v.array(statusRow), v.check(
 ));
 
 const payloads = {
-  daily: v.object({ rows: v.pipe(v.array(dailyRow), v.nonEmpty()), meta: v.optional(v.array(meta)) }),
+  // since：各燈號第一個能亮燈的交易日（只列回測起點以後才開始的），燈號列在這之前畫成沒有資料
+  daily: v.object({ rows: v.pipe(v.array(dailyRow), v.nonEmpty()), meta: v.optional(v.array(meta)), since: v.optional(v.record(v.string(), date)) }),
   events: v.object({ rows: v.array(eventRow), meta: v.optional(v.array(meta)) }),
   summary: v.object({ rows: v.array(summaryRow), meta: v.optional(v.array(meta)) }),
   status: v.object({ rows: statusRows, meta: v.optional(v.array(meta)) }),
@@ -167,7 +175,7 @@ const payloads = {
   post_days: v.object({ rows: v.array(postRow), meta: v.optional(v.array(meta)),
     trading_days: v.pipe(v.array(date), v.nonEmpty()), latest_window: postWindow }),
   history: v.object({ rows: v.pipe(v.array(historyRow), v.nonEmpty()), meta: v.optional(v.array(meta)),
-    drops: v.array(historyDrop), posts: v.array(historyPost) }),
+    posts: v.array(historyPost) }),
 };
 
 type Rows = { [K in DataName]: v.InferOutput<typeof payloads[K]>['rows'] };
@@ -175,11 +183,10 @@ type LoadedByName = { [K in DataName]: {
   status: 'ok';
   data: Rows[K];
   meta?: Meta[];
-} & (K extends 'posts' ? { windows?: Record<string, PostWindow> } : K extends 'post_days' ? {
+} & (K extends 'daily' ? { since?: Record<string, string> } : K extends 'posts' ? { windows?: Record<string, PostWindow> } : K extends 'post_days' ? {
   trading_days: string[];
   latest_window: PostWindow;
 } : K extends 'history' ? {
-  drops: HistoryDrop[];
   posts: HistoryPost[];
 } : unknown) };
 export type DataStore = { [K in DataName]: LoadedByName[K] | { status: 'idle' | 'loading' | 'error' } };

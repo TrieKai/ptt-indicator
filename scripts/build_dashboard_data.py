@@ -1,13 +1,15 @@
 """
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
-  daily.json    每日：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2019/3/4–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）
+  daily.json    每日（2015/1/5 起）：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2019/3/4–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）；
+                2019/3 以前有備份網站畢業文的日子另有 l5_backup（只當參考）。since 是各燈號第一個能亮燈的交易日（燈號列在那之前畫成沒有資料）
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）、
-                國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號），以及試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測）
+                國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號）、試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測），
+                以及 2019/3 以前的參考事件（signal = "early"，of 是原本的訊號：落底分數、過熱分數當時只有部分燈號有資料，畢業文取自備份網站；附後續報酬，但不算進回測）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、跌深配對（20 日）、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
   post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日
-  history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤與畢業文 5 日篇數、那段的大跌段與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測）；
+  history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤、畢業文 5 日篇數與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測）；
                 畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）
 
 用法: python3 -I build_dashboard_data.py data out_dir
@@ -37,7 +39,10 @@
   （2026/11/29 起前兩項改成跟自己前 60 日平均比：外資淨空單隨現貨避險逐年變大，直接比水位會一直亮，2019 年淨多 2.5 萬口也算極端）
 事件去重：燈一直亮著不重記。溫度各級與雙重確認每次熄燈後再亮（衝上門檻）就算一次，不管離上一次多久；
   其餘訊號熄燈後再亮、而且距上一個事件滿 10 個交易日，才算新事件
-  （2026/12/2 起；之前只看是否滿 10 個交易日，燈沒熄也會再記一筆）。回測期間 2019/1 起（之前的資料只用來算門檻）。
+  （2026/12/2 起；之前只看是否滿 10 個交易日，燈沒熄也會再記一筆）。
+回測期間 2015/1 起（2026/12/5 起，之前是 2019/1 起；更早的資料只用來算門檻）。各訊號從有資料、有門檻的那天起才可能亮燈：
+  PTT 的燈從 2019/3/4 起（看板留下文章的第一個交易日），違約交割 2020/2、外資期貨 2019/6–9 起才有門檻；
+  落底分數、過熱分數在 2019/3 以前只有部分燈號有資料，那段的分數事件只當參考（signal = "early"），不算進回測。
 另印出外資、違約「未正規化」版本的結果，方便比較。
 """
 import sys, os, json, csv, glob, random, bisect, re, statistics as st, datetime as dt, collections, math
@@ -45,7 +50,7 @@ import sys, os, json, csv, glob, random, bisect, re, statistics as st, datetime 
 D, OUT = sys.argv[1], sys.argv[2]
 SRC = open(os.path.abspath(__file__), encoding="utf-8").read()
 TZ = dt.timezone(dt.timedelta(hours=8))
-SINCE, GAP, H = dt.date(2019, 1, 2), 10, [1, 5, 20, 60]
+SINCE, GAP, H = dt.date(2015, 1, 5), 10, [1, 5, 20, 60]   # 回測起點：2015 年第一個交易日（2026/12/5 起，之前是 2019/1/2）
 random.seed(42)
 
 # ---------- 指數與成交金額 ----------
@@ -68,12 +73,14 @@ def load_px(paths):
     return out
 tw = load_px([f"{D}/taiex.csv"]); tp = load_px([f"{D}/tpex_early.csv", f"{D}/tpex.csv"])
 turn = {dt.date.fromisoformat(r["date"]): int(r["turnover"]) for r in csv.DictReader(open(f"{D}/turnover.csv"))}
-days = sorted(d for d in tw if d >= dt.date(2017, 6, 1))
+# 交易日從 2013/1 起：2015/1 起的百分位門檻要過去 250 個交易日，成交金額爆量（前 120 日平均）與乖離（120 日均線）還要再往前約半年。
+# 2013/1–2017/5 的市場資料是 2026/12/5 用 scripts/backfill_history.py 補抓的（同一支抓取程式，重疊的月份逐列一致）
+days = sorted(d for d in tw if d >= dt.date(2013, 1, 1))
 N = len(days)
 PX = {"TAIEX": ([tw[d][0] for d in days], [tw[d][1] for d in days]),
       "TPEx": ([tp.get(d, (None, None))[0] for d in days], [tp.get(d, (None, None))[1] for d in days])}
 TV = [turn.get(d) or None for d in days]          # 成交金額是 0 當成缺值（FinMind 曾有整月是 0；2026/12 起改抓證交所 FMTQIK）
-if any(TV[i] is None for i in range(bisect.bisect_left(days, dt.date(2019, 1, 2)) - 130, N - 1)):
+if any(TV[i] is None for i in range(bisect.bisect_left(days, SINCE) - 130, N - 1)):
     print("警告：成交金額有缺值或 0：", [days[i].isoformat() for i in range(N - 1) if TV[i] is None][:5], file=sys.stderr)
 start = bisect.bisect_left(days, SINCE)
 cut = [dt.datetime.combine(d, dt.time(13, 30), TZ).timestamp() for d in days]
@@ -81,6 +88,9 @@ def pctile(xs, q): xs = sorted(xs); return xs[min(len(xs) - 1, int(q * len(xs)))
 ctw = PX["TAIEX"][1]
 
 # ---------- PTT ----------
+# PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除（資料裡 2018/9–2019/2 一篇都沒有）：PTT 正式資料從看板留下文章的第一個交易日
+# （PTT_SINCE，2019/3/4）起，之前的 0 篇是沒有資料（同 trend.ts 的 PTT_SINCE）。那之前的畢業文只有備份網站的參考資料（見下方 backup_posts）
+PTT_SINCE = bisect.bisect_left(days, dt.date(2019, 3, 1))
 open_cut = [dt.datetime.combine(d, dt.time(9, 0), TZ).timestamp() for d in days]
 # PTT 文章歸屬：當天 09:00 到下一個交易日 09:00 前發的文都算當天（盤中、收盤後、隔天開盤前、週末都算進前一個交易日）
 # 當天的篇數要到下一個交易日 09:00 才完整，所以 PTT 訊號一律用隔天收盤進場
@@ -347,14 +357,44 @@ for k in BORDER + TORDER + WORDER + EXTRA:
         elif k not in val or val[k][i] is not None: armed = True
     events[k] = ev
 
+# ---------- 2019/3 以前的參考事件（events.json 的 signal = "early"）：附後續報酬，但不算進回測、summary 與 p 值 ----------
+# 2026/12/5 站長決定把回測延伸到 2015 年，資料不齊的部分畫灰色、只當參考（跟試算溫度一樣）：
+# - 落底分數：PTT 正式資料開始（PTT_SINCE，2019/3/4）以前，7 個燈只有融資、外資、選擇權、美國 VIX 4 個有資料
+#   （畢業文、創作文沒有文章，違約交割 2019/2 才開始公告、2020/2 才有門檻）；過熱分數 8 個燈只有 6 個（過熱文、外資期貨還沒有）。
+#   分數 ≥3 的意義跟之後不同，所以那段的分數事件只當參考。2019/1–2 月沒有分數事件，所以以 PTT_SINCE 切或以 2019/1 切結果一樣。
+# - 畢業文：PTT 備份網站的文章（同 history.json，見下方 backup_posts）照同一個門檻（LOSS_N）與事件規則算，收錄不完整，只當參考。
+# 其餘訊號從 2015/1 起照常算進回測：市場的燈 2015 年起都有門檻；PTT、違約交割、外資期貨在有資料以前不會亮燈，也就沒有事件。
+EARLY_SCORES = ["combo4", "combo3", "combo5_3", "gcombo4", "gcombo3"]
+early = {k: [i for i in events[k] if i < PTT_SINCE] for k in EARLY_SCORES}
+for k in EARLY_SCORES: events[k] = [i for i in events[k] if i >= PTT_SINCE]
+# 2019/3 以前的畢業文：PTT 備份網站 pttweb.cc 收錄的〔心得〕原文，照 loss-v5 判斷（data/ptt_pre2019_loss.json，2026/12/4，做法寫在檔案裡）；
+# 站內搜尋還找得到的少數幾篇（例如 2017/10/2）照舊用正式的判斷。來源與完整度都跟正式資料不同，只給參考事件、燈號列（daily 的 l5_backup）
+# 與 history.json（PTT 趨勢頁）用，不算進恐慌溫度、試算溫度、訊號與回測（l5c、loss_posts 都不動）
+HIST_FILE = f"{D}/ptt_pre2019_loss.json"
+hist_end = open_cut[PTT_SINCE]                     # 這之後的文章屬於正式資料
+backup_posts = {p["id"]: p for p in loss_posts if p["ts"] < hist_end}
+if os.path.exists(HIST_FILE):
+    for p in json.load(open(HIST_FILE, encoding="utf-8"))["rows"]:
+        if p["counts"] and p["ts"] < hist_end and p["id"] not in backup_posts: backup_posts[p["id"]] = dict(p, backup=True)
+backup_idx = collections.defaultdict(list)          # 交易日 → 那天計入的文章（09:00 分界，同 bucket_idx）
+for p in sorted(backup_posts.values(), key=lambda p: p["ts"]):
+    k = bucket_idx(p["ts"])
+    if start <= k < PTT_SINCE: backup_idx[k].append(p)   # 2015/1/5 09:00 以前的不算：回測與 history.json 都從那天起
+bl5 = roll5([len(backup_idx.get(i, [])) for i in range(N)])
+ev, last, armed = [], -10**9, True                  # 事件規則同上（畢業文不是 WAVE：熄燈後再亮、而且距上一個事件滿 GAP 個交易日）
+for i in range(start, PTT_SINCE):
+    if bl5[i] >= LOSS_N:
+        if armed and i - last >= GAP: ev.append(i); last = i; armed = False
+    else: armed = True
+early["loss"] = ev
+
 # ---------- 試算溫度（舊算法）：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
 # 看板留下文章的第一個交易日（PTT_SINCE，2019/3/4）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
 # 分類出現前的 0 篇也當比較基準。〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）以前創作文熱度都是 0，溫度只反映畢業文、最高 50；
 # 分類剛出現時只要 1 篇創作文熱度就是 100，之後這段的溫度偏高（說明見上面的 cheat）。
 # 2026/12/2 站長決定在走勢圖上標出來當參考（灰色線與灰色圈）；12/3 從 2020/3/19 往前畫到 2019/3（站長覺得線在 2020/3/19 突然出現很突兀）。
 # 畫面上叫「試算溫度」，不寫「舊算法」（讀者沒看過舊版，2026/12/3 站長）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
-# PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除（資料裡 2018/9–2019/2 一篇都沒有），那段的 0 篇是沒有資料，不畫（同 trend.ts 的 PTT_SINCE）。
-PTT_SINCE = bisect.bisect_left(days, dt.date(2019, 3, 1))
+# PTT_SINCE 以前沒有正式的 PTT 資料（見上方 PTT_SINCE），不畫；備份網站的畢業文太少（1 篇就讓溫度跳到快 50），也不拿來試算（2026/12/5）。
 FEAR_SINCE = next(i for i in range(N) if fear[i] is not None)
 REF_SPAN = range(PTT_SINCE, FEAR_SINCE)
 fear_ref, cheat_ref = [None] * N, [None] * N
@@ -396,7 +436,7 @@ def summarize(k, ix):
         row.update({f"ret{h}": r2(m), f"win{h}": r2(sum(x > 0 for x in r) / len(r), 0), f"rand{h}": r2(st.mean(sims)),
                     f"p{h}": round(sum((s <= m) if neg else (s >= m) for s in sims) / len(sims), 3),
                     f"excess{h}": r2(st.mean(exc)) if exc else None, f"beat{h}": r2(sum((x < 0) if neg else (x > 0) for x in exc) / len(exc), 0) if exc else None})
-        if h == 20:   # 跌深配對：2019 年以來距 60 日高點跌幅最接近的 10 個交易日（排除前後 20 個交易日與同一訊號亮燈的日子），看大跌之後訊號還有沒有多帶來什麼
+        if h == 20:   # 跌深配對：回測期間（2015 年以來）距 60 日高點跌幅最接近的 10 個交易日（排除前後 20 個交易日與同一訊號亮燈的日子），看大跌之後訊號還有沒有多帶來什麼
             D, lit = DD[ix], flag.get(k)
             pool = [j for j in range(start, N) if D[j] is not None and fwd(ix, j, h, e) is not None and not (lit and lit[j])]
             dexc, gaps = [], []
@@ -446,6 +486,16 @@ NOTES = [("2020-03-09", "2020-03-31", "新冠疫情全球股災"), ("2021-05-10"
          # 10–11 月：中央社 11/6（AI 現金流與泡沫疑慮、美國期中選舉後 AI 資料中心政策變數、外資撤出亞股）、聯合報 11/22 評論（估值過高、融資去槓桿、權值過度集中）
          # 7 月的韓國槓桿 ETF 危機、10–11 月的輝達執行長異動，報導說法不一，經網站維護者確認（2026/11/29）
          ("2026-03-02", "2026-03-31", "美伊開戰、油價暴漲"),
+         # 2015–2018 三段依公開報導整理（2026/12/5 查詢），請自行查證：
+         # 2015/4–8：中央銀行 2015 年報（出口與景氣轉弱、預期 Fed 升息、中國經濟放緩與股災外溢，6 月起外資賣超）、
+         #   鉅亨網 2015/8/24（前一週人民幣貶值引發亞洲貨幣走貶）、卡優 2015/9/1（金管會：外資連 3 個月淨匯出）
+         # 2016/1：ETtoday 2016/1/8（陸股 4 天兩度熔斷、油價重挫拖累美股、外資匯出）、卡優 2016/1/18（人民幣走弱、資金撤出亞洲，
+         #   WTI 跌破 30 美元）、鉅亨網 2016/1/21（原油跌破 28 美元）；央行年報說 2015/11–12 是盤整、外資賣超，跌幅多在 1 月，所以從 1 月起註記
+         # 2018/10–12：中央社 2018/10/11（美債殖利率上升與貿易戰使美股重挫，加權單日跌 660 點創紀錄）、中央銀行 2018 年報
+         #   （全球股市重挫、美債殖利率上揚、外資撤出亞洲新興市場，10 月外資賣超全年最多）、ETtoday 2018/12/11（華為事件、貿易戰、外資賣超）
+         ("2015-07-01", "2015-08-31", "中國股災＋人民幣貶值"),
+         ("2016-01-04", "2016-01-29", "陸股熔斷＋油價重挫"),
+         ("2018-10-01", "2018-12-28", "美股重挫＋美中貿易戰"),
          ("2026-07-01", "2026-07-30", "韓國槓桿 ETF 危機＋AI 股估值疑慮、去槓桿"),
          ("2026-10-06", "2026-11-27", "AI 泡沫疑慮＋輝達執行長異動、外資撤出")]
 # 成因比說明的日期範圍晚出現時，之前的訊號事件改用不含它的說明（大跌段仍用完整說明）：
@@ -457,8 +507,12 @@ for p in creative_posts: crea_idx[bucket_idx(p["ts"])].append(p)
 def post_url(post):
     return "https://www.ptt.cc/bbs/Stock/" + post["id"] + ".html"
 
-def context(i):
-    lp = sorted((p for j in range(i - 4, i + 1) for p in loss_idx.get(j, [])), key=lambda p: p["ts"])
+def backup_url(p):                                 # 2019/3 以前的畢業文：備份網站的連到 pttweb.cc，正式資料裡的那幾篇連到 ptt.cc
+    return "https://www.pttweb.cc/bbs/Stock/" + p["id"] if p.get("backup") else post_url(p)
+
+def context(i, backup=False):                      # backup：畢業文改用 2019/3 以前的備份網站文章（參考事件用）
+    by_day, url = (backup_idx, backup_url) if backup else (loss_idx, post_url)
+    lp = sorted((p for j in range(i - 4, i + 1) for p in by_day.get(j, [])), key=lambda p: p["ts"])
     cp = [p for j in range(i - 4, i + 1) for p in crea_idx.get(j, [])]
     cnt = collections.Counter()
     for p in lp + cp:
@@ -469,7 +523,7 @@ def context(i):
     strip = lambda t: re.sub(r"^[\[［][^\]］}]+[\]］}]\s*", "", t).strip()
     return {"note": note, "themes": "、".join(f"{n}×{c}" for n, c in cnt.most_common(3) if c >= 2),
             "loss_titles": "｜".join(strip(p["title"])[:30] for p in lp[:4]), "creative_n5": len(cp),
-            "loss_sources": [{"title": p["title"], "url": post_url(p)} for p in lp[:4]]}
+            "loss_sources": [{"title": p["title"], "url": url(p)} for p in lp[:4]]}
 CTX = {"dual", "thermo95", "thermo90", "thermo85", "thermo80", "loss", "creative", "combo3", "combo4", "combo5_3"}
 
 ev_rows = []
@@ -532,13 +586,17 @@ for a, b, n in NOTES:
     if n not in used: print("  人工註記沒有對到大跌段，不會顯示：", a, b, n)
 
 # ---------- 國安基金進場：管理委員會決議授權進場的日子，只當走勢圖的對照標記（signal = "nsf"），不是訊號、不算進分數與回測 ----------
-# 依公開報導整理（2026/11/30 查詢），請自行查證。實際買進的日期與金額由國安基金事後公布，這裡只標決議日：
+# 依公開報導整理（2026/11/30、12/5 查詢），請自行查證。實際買進的日期與金額由國安基金事後公布，這裡只標決議日：
+#   第 6 次 2015/8/25 近午第 82 次委員會議（盤中），授權視情況進場；實際進場日沒有公布，執行期間記為 2015/8/25–2016/4/12
+#     （行政院 2015/8/25 新聞稿、風傳媒 2015/8/25 說 11 時開會、鉅亨網 2015/8/26 說近午、卡優 2015/8/25 與公視 2023/4/13 說是第 6 次）。
+#     2016–2018 沒有新的進場決議：2015 年的授權到 2016/4/12 為止；2018/10/11 例行會議決議暫不進場（中央社 2018/10/11）
 #   第 7 次 2020/3/19 盤後臨時會議，授權 3/20 起可進場（新頭殼 2020/3/19）
 #   第 8 次 2022/7/12 傍晚臨時會議，7/13 進場（科技新報 2022/10/6、中央社 2022/10/13）
 #   第 9 次 2025/4/8 第 124 次委員會議，4/9 起執行（Yahoo 股市 2025/4/8）
 #   第 10 次 2026/11/6 下午第 131 次臨時委員會議，授權執行秘書視情況動用資金（聯合新聞網 2026/11/6）
-# 決議都在盤後或傍晚，後續報酬跟其他事件一樣從隔天收盤算；決議日不是交易日時標在下一個交易日。
-NSF = [("2020-03-19", 7, "盤後臨時會議決議，3/20 起可進場"), ("2022-07-12", 8, "傍晚臨時會議決議，7/13 進場"),
+# 2015 年那次在盤中決議，其餘都在盤後或傍晚；後續報酬一律跟其他事件一樣從隔天收盤算。決議日不是交易日時標在下一個交易日。
+NSF = [("2015-08-25", 6, "第 82 次委員會議盤中決議授權，實際進場日未公布"),
+       ("2020-03-19", 7, "盤後臨時會議決議，3/20 起可進場"), ("2022-07-12", 8, "傍晚臨時會議決議，7/13 進場"),
        ("2025-04-08", 9, "第 124 次委員會議決議，4/9 起執行"), ("2026-11-06", 10, "第 131 次臨時委員會議決議授權，實際買進金額未公布")]
 for ds, n, note in NSF:
     i = bisect.bisect_left(days, dt.date.fromisoformat(ds))
@@ -569,6 +627,26 @@ print(f"== 試算溫度的亮燈（{days[PTT_SINCE]}–{days[FEAR_SINCE - 1]} �
       f"{days[CREATIVE_SINCE]} 以前最高 {max(fear_ref[i] for i in range(PTT_SINCE, CREATIVE_SINCE)):.1f}）")
 for r in [r for r in ev_rows if r["signal"] == "ref"]: print(f"  {r['date']} {r['name']}｜{r['value']}")
 
+# 2019/3 以前的參考事件（規則在上面的 early）：欄位跟回測事件一樣、附後續報酬，of 是原本的訊號；不算進 summary.json。
+# 走勢圖畫灰色圈（只畫落底那一邊：今天頁從 2026/12/1 起不放過熱訊號），回測頁的事件明細列在後面、畫成灰色
+for k in EARLY_SCORES + ["loss"]:
+    e, top = ENTRY[k], SIDE[k] == "top"
+    keys = TOP if k.startswith("gcombo") else (BOT[:5] if k == "combo5_3" else BOT)
+    for i in early[k]:
+        row = {"signal": "early", "of": k, "name": NAMES[k], "side": SIDE[k], "date": days[i].isoformat(),
+               "value": f"5 日 {bl5[i]} 篇（備份網站）" if k == "loss" else vtext(k, i),
+               "lit": "、".join(NAMES[s] for s in keys if any(flag[s][j] for j in range(i - 4, i + 1))) if "combo" in k else ""}
+        if k in CTX: row.update(context(i, backup=k == "loss"))
+        for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
+            row[f"{tag}_close"] = PX[ix][1][i]
+            for h in [5, 20, 60]: row[f"{tag}_ret{h}"] = r2(fwd(ix, i, h, e))
+            row[f"{tag}_further"] = r2(ext20(ix, i, e, max if top else min))
+            row[f"{tag}_ext"] = turn_off(ix, i, max if top else min)
+        ev_rows.append(row)
+print(f"== 2019/3 以前的參考事件（不算進回測；落底分數、過熱分數只有部分燈號有資料，畢業文取自備份網站）")
+for r in [r for r in ev_rows if r["signal"] == "early"]:
+    print(f"  {r['date']} {r['name']}｜{r['value']}｜後 20 日 {r['tw_ret20']}%｜{r['lit'] or r.get('loss_titles', '')}")
+
 daily = []
 for i in range(start, N):
     row = {"date": days[i].isoformat(), "taiex": PX["TAIEX"][1][i], "tpex": PX["TPEx"][1][i], "score": score[i], "gscore": gscore[i], "wscore": wscore[i],
@@ -580,7 +658,15 @@ for i in range(start, N):
             row[f"{index}_candle"] = price[2]
     row.update({f"f_{k}": int(flag[k][i]) for k in BOT + TOP + WARN + ["bigdrop"]})
     if fear_ref[i] is not None: row["fear_ref"] = round(fear_ref[i], 1)   # 只有試算溫度那一段才有
+    if bl5[i]: row["l5_backup"] = bl5[i]               # 2019/3 以前備份網站的畢業文 5 日篇數（只有有文章的日子才有，只當參考）
     daily.append(row)
+# 各燈號第一個能亮燈的交易日：燈號列在這之前畫成「沒有資料」，跟熄燈分開。百分位門檻從過去 250 個交易日湊齊那天起；
+# 畢業文、過熱文從 PTT 正式資料（PTT_SINCE）起，創作文從〔創作〕分類第一篇（CREATIVE_SINCE）起，雙重確認從正式溫度（FEAR_SINCE）起。
+# 只列回測起點以後才開始的燈
+lamp_since = {k: next((i for i in range(N) if thr[k][i] is not None), N) for k in BOT + TOP + WARN}
+lamp_since.update({"loss": PTT_SINCE, "hot_ptt": PTT_SINCE, "creative": CREATIVE_SINCE, "dual": FEAR_SINCE})
+daily_since = {k: days[i].isoformat() for k, i in lamp_since.items() if start < i < N}
+print("== 回測起點以後才開始能亮燈的燈號：", daily_since)
 
 UNIT = {"creative": "篇", "loss": "篇（5 日）", "hot_ptt": "篇（5 日）", "margin": "%", "margin_up": "%", "default": "萬分之",
         "foreign": "%", "foreign_buy": "%", "turnover": "%", "stretch": "%", "bigdrop": "%",
@@ -674,48 +760,14 @@ add_temperature_window("window-latest", N - 1)
 for i in sorted(set().union(*(events[k] for k in ("thermo80", "thermo85", "thermo90", "thermo95", "dual")))):
     add_temperature_window("window-" + days[i].isoformat(), i)
 
-# ---------- 2019/3 以前的畢業文：只給 PTT 趨勢頁畫篇數走勢與「跟過去幾次比」（history.json） ----------
-# PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除（PTT_SINCE 以前沒有資料）。這段改用 PTT 備份網站 pttweb.cc 收錄的〔心得〕原文，
-# 一樣照 loss-v5 判斷（data/ptt_pre2019_loss.json，2026/12/4，做法寫在檔案裡）；站內搜尋還找得到的少數幾篇（例如 2017/10/2）照舊用正式的判斷。
-# 加權指數從 2015/1/5 起，所以畫 2015/1/5 到 PTT_SINCE 的前一個交易日。來源與完整度都跟正式資料不同，只當參考：
-# 不算進恐慌溫度、試算溫度、訊號與回測（l5c、loss_posts 都不動）。大跌段同上面的算法，跟正式的大跌段重疊的（2018/10 那段畫到 2019/1/4）用正式的
-HIST_FILE = f"{D}/ptt_pre2019_loss.json"
-hist_days = [d for d in sorted(tw) if d < days[PTT_SINCE]]
-hist_cut = [dt.datetime.combine(d, dt.time(9, 0), TZ).timestamp() for d in hist_days]
-hist_end = open_cut[PTT_SINCE]                     # 這之後的文章屬於正式資料
-hist_posts = {p["id"]: dict(p, url=post_url(p)) for p in loss_posts if p["ts"] < hist_end}
-if os.path.exists(HIST_FILE):
-    for p in json.load(open(HIST_FILE, encoding="utf-8"))["rows"]:
-        if p["counts"] and p["ts"] < hist_end and p["id"] not in hist_posts:
-            hist_posts[p["id"]] = dict(p, url="https://www.pttweb.cc/bbs/Stock/" + p["id"])
-hist_n, hist_list = [0] * len(hist_days), []
-for p in sorted(hist_posts.values(), key=lambda p: p["ts"]):
-    k = bisect.bisect_right(hist_cut, p["ts"]) - 1  # 09:00 分界，同 bucket_idx
-    if k < 0: continue                               # 2015/1/5 09:00 以前：沒有加權指數，不畫
-    hist_n[k] += 1
-    hist_list.append({"day": hist_days[k].isoformat(), "posted": dt.datetime.fromtimestamp(p["ts"], TZ).strftime("%Y-%m-%d %H:%M"),
-                      "title": p["title"], "url": p["url"], "nrec": str(p.get("nrec", ""))})
-hist_rows = [{"date": d.isoformat(), "taiex": tw[d][1], "l5": sum(hist_n[max(0, i - 4):i + 1])} for i, d in enumerate(hist_days)]
-hc = [tw[d][1] for d in hist_days]
-hist_peaks = collections.defaultdict(list)
-for i in range(len(hist_days)):
-    p = max(range(max(0, i - 60), i + 1), key=lambda j: hc[j])
-    if hc[i] / hc[p] - 1 <= DROP: hist_peaks[p].append(i)
-hist_segs, hist_drops = [], []
-for p in sorted(hist_peaks):
-    g = hist_peaks[p]; t = min(g, key=lambda j: hc[j])
-    if hist_segs and p <= hist_segs[-1][2]:
-        m = hist_segs[-1]; m[1] = min(m[1], t, key=lambda j: hc[j]); m[2] = max(m[2], g[-1])
-        if hc[p] > hc[m[0]] and p < m[1]: m[0] = p
-    else:
-        hist_segs.append([p, t, g[-1]])
-official_drops = [(r["start"], r["end"]) for r in ev_rows if r["signal"] == "drop"]
-for p, t, _ in hist_segs:
-    s, e = hist_days[p].isoformat(), hist_days[t].isoformat()
-    if not any(s <= b and e >= a for a, b in official_drops):
-        hist_drops.append({"start": s, "end": e, "depth": r2(hc[t] / hc[p] - 1)})
-print(f"== 2019/3 以前的畢業文（PTT 趨勢頁的參考，{hist_rows[0]['date']}–{hist_rows[-1]['date']}）：{len(hist_list)} 篇，"
-      f"5 日最多 {max(r['l5'] for r in hist_rows)} 篇；大跌段 {[(r['start'], r['end'], r['depth']) for r in hist_drops]}")
+# ---------- 2019/3 以前的畢業文：PTT 趨勢頁畫篇數走勢與「跟過去幾次比」用（history.json） ----------
+# 文章與 5 日篇數同上面的 backup_posts（備份網站，只當參考），畫 2015/1/5（回測起點）到 PTT_SINCE 的前一個交易日。
+# 那段的大跌段在 events.json（2026/12/5 回測延伸到 2015 年以後，正式的大跌段就從 2015/1 起算，不再另外算）
+hist_rows = [{"date": days[i].isoformat(), "taiex": ctw[i], "l5": bl5[i]} for i in range(start, PTT_SINCE)]
+hist_list = [{"day": days[k].isoformat(), "posted": dt.datetime.fromtimestamp(p["ts"], TZ).strftime("%Y-%m-%d %H:%M"),
+              "title": p["title"], "url": backup_url(p), "nrec": str(p.get("nrec", ""))} for k in sorted(backup_idx) for p in backup_idx[k]]
+print(f"== 2019/3 以前的畢業文（備份網站，只當參考，{hist_rows[0]['date']}–{hist_rows[-1]['date']}）：{len(hist_list)} 篇，"
+      f"5 日最多 {max(r['l5'] for r in hist_rows)} 篇")
 
 # ---------- 比較：外資、違約 正規化前後 ----------
 print("== 正規化前後比較（後 20 日超額 / 贏過配對）")
@@ -730,14 +782,16 @@ for i in range(N):
         if lit or score[i]: print(f"  {days[i]} 加權 {ctw[i]:>9.2f} 落底分數 {score[i]} 亮燈 {lit}")
 
 meta = [{"label": "build_dashboard_data.py", "value": SRC, "type": "code", "lang": "python"},
-        {"label": "輸入", "value": "taifex_pc.csv（期交所 Put/Call Ratio）、futures_foreign.csv（FinMind，與期交所三大法人期貨比對一致）、cboe_vix.csv（CBOE VIX History）、ptt_latest.json（PTT 列表頁最新文章）、taiex.csv（證交所 MI_5MINS_HIST）、tpex.csv（櫃買中心 indexInfo/inx）、turnover.csv（證交所 FMTQIK；2026/11 以前取自 FinMind，抽樣與 FMTQIK 一致，FinMind 是 0 的 52 天改用 FMTQIK）、PTT 股票版站內搜尋（只比對標題）、margin.csv（FinMind，整理自證交所 MI_MARGN）、default_daily.csv（證交所違約公告專區 BFIGTU）、foreign_inst.csv（FinMind，整理自證交所 BFI82U）"},
+        {"label": "輸入", "value": "taifex_pc.csv（期交所 Put/Call Ratio）、futures_foreign.csv（FinMind，與期交所三大法人期貨比對一致）、cboe_vix.csv（CBOE VIX History）、ptt_latest.json（PTT 列表頁最新文章）、taiex.csv（證交所 MI_5MINS_HIST）、tpex.csv（櫃買中心 indexInfo/inx）、turnover.csv（證交所 FMTQIK；2017/6–2026/11 取自 FinMind，抽樣與 FMTQIK 一致，FinMind 是 0 的 52 天改用 FMTQIK）、PTT 股票版站內搜尋（只比對標題）、margin.csv（FinMind，整理自證交所 MI_MARGN）、default_daily.csv（證交所違約公告專區 BFIGTU）、foreign_inst.csv（FinMind，整理自證交所 BFI82U）"},
         {"label": "產生時間", "value": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}]
 os.makedirs(OUT, exist_ok=True)
 for name, rows in [("daily", daily), ("events", ev_rows), ("summary", summary), ("status", status), ("posts", posts), ("post_days", day_posts),
                    ("history", hist_rows)]:
     payload = {"rows": rows, "meta": meta}
+    if name == "daily":
+        payload["since"] = daily_since
     if name == "history":
-        payload["drops"], payload["posts"] = hist_drops, hist_list
+        payload["posts"] = hist_list
     if name == "posts":
         payload["windows"] = post_windows
     if name == "post_days":

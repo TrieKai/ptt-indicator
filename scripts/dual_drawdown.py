@@ -2,7 +2,7 @@
 網站 2026/12/3 起用畢業文 5 日 ≥2 篇、創作文熱度 ≥90、加權距 60 日高點跌 ≥10%（之前是 ≥3 篇、跌 ≥5%）
 事件跟儀表板一樣：每次熄燈後再亮都算一次；隔天收盤進場，持有 20 個交易日
 欄位：次數、後 20 日報酬、超額（同年度、前 5 日漲跌最接近的 10 天）、贏過配對、低點在 ±5 天內，
-     最後一欄是跌深配對（2019 年以來距 60 日高點跌幅最接近的 10 天，排除前後 20 個交易日與亮燈日；同 build_dashboard_data.py）
+     最後一欄是跌深配對（2015 年以來距 60 日高點跌幅最接近的 10 天，排除前後 20 個交易日與亮燈日；同 build_dashboard_data.py）
 用法: python3 -I dual_drawdown.py data"""
 import sys, os, statistics as st
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,7 @@ def f20(ix, i):
     c = w.PX[ix][1]
     return c[i + 21] / c[i + 1] - 1 if i + 21 < w.N and c[i + 1] and c[i + 21] else None
 def deep(ev, lit, ix):
-    pool = [j for j in range(w.start, w.N) if D[ix][j] is not None and f20(ix, j) is not None and not lit(j)]
+    pool = [j for j in range(w.POOL_START, w.N) if D[ix][j] is not None and f20(ix, j) is not None and not lit(j)]
     x = []
     for i in ev:
         if f20(ix, i) is None or D[ix][i] is None: continue
