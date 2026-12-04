@@ -15,7 +15,8 @@ export const temperatureLevels = [[0, '平常', '<80'], [80, '留意', '80–85'
 export const dualName = '雙重確認';
 export const dualDetail = 'PTT 畢業文、創作文與大盤跌幅';
 // 雙重確認的門檻（同 scripts/build_dashboard_data.py 的 DUAL_LOSS、DUAL_DD）：2026/12/3 起畢業文 5 日 2 篇、加權距 60 日高點跌 10%，
-// 之前是 3 篇、5%。首頁「查看達標條件」、方法頁、README 也寫了這兩個數字，改門檻要一起改
+// 之前是 3 篇、5%。首頁「查看達標條件」、方法頁、README 也寫了這兩個數字，改門檻要一起改。
+// 2026/12/4 起畢業文燈號也用同一個篇數（build_dashboard_data.py 的 LOSS_N；之前燈號是 3 篇），燈號說明與 PTT 趨勢頁的虛線都讀 dualLoss
 export const dualLoss = 2;
 export const dualDrop = 10;
 // 寫明是哪一天：非交易時段（例如週一早上）看到的是上一個交易日，「本交易日」容易被讀成今天

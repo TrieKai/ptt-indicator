@@ -15,7 +15,7 @@
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
   creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天收盤進場）
   loss      PTT 多方畢業／虧損文：〔心得〕原文，標題只排除空軍、債券（loss_rules.candidate），再由 AI 看內文與推文
-            （loss-v5：作者做多後真的賠錢賣出、一個月內的虧損、有依據），5 日內 >= 3 篇（09:00 分界，隔天收盤進場）
+            （loss-v5：作者做多後真的賠錢賣出、一個月內的虧損、有依據），5 日內 >= 2 篇（09:00 分界，隔天收盤進場；2026/12/4 起跟雙重確認同一個門檻 LOSS_N，之前是 3 篇）
   margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天收盤進場）
             （2026/12/1 前用張數：2024/12 元大台灣50反1 七合一反分割、2026/11 主動式 ETF 短線融資都讓張數失真，改成跟 margin_up 一樣用金額）
   default   違約金額（買賣相抵後）÷ 成交日成交金額 >= 第 95 百分位（隔天收盤進場）
@@ -205,6 +205,10 @@ def pct_rule(k, i, x, low):
         thr[k][i] = pctile(hist[k][-250:], 0.05 if low else 0.95)
         flag[k][i] = (x <= thr[k][i]) if low else (x >= thr[k][i])
     val[k][i] = x; hist[k].append(x)
+# 畢業文 5 日篇數門檻：畢業文燈號與雙重確認共用（signals.ts 的 dualLoss 要一致）。
+# 2026/12/4 站長決定把燈號從 3 篇改成跟雙重確認一樣的 2 篇，改之前看過回測結果（方法頁有寫）：
+# 多出 2022/4/12、6/21、9/19 三次，之後 20 個交易日加權都還在跌；其餘同一波，提早 0–4 個交易日亮。
+LOSS_N = 2
 for i in range(N):
     d = days[i]
     if i >= 60:
@@ -212,8 +216,8 @@ for i in range(N):
         val["creative"][i], thr["creative"][i] = cc[i], max(5, 4 * max(base, 0.1))
         flag["creative"][i] = cc[i] >= thr["creative"][i]
     if i >= 4:
-        val["loss"][i], thr["loss"][i] = sum(lc[i - 4:i + 1]), 3
-        flag["loss"][i] = val["loss"][i] >= 3
+        val["loss"][i], thr["loss"][i] = sum(lc[i - 4:i + 1]), LOSS_N
+        flag["loss"][i] = val["loss"][i] >= LOSS_N
     if i >= 64:
         h5 = sum(hc[i - 4:i + 1]); base5 = sum(hc[i - 64:i - 4]) / 60 * 5
         val["hot_ptt"][i], thr["hot_ptt"][i] = h5, max(5, 3 * max(base5, 0.1))
@@ -264,7 +268,7 @@ for t in (95, 90, 85, 80): flag[f"thermo{t}"] = [f is not None and f >= t for f 
 # 2026/12/3 站長決定從「畢業文 >= 3 篇、跌 >= 5%」改成現在的門檻，是看過回測結果才調的（方法頁有寫）：
 # 同樣 5 波、每波提早 0–1 個交易日亮。舊的 5% 是為了排除 2020/7/20 合一重挫這種單一個股事件而加，3 篇時沒有擋掉任何一天；
 # 2 篇時 10% 會擋掉 2021/5/11–12、5/18–19 與 2026/7/31–8/5（都在同一波裡）。各門檻的比較：scripts/dual_drawdown.py
-DUAL_LOSS, DUAL_DD = 2, -0.10
+DUAL_LOSS, DUAL_DD = LOSS_N, -0.10
 ch5 = [cheat(i) for i in range(N)]
 dd60 = [ctw[i] / max(ctw[max(0, i - 60):i + 1]) - 1 for i in range(N)]
 _ctp = PX["TPEx"][1]

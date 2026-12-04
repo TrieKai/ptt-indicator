@@ -20,7 +20,7 @@ const PTT_SINCE = '2019-03-01';
 // 正式資料裡 2019/3 以前的畢業文只有 1 篇（2017/10/2，連到 ptt.cc），其餘取自備份網站
 const BACKUP_NOTE = '2019 年 3 月以前的 PTT 原文多已刪除，這段的畢業文主要取自備份網站 pttweb.cc，只當參考，不算進溫度與回測。';
 const RANGE_YEARS: Partial<Record<string, number>> = { '1y': 1, '3y': 3, '5y': 5, '10y': 10 };   // 期間選單：近幾年
-const LOSS_LINE = dualLoss;   // 雙重確認的畢業文門檻（2026/12/3 起 2 篇）
+const LOSS_LINE = dualLoss;   // 畢業文燈號與雙重確認的畢業文門檻（2 篇）
 const PAST = 250;      // 創作文平常範圍：過去 250 個交易日，跟創作文熱度同一段
 const APART = 20;      // 創作文高峰相隔 20 個交易日以上才算另一次；畢業文達門檻的日子相隔 20 個交易日以內算同一波
 const PEAKS = 6;
@@ -275,7 +275,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const nobr = (text: string) => make('span', 'lb-nobr', text);
     const line = (...parts: (string | Node)[]) => { const p = make('p'); p.append(...parts); return p; };
 
-    // 畢業文：過去一年大多是 0 篇，所以 0 篇就是平常；LOSS_LINE 是雙重確認的畢業文門檻
+    // 畢業文：過去一年大多是 0 篇，所以 0 篇就是平常；LOSS_LINE 是畢業文燈號與雙重確認的門檻
     const l5 = last.l5 ?? 0;
     const zeroDays = year.filter((r) => r.l5 === 0).length;
     const lossDays = year.filter((r) => (r.l5 ?? 0) >= LOSS_LINE).length;

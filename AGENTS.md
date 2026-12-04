@@ -31,7 +31,7 @@
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
 | `dashboard/src/data.ts` | valibot 資料格式；建置與瀏覽器都用它驗證 |
-| `dashboard/src/signals.ts` | 共用標籤（雙重確認的名稱、說明與門檻 `dualLoss`／`dualDrop`、`shortDay` 日期、燈號短名 `FAM`、溫度等級）。燈號短名只在這裡定義一次；雙重確認門檻要跟 `build_dashboard_data.py` 的 `DUAL_LOSS`、`DUAL_DD` 一致 |
+| `dashboard/src/signals.ts` | 共用標籤（雙重確認的名稱、說明與門檻 `dualLoss`／`dualDrop`、`shortDay` 日期、燈號短名 `FAM`、溫度等級）。燈號短名只在這裡定義一次；雙重確認門檻要跟 `build_dashboard_data.py` 的 `DUAL_LOSS`、`DUAL_DD` 一致；畢業文燈號也用同一個篇數（`LOSS_N`，2026/12/4 起） |
 | `dashboard/src/card.ts` | 分享圖卡；連結預覽圖（og:image）也是它畫的 |
 | `README.md`、`docs/maintenance.md` | 給讀者的介紹；給維護者的執行、部署、排程與重現研究指令 |
 | `docs/readme/` | README 用的五燈標記與燈號小圖（SVG，顏色照 `DESIGN.md`，深色模式換亮色）；README 頂端的圖卡直接引用網站的 `og/today.png` |

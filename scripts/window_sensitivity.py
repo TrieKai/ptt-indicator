@@ -5,7 +5,7 @@
 訊號（都用 09:00 分界、隔天收盤進場；跟儀表板一樣，恐慌溫度每次熄燈後再亮都算一次，畢業文熄燈後再亮、距上一筆滿 10 個交易日才算新事件）：
   畢業文熱度 ≥ 95   ：畢業／虧損文 W 日篇數，跟過去 250 個交易日比「比今天少的天數比例」≥ 0.95
   恐慌溫度 ≥ 95     ：創作文與畢業文的 W 日熱度平均 ≥ 0.95
-  畢業文 W 日 ≥ 3 篇 ：儀表板用的固定篇數規則（現行 W=5）
+  畢業文 W 日 ≥ 2 篇 ：儀表板用的固定篇數規則（現行 W=5；2026/12/4 以前是 ≥3 篇）
 畢業文跟儀表板同一套：〔心得〕原文＋內文判斷（loss_labels_ref.json／loss_labels.json）
 評估：後 20 日報酬、扣掉跌深反彈的超額（同年度、前 5 日漲跌最接近的 10 天）、低點在 ±5 天內的比例
 
@@ -100,7 +100,7 @@ def main():
         rows = [("畢業文熱度 ≥95", events(lambda i: lh[i] is not None and lh[i] >= 0.95)),
                 ("恐慌溫度 ≥95", events(lambda i: lh[i] is not None and ch[i] is not None and (lh[i] + ch[i]) / 2 >= 0.95, every=True))]
         lw = roll(loss_d, W)
-        rows.append((f"畢業文 {W} 日 ≥3 篇" + ("（現行）" if W == 5 else ""), events(lambda i: lw[i] >= 3)))
+        rows.append((f"畢業文 {W} 日 ≥2 篇" + ("（現行）" if W == 5 else ""), events(lambda i: lw[i] >= 2)))
         for name, ev in rows:
             print(f"{name:<22}{W:>4} | {stats(ev, '加權') or '樣本太少':<34} | {stats(ev, '櫃買') or '樣本太少':<34}")
         print()
