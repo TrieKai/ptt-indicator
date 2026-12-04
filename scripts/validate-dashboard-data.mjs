@@ -5,11 +5,13 @@ import { dataNames, parsePayload } from '../dashboard/src/data.ts';
 try {
   let daily;
   let archive;
+  let history;
   for (const name of dataNames) {
     const raw = await readFile(join(process.argv[2], name + '.json'), 'utf8');
     const parsed = parsePayload(name, JSON.parse(raw));
     if (name === 'daily') daily = parsed.data;
     if (name === 'post_days') archive = parsed;
+    if (name === 'history') history = parsed;
   }
 
   const { trading_days: days, latest_window: latest, data: posts } = archive;
@@ -37,6 +39,23 @@ try {
       const total = dates.reduce((n, day) => n + (counts.get(day + ',' + signal) ?? 0), 0);
       if (total !== expected) throw new Error(`post_days: ${row.date} 的 ${signal} 文章有 ${total} 篇，每日資料是 ${expected} 篇`);
     }
+  }
+  // history（PTT 趨勢頁的 2019/3 以前參考）：每天的畢業文 5 日篇數要等於那 5 個交易日計入的文章數，而且要在每日資料的 PTT 起點以前
+  const historyDays = history.data.map((row) => row.date);
+  const historyCalendar = new Set(historyDays);
+  const historyCounts = new Map();
+  for (const post of history.posts) {
+    if (!historyCalendar.has(post.day)) throw new Error('history: 文章歸屬的交易日不在資料裡 ' + post.day);
+    historyCounts.set(post.day, (historyCounts.get(post.day) ?? 0) + 1);
+  }
+  for (const [i, row] of history.data.entries()) {
+    const total = historyDays.slice(Math.max(0, i - 4), i + 1).reduce((n, day) => n + (historyCounts.get(day) ?? 0), 0);
+    if ((i > 0 && row.date <= historyDays[i - 1]) || total !== row.l5) {
+      throw new Error(`history: ${row.date} 的畢業文有 ${total} 篇，資料是 ${row.l5} 篇（或日期沒有排好）`);
+    }
+  }
+  if (historyDays.at(-1) >= '2019-03-01' || historyDays.at(-1) < daily[0].date) {
+    throw new Error('history: 要接到每日資料，而且停在 2019/3 PTT 正式資料以前');
   }
 } catch (error) {
   console.error(error.message);

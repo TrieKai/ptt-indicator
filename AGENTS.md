@@ -25,7 +25,7 @@
 | `dashboard/pages/*.html` | 五頁的內容：`index`（今天）、`backtest`（回測）、`trend`（PTT 趨勢）、`posts`（PTT 文章）、`method`（方法與來源），以及 `404`（找不到網址時） |
 | `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
-| `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90 |
+| `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90。2015/1–2019/2 的畢業文與加權接在前面（`history.json`），畫成灰色線、只當參考 |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
 | `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
@@ -67,6 +67,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - `main` 會一直收到機器人的 commit（「PTT 文章更新」每 30 分鐘一次，還有 Actions 的資料更新）。推之前先 `git pull --rebase`。
 - 推到 `main` 而且改到 `dashboard/**` 或 `update.yml` 裡列出的腳本，就會觸發重算並部署正式網站。
 - `events.json` 除了訊號事件，還有三種特殊列：`drop`（大跌段）、`nsf`（國安基金決議進場日，依公開報導整理，只當走勢圖的對照標記）與 `ref`（試算溫度的亮燈：2019/3/4–2021/3/26 用 12/1 以前的創作文熱度算法試算時會亮的燈，實際都在 2020/3/19 以後，只畫在走勢圖，沒有報酬欄位；試算溫度在 `daily.json` 的 `fear_ref`。畫面上不寫「舊算法」，讀者沒看過舊版）。逐列處理事件的程式（例如距波段低點的分布圖）要先排除這三種，型別檢查也會提醒。國安基金再進場時，在 `build_dashboard_data.py` 的 `NSF` 加一列，出處寫在註解。
+- `history.json` 只給 PTT 趨勢頁：2015/1/5 到 2019/2 的加權收盤、畢業文 5 日篇數、那段的大跌段與計入的文章。畢業文是正式資料裡 2019/3 以前的（只有 2017/10/2 那 1 篇），加上 PTT 備份網站 pttweb.cc 的整理結果 `data/ptt_pre2019_loss.json`（靜態檔，排程不會更新；`counts` 是 true 的才計入，判斷規則同 loss-v5）。它不算進溫度、訊號、回測與 `summary.json`，改這段不用重跑回測。備份網站的文章連到 pttweb.cc，正式資料那 1 篇連到 ptt.cc（`trend.ts` 的 `backupList` 兩種都接受）。
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。
 - 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
 - 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。

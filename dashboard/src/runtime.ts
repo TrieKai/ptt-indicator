@@ -55,6 +55,7 @@ export function createDashboard(today: Today) {
     status: { status: 'ok', data: today.status },
     posts: { status: 'idle' },
     post_days: { status: 'idle' },
+    history: { status: 'idle' },
   };
   const renderers = new Map<string, Renderer>();
   const bindings: Binding[] = [];

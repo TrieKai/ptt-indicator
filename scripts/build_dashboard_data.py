@@ -7,6 +7,8 @@
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
   post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日
+  history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤與畢業文 5 日篇數、那段的大跌段與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測）；
+                畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）
 
 用法: python3 -I build_dashboard_data.py data out_dir
 
@@ -668,6 +670,49 @@ add_temperature_window("window-latest", N - 1)
 for i in sorted(set().union(*(events[k] for k in ("thermo80", "thermo85", "thermo90", "thermo95", "dual")))):
     add_temperature_window("window-" + days[i].isoformat(), i)
 
+# ---------- 2019/3 以前的畢業文：只給 PTT 趨勢頁畫篇數走勢與「跟過去幾次比」（history.json） ----------
+# PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除（PTT_SINCE 以前沒有資料）。這段改用 PTT 備份網站 pttweb.cc 收錄的〔心得〕原文，
+# 一樣照 loss-v5 判斷（data/ptt_pre2019_loss.json，2026/12/4，做法寫在檔案裡）；站內搜尋還找得到的少數幾篇（例如 2017/10/2）照舊用正式的判斷。
+# 加權指數從 2015/1/5 起，所以畫 2015/1/5 到 PTT_SINCE 的前一個交易日。來源與完整度都跟正式資料不同，只當參考：
+# 不算進恐慌溫度、試算溫度、訊號與回測（l5c、loss_posts 都不動）。大跌段同上面的算法，跟正式的大跌段重疊的（2018/10 那段畫到 2019/1/4）用正式的
+HIST_FILE = f"{D}/ptt_pre2019_loss.json"
+hist_days = [d for d in sorted(tw) if d < days[PTT_SINCE]]
+hist_cut = [dt.datetime.combine(d, dt.time(9, 0), TZ).timestamp() for d in hist_days]
+hist_end = open_cut[PTT_SINCE]                     # 這之後的文章屬於正式資料
+hist_posts = {p["id"]: dict(p, url=post_url(p)) for p in loss_posts if p["ts"] < hist_end}
+if os.path.exists(HIST_FILE):
+    for p in json.load(open(HIST_FILE, encoding="utf-8"))["rows"]:
+        if p["counts"] and p["ts"] < hist_end and p["id"] not in hist_posts:
+            hist_posts[p["id"]] = dict(p, url="https://www.pttweb.cc/bbs/Stock/" + p["id"])
+hist_n, hist_list = [0] * len(hist_days), []
+for p in sorted(hist_posts.values(), key=lambda p: p["ts"]):
+    k = bisect.bisect_right(hist_cut, p["ts"]) - 1  # 09:00 分界，同 bucket_idx
+    if k < 0: continue                               # 2015/1/5 09:00 以前：沒有加權指數，不畫
+    hist_n[k] += 1
+    hist_list.append({"day": hist_days[k].isoformat(), "posted": dt.datetime.fromtimestamp(p["ts"], TZ).strftime("%Y-%m-%d %H:%M"),
+                      "title": p["title"], "url": p["url"], "nrec": str(p.get("nrec", ""))})
+hist_rows = [{"date": d.isoformat(), "taiex": tw[d][1], "l5": sum(hist_n[max(0, i - 4):i + 1])} for i, d in enumerate(hist_days)]
+hc = [tw[d][1] for d in hist_days]
+hist_peaks = collections.defaultdict(list)
+for i in range(len(hist_days)):
+    p = max(range(max(0, i - 60), i + 1), key=lambda j: hc[j])
+    if hc[i] / hc[p] - 1 <= DROP: hist_peaks[p].append(i)
+hist_segs, hist_drops = [], []
+for p in sorted(hist_peaks):
+    g = hist_peaks[p]; t = min(g, key=lambda j: hc[j])
+    if hist_segs and p <= hist_segs[-1][2]:
+        m = hist_segs[-1]; m[1] = min(m[1], t, key=lambda j: hc[j]); m[2] = max(m[2], g[-1])
+        if hc[p] > hc[m[0]] and p < m[1]: m[0] = p
+    else:
+        hist_segs.append([p, t, g[-1]])
+official_drops = [(r["start"], r["end"]) for r in ev_rows if r["signal"] == "drop"]
+for p, t, _ in hist_segs:
+    s, e = hist_days[p].isoformat(), hist_days[t].isoformat()
+    if not any(s <= b and e >= a for a, b in official_drops):
+        hist_drops.append({"start": s, "end": e, "depth": r2(hc[t] / hc[p] - 1)})
+print(f"== 2019/3 以前的畢業文（PTT 趨勢頁的參考，{hist_rows[0]['date']}–{hist_rows[-1]['date']}）：{len(hist_list)} 篇，"
+      f"5 日最多 {max(r['l5'] for r in hist_rows)} 篇；大跌段 {[(r['start'], r['end'], r['depth']) for r in hist_drops]}")
+
 # ---------- 比較：外資、違約 正規化前後 ----------
 print("== 正規化前後比較（後 20 日超額 / 贏過配對）")
 for k in ["fut_short", "fut_ratio_short", "fut_chg_short", "fut_long", "fut_ratio_long", "fut_chg_long", "twd_dep", "twd_app"]:
@@ -684,8 +729,11 @@ meta = [{"label": "build_dashboard_data.py", "value": SRC, "type": "code", "lang
         {"label": "輸入", "value": "taifex_pc.csv（期交所 Put/Call Ratio）、futures_foreign.csv（FinMind，與期交所三大法人期貨比對一致）、cboe_vix.csv（CBOE VIX History）、ptt_latest.json（PTT 列表頁最新文章）、taiex.csv（證交所 MI_5MINS_HIST）、tpex.csv（櫃買中心 indexInfo/inx）、turnover.csv（證交所 FMTQIK；2026/11 以前取自 FinMind，抽樣與 FMTQIK 一致，FinMind 是 0 的 52 天改用 FMTQIK）、PTT 股票版站內搜尋（只比對標題）、margin.csv（FinMind，整理自證交所 MI_MARGN）、default_daily.csv（證交所違約公告專區 BFIGTU）、foreign_inst.csv（FinMind，整理自證交所 BFI82U）"},
         {"label": "產生時間", "value": dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M")}]
 os.makedirs(OUT, exist_ok=True)
-for name, rows in [("daily", daily), ("events", ev_rows), ("summary", summary), ("status", status), ("posts", posts), ("post_days", day_posts)]:
+for name, rows in [("daily", daily), ("events", ev_rows), ("summary", summary), ("status", status), ("posts", posts), ("post_days", day_posts),
+                   ("history", hist_rows)]:
     payload = {"rows": rows, "meta": meta}
+    if name == "history":
+        payload["drops"], payload["posts"] = hist_drops, hist_list
     if name == "posts":
         payload["windows"] = post_windows
     if name == "post_days":

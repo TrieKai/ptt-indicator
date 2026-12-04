@@ -468,6 +468,8 @@
   .lb-trend-reading { min-width: 0; }
   .lb-trend-reading .lb-trend-day-context { margin-top: 2px; }
   .lb-trend-selection .lb-btn { flex-shrink: 0; }
+  .lb-trend-selection .lb-btn[hidden] { display: none; }   /* a.lb-btn 的 inline-flex 會蓋掉 hidden：沒有文章或備份網站的日子不顯示按鈕 */
+  .lb-trend-backup { flex-basis: 100%; min-width: 0; }   /* 備份網站的日子：說明與那 5 日的文章，佔滿一行 */
   .lb-trend-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 16px 32px; }   /* 加權只當對照，欄位窄一點 */
   .lb-trend-cell { display: grid; align-content: start; gap: 2px; min-width: 0; }
   .lb-trend-cell + .lb-trend-cell { border-left: 1px solid var(--rule); padding-left: 32px; }
@@ -488,8 +490,10 @@
   .lb-trend-key--dash { height: 0; border-top: 1.5px dashed var(--ink-3); }
   .lb-trend-key--creative { height: 0; border-top: 2px solid var(--lamp-blue); }
   .lb-trend-key--band { background: var(--cds-chart-muted); }
+  .lb-trend-key--ref { height: 0; border-top: 1.5px solid var(--ink-3); }   /* 2019/3 以前取自備份網站的畢業文：灰色線，同首頁的試算溫度 */
   .lb-chart .lb-trend-band { fill: var(--cds-chart-muted); }
   .lb-chart .lb-trend-mark { fill: var(--lamp-blue); stroke: var(--color-bg); stroke-width: 1.5; }
+  .lb-chart .lb-trend-mark--ref { fill: var(--ink-3); }
   .lb-chart .lb-trend-mark--now { fill: var(--color-bg); stroke: var(--lamp-blue); stroke-width: 2; }
   .lb-chart .lb-trend-dot { fill: var(--color-bg); stroke: var(--ink-2); stroke-width: 1.5; pointer-events: none; }
   .lb-trend-waves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }

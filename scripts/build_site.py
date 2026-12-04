@@ -4,7 +4,7 @@
 用法: python3 -I scripts/build_site.py dashboard site
 輸入: dashboard/layout.html（全部 CSS 與頁首）＋ dashboard/pages/*.html（各頁內容）
 輸出: site/index.html（今天）、site/backtest/、site/posts/、site/method/ 各一個 index.html、site/404.html、
-      site/data/{daily,events,summary,status,posts,post_days,report}.json、版本化資料檔、
+      site/data/{daily,events,summary,status,posts,post_days,history,report}.json、版本化資料檔、
       site/assets/、site/card.js、site/card.html、site/og/.target
 """
 import sys, os, shutil, json, hashlib, html, re, subprocess
@@ -17,7 +17,7 @@ BUILD = ROOT / "dashboard" / ".build"
 subprocess.run(["node", "scripts/validate-dashboard-data.mjs", str(Path(SRC, "data").resolve())], cwd=ROOT, check=True)
 subprocess.run(["npm", "run", "build"], cwd=ROOT, check=True)
 
-NAMES = ["daily", "events", "summary", "status", "posts", "post_days"]
+NAMES = ["daily", "events", "summary", "status", "posts", "post_days", "history"]
 LAYOUT = Path(SRC, "layout.html").read_text(encoding="utf-8")
 # 網站分成五頁（2026/11/29 起分頁，2026/12/3 加了 PTT 趨勢）。id 要跟頁首導覽的 data-page 與 dashboard/src/pages.ts 一致
 PAGES = [

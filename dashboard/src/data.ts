@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-export const dataNames = ['daily', 'events', 'summary', 'status', 'posts', 'post_days'] as const;
+export const dataNames = ['daily', 'events', 'summary', 'status', 'posts', 'post_days', 'history'] as const;
 export type DataName = typeof dataNames[number];
 
 export const markets = ['TAIEX', 'TPEx'] as const;
@@ -142,6 +142,15 @@ const postRow = v.object({
 });
 export type PostRow = v.InferOutput<typeof postRow>;
 
+// 2015/1/5 到 PTT 正式資料開始（2019/3/4）前：加權收盤與畢業文 5 日篇數，只給 PTT 趨勢頁當參考，不算進溫度、訊號與回測。
+// 那段的畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）；drops 是那段的大跌段，posts 是計入的文章（day 是歸屬的交易日）
+const historyRow = v.object({ date, taiex: number, l5: count });
+const historyDrop = v.object({ start: date, end: date, depth: number });
+const historyPost = v.object({ ...article, day: date, posted: v.string(), nrec: v.string() });
+export type HistoryRow = v.InferOutput<typeof historyRow>;
+export type HistoryDrop = v.InferOutput<typeof historyDrop>;
+export type HistoryPost = v.InferOutput<typeof historyPost>;
+
 const meta = v.object({ label: v.string(), value: v.string(), type: v.optional(v.string()), lang: v.optional(v.string()) });
 type Meta = v.InferOutput<typeof meta>;
 const statusRows = v.pipe(v.array(statusRow), v.check(
@@ -157,6 +166,8 @@ const payloads = {
   posts: v.object({ rows: v.array(postRow), meta: v.optional(v.array(meta)), windows: v.optional(v.record(v.string(), postWindow)) }),
   post_days: v.object({ rows: v.array(postRow), meta: v.optional(v.array(meta)),
     trading_days: v.pipe(v.array(date), v.nonEmpty()), latest_window: postWindow }),
+  history: v.object({ rows: v.pipe(v.array(historyRow), v.nonEmpty()), meta: v.optional(v.array(meta)),
+    drops: v.array(historyDrop), posts: v.array(historyPost) }),
 };
 
 type Rows = { [K in DataName]: v.InferOutput<typeof payloads[K]>['rows'] };
@@ -167,6 +178,9 @@ type LoadedByName = { [K in DataName]: {
 } & (K extends 'posts' ? { windows?: Record<string, PostWindow> } : K extends 'post_days' ? {
   trading_days: string[];
   latest_window: PostWindow;
+} : K extends 'history' ? {
+  drops: HistoryDrop[];
+  posts: HistoryPost[];
 } : unknown) };
 export type DataStore = { [K in DataName]: LoadedByName[K] | { status: 'idle' | 'loading' | 'error' } };
 export type LoadState<K extends DataName> = DataStore[K];

@@ -1,6 +1,6 @@
 // PTT 趨勢頁（trend/，頁名「畢業文與創作文趨勢」）：只看 PTT 篇數的走勢，給鄉民看「現在多不多」，不談回測。
 // 三個區塊：現在（三格）、篇數走勢（指數、畢業文、創作文三條）、跟過去幾次比（橫條）。
-import type { DailyRow, EventRow } from './data.ts';
+import type { DailyRow, EventRow, HistoryPost, HistoryRow } from './data.ts';
 import type { Dashboard } from './runtime.ts';
 import { chartLinkUrl } from './chart-link.ts';
 import type { ArticleKind } from './chart-link.ts';
@@ -12,9 +12,14 @@ import type { ChartWindow } from './chart-touch.ts';
 
 type Charts = typeof import('./charts.ts');
 type DropEvent = Extract<EventRow, { signal: 'drop' }>;
+type Drop = { start: string; end: string; depth: number };
 
-// 看板 2019 年 2 月以前的一般文章已被自動刪除：那之前的 0 篇不是真的沒有，畢業文從 3 月起畫
+// 看板 2019 年 2 月以前的一般文章已被自動刪除：那之前的 0 篇不是真的沒有。2015/1–2019/2 的畢業文改用 PTT 備份網站 pttweb.cc
+// 的資料（history.json），只當參考：跟首頁的試算溫度一樣畫灰色，不用燈號的藍色。備份資料沒載入時，畢業文從 3 月起畫
 const PTT_SINCE = '2019-03-01';
+// 正式資料裡 2019/3 以前的畢業文只有 1 篇（2017/10/2，連到 ptt.cc），其餘取自備份網站
+const BACKUP_NOTE = '2019 年 3 月以前的 PTT 原文多已刪除，這段的畢業文主要取自備份網站 pttweb.cc，只當參考，不算進溫度與回測。';
+const RANGE_YEARS: Partial<Record<string, number>> = { '1y': 1, '3y': 3, '5y': 5, '10y': 10 };   // 期間選單：近幾年
 const LOSS_LINE = dualLoss;   // 雙重確認的畢業文門檻（2026/12/3 起 2 篇）
 const PAST = 250;      // 創作文平常範圍：過去 250 個交易日，跟創作文熱度同一段
 const APART = 20;      // 創作文高峰相隔 20 個交易日以上才算另一次；畢業文達門檻的日子相隔 20 個交易日以內算同一波
@@ -24,7 +29,9 @@ const DROP_OFFSETS = [20, 34, 48, -14, -28, -42] as const;   // 大跌段的跌�
 
 type TrendRow = {
   date: string; t: Date; taiex: number;
-  l5: number | null;                       // 2019/3 以前沒有文章資料
+  l5: number | null;                       // 2019/3 以前用備份網站的篇數；備份資料沒載入就是 null
+  backup: boolean;                         // 畢業文篇數取自 PTT 備份網站（2019/3 以前），只當參考
+  posts?: HistoryPost[];                   // backup 的日子：這 5 日計入的備份網站文章
   c5: number | null;                       // 〔創作〕分類出現前沒有
   low: number | null; p90: number | null;  // 創作文平常範圍：過去 250 個交易日的中間八成（第 10 到第 90 百分位）
   dd: number; hi: number; hiDate: string;  // 加權距前 60 個交易日最高收盤
@@ -43,12 +50,19 @@ const dateW = (date: string) => slash(date) + '（' + weekday(date) + '）';
 const num = (x: number, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
-let cached: { source: DailyRow[]; rows: TrendRow[] } | undefined;
-function derive(source: DailyRow[]): TrendRow[] {
-  if (cached?.source === source) return cached.rows;
+type History = { rows: HistoryRow[]; posts: HistoryPost[] };
+let cached: { source: DailyRow[]; history: HistoryRow[] | undefined; rows: TrendRow[] } | undefined;
+// daily 從 2019/1/2 開始；更早的日子只有備份資料（history.json）的加權與畢業文，接在前面。daily 的 2019/3 以前也用備份資料的畢業文篇數
+function derive(source: DailyRow[], history?: History): TrendRow[] {
+  if (cached?.source === source && cached.history === history?.rows) return cached.rows;
   const creativeSince = source.find((r) => r.c5 > 0)?.date;
   const c5 = source.map((r) => r.c5);
-  const rows = source.map((r, i): TrendRow => {
+  const backup = new Map(history?.rows.map((r) => [r.date, r.l5]));
+  const rows = (history?.rows ?? []).filter((r) => r.date < source[0].date).map((r): TrendRow => ({
+    date: r.date, t: parse(r.date), taiex: r.taiex, l5: r.l5, backup: true,
+    c5: null, low: null, p90: null, dd: 0, hi: r.taiex, hiDate: r.date,
+  }));
+  source.forEach((r, i) => {
     let low: number | null = null, p90: number | null = null;
     // 創作文熱度有值的日子，過去 250 天都在分類出現之後。取第 25、225 小的值（最近排名法），中間約八成的日子落在這裡；
     // 5 日篇數比第 225 小的值多，就是比過去 250 天中至少 225 天多，也就是熱度 ≥90
@@ -57,16 +71,28 @@ function derive(source: DailyRow[]): TrendRow[] {
       low = past[Math.ceil(PAST * 0.1) - 1];
       p90 = past[Math.ceil(PAST * 0.9) - 1];
     }
-    let hi = r.taiex, hiDate = r.date;
-    for (let j = Math.max(0, i - 60); j <= i; j++) if (source[j].taiex > hi) { hi = source[j].taiex; hiDate = source[j].date; }
-    return {
-      date: r.date, t: parse(r.date), taiex: r.taiex,
-      l5: r.date >= PTT_SINCE ? r.l5 : null,
+    const early = r.date < PTT_SINCE, l5 = early ? backup.get(r.date) ?? null : r.l5;
+    rows.push({
+      date: r.date, t: parse(r.date), taiex: r.taiex, l5, backup: early && l5 != null,
       c5: creativeSince && r.date >= creativeSince ? r.c5 : null,
-      low, p90, dd: r.taiex / hi - 1, hi, hiDate,
-    };
+      low, p90, dd: 0, hi: r.taiex, hiDate: r.date,
+    });
   });
-  cached = { source, rows };
+  // 加權距前 60 個交易日最高收盤：用接起來的整段算，2019 年初也比得到 2018 年的高點
+  rows.forEach((r, k) => {
+    for (let j = Math.max(0, k - 60); j <= k; j++) if (rows[j].taiex > r.hi) { r.hi = rows[j].taiex; r.hiDate = rows[j].date; }
+    r.dd = r.taiex / r.hi - 1;
+  });
+  // 備份網站的文章：每篇算進它那天起的 5 個交易日（同 5 日篇數）
+  if (history) {
+    const position = new Map(rows.map((r, k) => [r.date, k]));
+    for (const post of history.posts) {
+      const k = position.get(post.day);
+      if (k == null) continue;
+      for (let j = k; j < Math.min(rows.length, k + 5); j++) if (rows[j].backup) (rows[j].posts ??= []).push(post);
+    }
+  }
+  cached = { source, history: history?.rows, rows };
   return rows;
 }
 
@@ -121,6 +147,31 @@ function postsLink(signal: 'loss' | 'creative', text: string) {
   return a;
 }
 
+// 備份網站的文章：時間（含年份）、標題連到原文、推文數，格式同首頁的文章清單。PTT 上的原文已刪除，連到 pttweb.cc，開新分頁
+function backupList(posts: HistoryPost[]) {
+  const list = make('ol', 'lb-article-list');
+  list.setAttribute('role', 'list');
+  for (const post of posts) {
+    const item = make('li');
+    const time = make('time', 'lb-article-time', post.posted);
+    const posted = /^(\d{4}-\d{2}-\d{2}) ((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(post.posted);
+    if (posted) {
+      time.dateTime = posted[1] + 'T' + posted[2] + '+08:00';
+      time.textContent = dateW(posted[1]) + ' ' + posted[2];
+    }
+    const title = make('div', 'lb-article-title');
+    if (/^https:\/\/www\.ptt(?:web)?\.cc\/bbs\/Stock\//.test(post.url)) {
+      const a = make('a', '', post.title);
+      a.href = post.url; a.target = '_blank'; a.rel = 'noopener';
+      title.append(a);
+    } else title.append(post.title);
+    item.append(time, title);
+    if (post.nrec) item.append(make('span', 'lb-article-replies', '推文 ' + post.nrec));
+    list.append(item);
+  }
+  return list;
+}
+
 function failed(el: HTMLElement, text: string) {
   el.classList.remove('dash-skeleton');
   el.replaceChildren(make('p', 'lb-err', text));
@@ -135,6 +186,13 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   const daySummary = document.getElementById('lb-trend-selection');
   const dayReading = daySummary?.querySelector('.lb-trend-reading');
   const dayArticles = daySummary?.querySelector('a');
+  const dayBackup = make('div', 'lb-trend-backup');   // 備份網站的日子：說明與那 5 日的文章
+  dayBackup.hidden = true;
+  daySummary?.append(dayBackup);
+  const trendRows = (source: DailyRow[]) => {
+    const h = dash.data('history');
+    return derive(source, h.status === 'ok' ? { rows: h.data, posts: h.posts } : undefined);
+  };
   let lastRange = rangeSelect instanceof HTMLSelectElement ? rangeSelect.value : '1y';
   let zoom: [number, number] | null = null;
   let chartWindow: ChartWindow | null = null;
@@ -165,8 +223,11 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   const showDay = (row: TrendRow | undefined) => {
     if (!daySummary || !dayReading || !dayArticles) return;
     daySummary.hidden = !row;
-    dayArticles.hidden = !row || (row.l5 == null && row.c5 == null);
+    // 首頁走勢圖的文章從 2019/3 起：備份網站的日子改在這裡列出那 5 日的文章
+    dayArticles.hidden = !row || row.backup || (row.l5 == null && row.c5 == null);
+    dayBackup.hidden = !row?.backup;
     if (!row) return;
+    if (row.backup) dayBackup.replaceChildren(make('p', 'lb-cap', BACKUP_NOTE), ...(row.posts ? [backupList(row.posts)] : []));
     const count = (value: number | null) => value == null ? '—' : value + ' 篇';
     const reading = make('p', 'lb-cap');
     reading.append(make('b', '', dateW(row.date)),
@@ -187,7 +248,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   dash.draw('trend-now', (el) => {
     const d = dash.data('daily');
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
-    const rows = derive(d.data);
+    const rows = trendRows(d.data);
     const last = rows[rows.length - 1], prev = rows[rows.length - 6];
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
@@ -244,15 +305,18 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   });
 
   dash.draw('trend-chart', (el) => {
-    const d = dash.data('daily'), e = dash.data('events');
+    const d = dash.data('daily'), e = dash.data('events'), h = dash.data('history');
     cancelDrag?.();
     chartWindow = null;
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const d3 = charts();
-    const all = derive(d.data);
+    const all = trendRows(d.data);
+    // 「全部」從資料的第一年起（備份資料沒載入時是 2019 年）
+    const allOption = rangeSelect?.querySelector('option[value="all"]');
+    if (allOption && all.length) allOption.textContent = all[0].date.slice(0, 4) + ' 年至今';
     const latestDate = all[all.length - 1]?.t;
-    const back = latestDate && (lastRange === '6m' ? d3.utcMonth.offset(latestDate, -6)
-      : lastRange === '3y' ? d3.utcYear.offset(latestDate, -3) : lastRange === 'all' ? null : d3.utcYear.offset(latestDate, -1));
+    const back = latestDate && (lastRange === 'all' ? null : lastRange === '6m' ? d3.utcMonth.offset(latestDate, -6)
+      : d3.utcYear.offset(latestDate, -(RANGE_YEARS[lastRange] ?? 1)));
     const dayIndex = d3.bisector((row: TrendRow) => row.date);
     const start = zoom?.[0] ?? (back ? dayIndex.left(all, back.toISOString().slice(0, 10)) : 0);
     const end = zoom?.[1] ?? all.length - 1;
@@ -276,8 +340,12 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const room = 26;   // 畢業文、創作文軌道頂端留給標籤：最高點的標籤放在點上方，不撞到軌道標題
     const pTop = 22, pBot = pTop + priceH, lTop = pBot + gap, lBot = lTop + lossH, cTop = lBot + gap, cBot = cTop + creH;
     const H = cBot + 26;
+    const hasBackup = rows.some((r) => r.backup);
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', '加權指數（灰色區塊是大跌段）、畢業／虧損文與創作文近 5 個交易日篇數的走勢，創作文附平常範圍');
+      .attr('aria-label', '加權指數（灰色區塊是大跌段）、畢業／虧損文與創作文近 5 個交易日篇數的走勢，創作文附平常範圍'
+        + (hasBackup ? '。2019 年 3 月以前的畢業文畫成灰色線，主要取自 PTT 備份網站 pttweb.cc，只當參考，不算進溫度與回測。' : ''));
+    const backupKey = document.getElementById('lb-trend-legacy');
+    if (backupKey) backupKey.hidden = !hasBackup;
 
     // 刻度
     const [lo, hi] = d3.extent(rows, (r) => r.taiex);
@@ -327,16 +395,27 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const creTitle = track(cTop - 11, '創作文（5 日篇數）');
 
     const withYear = +lastRow.t - +firstRow.t > 400 * 86400000;
+    // 日期刻度跟首頁走勢圖一樣：挑年初、月初（落在當期第一個交易日），1 月標年份、其他月初標「3月」，其他刻度標最近的交易日。
+    // 近 5 年、近 10 年也只標幾個年份，不會擠在一起
+    const timeIndex = d3.bisector((row: TrendRow) => +row.t);
+    const yearText = d3.utcFormat('%Y'), monthText = d3.utcFormat('%-m月');
+    const tickLabels = new Map<number, string>();
+    for (const date of d3.scaleUtc().domain([firstRow.t, lastRow.t]).ticks(narrow ? 4 : 8)) {
+      const boundary = date.getUTCDate() === 1;
+      const i = Math.min(lastSlot, boundary ? timeIndex.left(rows, +date) : timeIndex.center(rows, +date));
+      if (boundary || !tickLabels.has(i)) tickLabels.set(i, !boundary ? md(rows[i].date) : date.getUTCMonth() === 0 ? yearText(date) : monthText(date));
+    }
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
-      .call(d3.axisBottom<number>(x).ticks(Math.min(lastSlot, narrow ? 4 : 8)).tickSizeOuter(0).offset(0)
-        .tickFormat((i) => shortDate(rows[i].date, withYear)));
+      .call(d3.axisBottom<number>(x).tickValues([...tickLabels.keys()]).tickSizeOuter(0).offset(0)
+        .tickFormat((i) => tickLabels.get(i) ?? ''));
 
     // 大跌段（跟首頁走勢圖同一份資料）：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤，只畫在指數軌。
-    // 文章資料載入失敗時照樣畫圖，只是沒有大跌段
-    const drops = e.status !== 'ok' ? [] : e.data.filter((r): r is DropEvent => r.signal === 'drop'
-      && r.end >= firstRow.date && r.start <= lastRow.date);
-    const dropX0 = (r: DropEvent) => x(dayIndex.left(rows, r.start));
-    const dropX1 = (r: DropEvent) => x(dayIndex.right(rows, r.end) - 1);
+    // 2019 年以前的大跌段在 history.json（同樣的算法）。事件資料載入失敗時照樣畫圖，只是沒有大跌段
+    const drops: Drop[] = [...(h.status === 'ok' ? h.drops : []),
+      ...(e.status === 'ok' ? e.data.filter((r): r is DropEvent => r.signal === 'drop') : [])]
+      .filter((r) => r.end >= firstRow.date && r.start <= lastRow.date);
+    const dropX0 = (r: Drop) => x(dayIndex.left(rows, r.start));
+    const dropX1 = (r: Drop) => x(dayIndex.right(rows, r.end) - 1);
     svg.append('g').attr('aria-hidden', 'true').selectAll('rect').data(drops).join('rect').attr('class', 'lb-drop')
       .attr('x', dropX0).attr('width', (r) => Math.max(1, dropX1(r) - dropX0(r))).attr('y', pTop).attr('height', priceH);
 
@@ -344,12 +423,14 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.4).style('stroke', 'var(--ink-2)')
       .attr('d', d3.line<TrendRow>().x((_, i) => x(i)).y((r) => yP(r.taiex)));
 
-    // 畢業文：篇數是整數，畫成階梯
-    const hasLoss = (r: TrendRow) => r.l5 != null;
+    // 畢業文：篇數是整數，畫成階梯。備份網站的日子只當參考，畫灰色線（同首頁的試算溫度），不填色
+    const hasLoss = (r: TrendRow) => r.l5 != null && !r.backup;
     svg.append('path').datum(rows).style('fill', 'var(--wash-blue)')
       .attr('d', d3.area<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((_, i) => x(i)).y0(yL(0)).y1((r) => yL(r.l5 ?? 0)));
     svg.append('path').datum(rows).attr('fill', 'none').attr('stroke-width', 1.3).style('stroke', 'var(--lamp-blue)')
       .attr('d', d3.line<TrendRow>().defined(hasLoss).curve(d3.curveStepAfter).x((_, i) => x(i)).y((r) => yL(r.l5 ?? 0)));
+    if (hasBackup) svg.append('path').datum(rows).attr('class', 'lb-legacy-line')
+      .attr('d', d3.line<TrendRow>().defined((r) => r.backup).curve(d3.curveStepAfter).x((_, i) => x(i)).y((r) => yL(r.l5 ?? 0)));
     svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', yL(LOSS_LINE)).attr('y2', yL(LOSS_LINE))
       .style('stroke', 'var(--ink-3)').attr('stroke-dasharray', '4 3');
 
@@ -399,8 +480,9 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       const placed = drawChartLabels(svg, idx.map((i, k) => ({ x: points[k].x, y: points[k].y, day: i, priority: rank.indexOf(i), manual: false,
         text: shortDate(rows[i].date, withYear) + ' ' + (value(rows[i]) ?? 0) + '篇' })), [...points, ...ends],
       { left: m.l, top, right: W - m.r, bottom }, line, title ? [title] : []);
-      // 只替放得下標籤的高峰畫點，免得圖上有點沒字
-      placed.forEach((label) => markGroup.append('circle').attr('class', 'lb-trend-mark').attr('cx', label.x).attr('cy', label.y).attr('r', 3.5));
+      // 只替放得下標籤的高峰畫點，免得圖上有點沒字；備份網站的日子畫灰點
+      placed.forEach((label) => markGroup.append('circle').attr('class', rows[label.day].backup ? 'lb-trend-mark lb-trend-mark--ref' : 'lb-trend-mark')
+        .attr('cx', label.x).attr('cy', label.y).attr('r', 3.5));
     });
     ends.forEach((end) => {
       markGroup.append('circle').attr('class', 'lb-trend-mark lb-trend-mark--now').attr('cx', end.x).attr('cy', end.y).attr('r', 3.5);
@@ -460,7 +542,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       const r = rows[slot];
       mark(slot);
       const count = (n: number | null) => n == null ? '—' : n + ' 篇';
-      tip.replaceChildren(make('b', '', dateW(r.date)), make('div', '', '畢業／虧損文 ' + count(r.l5)),
+      tip.replaceChildren(make('b', '', dateW(r.date)), make('div', '', '畢業／虧損文 ' + count(r.l5) + (r.backup ? '（參考）' : '')),
         make('div', '', '創作文 ' + count(r.c5)));
       tip.hidden = false;
       const k = el.clientWidth / W;
@@ -544,7 +626,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   dash.draw('trend-waves', (el) => {
     const d = dash.data('daily');
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
-    const rows = derive(d.data);
+    const rows = trendRows(d.data);
     const last = rows[rows.length - 1];
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
@@ -573,6 +655,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
           name.append(date);
         }
         name.append(make('small', '', '加權距高點 ' + pct(row.dd)));
+        if (row.backup) name.append(make('small', '', '取自備份網站'));
         const bar = make('span', 'lb-trend-bar');
         const fill = make('i');
         fill.style.width = (v / max * 100).toFixed(1) + '%';
