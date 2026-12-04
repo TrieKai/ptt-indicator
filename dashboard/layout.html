@@ -303,6 +303,9 @@
   .lb-table tr.lb-row--combo td { font-weight: 700; }
   .lb-table tr.lb-grp-h th { position: static; text-align: center; color: var(--ink-2); font-weight: 500; border-bottom: 1px solid var(--rule); padding: 6px 9px 4px; }
   .lb-table tr.lb-grp-h th:empty { border-bottom: 0; }
+  /* 長表格捲到表頭看不見時，頁首下方的那一份表頭（table-head.ts 複製、對齊原本的欄寬）；在頁首與回測分段列底下，表格捲完時從它們底下滑走 */
+  .lb-headbar { position: fixed; z-index: 8; overflow: hidden; background: var(--panel); }
+  .lb-headbar[hidden] { display: none; }
   .lb-table th.lb-hl, .lb-table td.lb-hl { background: var(--panel-2); font-weight: 700; }
   .lb-table th.lb-hl { color: var(--ink); }
   .lb-colbtn { display: none; }
@@ -311,7 +314,6 @@
   .lb-table tr.lb-click:hover td, .lb-table tr.lb-click:focus-visible td { background: var(--panel-2); }
   .lb-table tr.lb-now td { background: var(--wash-blue); font-weight: 700; }
   .lb-cell-note { display: block; color: var(--ink-3); font-size: 0.75rem; font-weight: 400; }
-  #lb-ev-table .lb-cell-label { display: none; }   /* 只在窄螢幕的精簡表格顯示（見 860px 那段） */
   .lb-backtest-sample .lb-cell-note, [data-backtest-summary] th span { white-space: nowrap; }
   [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
   #lb-ev-table .lb-event-value { display: none; }
@@ -389,7 +391,9 @@
   .lb-day-share input { box-sizing: border-box; width: 100%; margin-top: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); font: inherit; }
   .lb-day-posts { margin: 4px 0 0; }
   .lb-day-posts .lb-bar { margin-block: 3px 6px; }
-  .lb-day-posts .lb-btn[aria-pressed="true"] { color: var(--panel); background: var(--ink); border-color: var(--ink); }
+  :is(.lb-day-posts, .lb-evcat) .lb-btn[aria-pressed="true"] { color: var(--panel); background: var(--ink); border-color: var(--ink); }
+  /* 事件明細的訊號類別（view.ts 依選單的 optgroup 產生）：按了以後選單只列那一類 */
+  .lb-evcat { display: flex; flex-wrap: wrap; gap: 4px; }
   .lb-article-list { list-style: none; margin: 6px 0 0; padding: 0; }
   .lb-article-list li { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--fs-sm); }
   .lb-day-posts .lb-article-list li { grid-template-columns: 9.5em minmax(0, 1fr) auto; }
@@ -546,7 +550,6 @@
     :is([data-backtest-summary], #lb-ev-table).lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
     #lb-ev-table.lb-compact th .lb-event-value { display: inline; }
     #lb-ev-table.lb-compact td .lb-event-value { display: block; }
-    #lb-ev-table.lb-compact td .lb-cell-label { display: block; }   /* 數字下面的欄名：事件一多表頭就捲走了 */
     .lb-compact .lb-summary-name { display: none; }
     /* 三角形跟名稱的第一行排在一起：名稱長、欄位窄時只讓名稱換行，三角形不會自己落在一行 */
     .lb-compact .lb-summary-toggle { display: flex; align-items: baseline; text-align: left; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
@@ -615,6 +618,8 @@
     .lb-tabs a { justify-content: center; gap: 4px; padding-inline: 4px; font-size: var(--fs-sm); }
     .lb-tabs-sep { display: none; }
     .lb-tabbar + .lb-main > .lb-sec { scroll-margin-top: 52px; }
+    .lb-evcat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 100%; }
+    .lb-evcat .lb-btn { min-height: 44px; padding-inline: 4px; }
     .lb-deflist { line-height: 1.75; }
     .lb-matrix-pager:not([hidden]) { display: flex; justify-content: space-between; }
     .lb-matrix-pager .lb-btn { min-height: 44px; }
@@ -654,7 +659,7 @@
     .lb-matrix .lb-v { padding-left: 3px; font-size: 0.75rem; }
     .lb-level { margin-left: 0; padding-inline: 6px; }
   }
-  @media print { .lb-top { position: static; } .lb-bar select { display: none; } }
+  @media print { .lb-top { position: static; } .lb-bar select, .lb-headbar, .lb-evcat { display: none; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 

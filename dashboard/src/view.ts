@@ -10,6 +10,7 @@ import type { ChartWindow } from './chart-touch.ts';
 import { registerReadingComparison } from './reading-comparison.ts';
 import { registerReportStatus } from './report-status.ts';
 import { registerBacktestTabs } from './backtest-tabs.ts';
+import { registerTableHeads } from './table-head.ts';
 import { registerTrend } from './trend.ts';
 import { pageUrl, sectionBase, sectionHref } from './pages.ts';
 import { dualDrop, dualLoss, dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
@@ -147,6 +148,19 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     },
   };
   const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
+  // 事件明細的訊號分成四類（選單裡的 optgroup）：先按類別，選單只列那一類，最多 11 個，不用在 29 個裡面找。
+  // 選單只放一類，所以網址帶來的訊號要跟全部的選項比對；沒有執行程式時照樣是完整的選單
+  const eventGroups = eventSelect ? [...eventSelect.querySelectorAll('optgroup')] : [];
+  const eventValues = new Set(eventGroups.flatMap((group) => [...group.querySelectorAll('option')].map((option) => option.value)));
+  const eventGroupButtons: HTMLButtonElement[] = [];
+  const eventGroupChoice = new Map<HTMLOptGroupElement, string>();
+  const showEventGroup = (sig: string) => {
+    const group = eventGroups.find((g) => [...g.querySelectorAll('option')].some((option) => option.value === sig));
+    if (!eventSelect || !group || !eventGroupButtons.length) return;
+    eventGroupChoice.set(group, sig);
+    if (eventSelect.children.length !== 1 || eventSelect.firstElementChild !== group) eventSelect.replaceChildren(group);
+    eventGroupButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(eventGroups[i] === group)));
+  };
   const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
   const indexSelects = document.querySelectorAll<HTMLSelectElement>('select[data-ix]');
   const isBacktestPage = document.querySelector('main[data-page="backtest"]') !== null;
@@ -159,6 +173,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   }
   // 回測頁的分段：藏起來的圖量不到寬度，切到那一段時再畫
   const tabs = registerBacktestTabs(() => { dash.draw('excess-bars'); dash.draw('timing'); });
+  registerTableHeads();
   const mobileLayout = matchMedia('(max-width: 720px)');
   let pendingEventReveal: 'scroll' | 'focus' | null = null;
   const arrivalDraws = { 'lb-lamps': 'matrix', 'lb-posts': 'post-body' } as const;
@@ -203,6 +218,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   prepareLinkedSection();
   const selectedOption = <T extends string>(select: HTMLSelectElement | null, options: readonly T[], value: string | null, fallback: T) =>
     isOption(options, value) && (!select || [...select.options].some((o) => o.value === value)) ? value : fallback;
+  const eventSignal = (value: string | null, fallback: BacktestSignal): BacktestSignal =>
+    isOption(backtestSignals, value) && (!eventSelect || eventValues.has(value)) ? value : fallback;
   const isPostWindow = (date: string | null) => date === 'window-latest' || date?.startsWith('window-') && validDate(date.slice(7));
   const nativeClick = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
   const sectionUrl = (id: string, params: UrlParams) => {
@@ -223,7 +240,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     LB.evsig = sig;
     LB.eventIndex = index;
     LB.eventDate = date;
-    if (eventSelect) eventSelect.value = sig;
+    if (eventSelect) { showEventGroup(sig); eventSelect.value = sig; }
     if (eventIndexSelect) eventIndexSelect.value = index;
     dash.draw('ev-body');
   };
@@ -242,7 +259,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const index = selectedOption(eventIndexSelect, markets, query.get('index'), 'TAIEX');
     const event = validDate(eventDate) ? eventDate : null;
     pendingEventReveal = event && location.hash === '#lb-events' ? 'scroll' : null;
-    setEvents(selectedOption(eventSelect, backtestSignals, query.get('signal'), 'thermo95'), event, index);
+    setEvents(eventSignal(query.get('signal'), 'thermo95'), event, index);
     const date = query.get('date');
     const post = selectedOption(postSelect, postSignals, query.get('post'), 'creative');
     setPosts(post, date === 'latest' || validDate(date) || (post !== 'hot_ptt' && isPostWindow(date)) ? date : null);
@@ -362,11 +379,36 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       dash.draw('chart');
     });
   }
-  if (eventSelect) eventSelect.addEventListener('change', () => {
+  const chooseEventSignal = (value: string | null) => {
     pendingEventReveal = null;
-    setEvents(selectedOption(eventSelect, backtestSignals, eventSelect.value, LB.evsig), null, LB.eventIndex);
+    setEvents(eventSignal(value, LB.evsig), null, LB.eventIndex);
     history.replaceState(null, '', sectionUrl('lb-events', { signal: LB.evsig, event: null, index: LB.eventIndex }));
-  });
+  };
+  if (eventSelect) eventSelect.addEventListener('change', () => chooseEventSignal(eventSelect.value));
+  // 類別按鈕：換一類就看那一類上次看的訊號（第一次是選單預設的或第一個）
+  if (eventSelect && eventGroups.length > 1) {
+    const box = document.createElement('div');
+    box.className = 'lb-evcat';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', '訊號類別');
+    for (const group of eventGroups) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lb-btn';
+      const long = document.createElement('span'); long.className = 'lb-lg'; long.textContent = group.label;
+      const short = document.createElement('span'); short.className = 'lb-sm'; short.textContent = group.dataset.short ?? group.label;
+      button.append(long, short);
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        const first = group.querySelector<HTMLOptionElement>('option[selected]') ?? group.querySelector('option');
+        chooseEventSignal(eventGroupChoice.get(group) ?? first?.value ?? null);
+      });
+      eventGroupButtons.push(button);
+      box.append(button);
+    }
+    eventSelect.before(box);
+    showEventGroup(LB.evsig);
+  }
   if (eventIndexSelect) eventIndexSelect.addEventListener('change', () => {
     setEvents(LB.evsig, LB.eventDate, selectedOption(eventIndexSelect, markets, eventIndexSelect.value, LB.eventIndex));
     history.replaceState(null, '', sectionUrl('lb-events', { signal: LB.evsig, event: LB.eventDate, index: LB.eventIndex }));
@@ -2138,12 +2180,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (field.endsWith('_ext')) return [value == null ? '—' : (value > 0 ? '+' : '') + value];
         return [LB.pct(value), value];
       }));
-      // 手機上事件一多，表頭早就捲走：每個數字下面小字標欄名（窄螢幕的精簡表格才顯示，見 layout.html 的 .lb-cell-label）。
-      // 精簡表格只有選定指數的欄，所以省掉「加權」「櫃買」與結尾的「報酬」；螢幕閱讀器本來就讀得到表頭，不重複念
-      [...tr.cells].slice(1).forEach((cell, i) => {
-        const label = document.createElement('small'); label.className = 'lb-cell-note lb-cell-label'; label.setAttribute('aria-hidden', 'true');
-        label.textContent = (headers[i + 1].textContent ?? '').replace(/^(加權|櫃買)\s*/, '').replace(/報酬$/, ''); cell.append(label);   // 「20 日最低收盤」不拆成兩行
-      });
       const dateCell = tr.cells[0];
       if (r.signal === 'early') {   // 參考事件不只靠底色：日期旁寫「參考」，螢幕閱讀器跳進表格也聽得到
         const tag = document.createElement('span'); tag.className = 'lb-ref'; tag.textContent = '參考';

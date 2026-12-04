@@ -27,6 +27,7 @@
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
 | `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90。2015/1–2019/2 的畢業文取自備份網站（`history.json`），畫成灰色線、只當參考 |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
+| `dashboard/src/table-head.ts` | 回測表格的固定表頭：原本的表頭捲出畫面時，在頁首（桌機還有分段列）下方放一份複製的表頭，欄寬照原本的量、左右捲動跟著表格。表格外層可以左右捲，CSS 的 sticky 黏不到畫面，所以用複製的 |
 | `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
