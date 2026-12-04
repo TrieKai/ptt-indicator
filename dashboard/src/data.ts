@@ -104,7 +104,7 @@ const eventRow = v.variant('signal', [
     lit: v.optional(v.never()),
   }),
   // 2019/3 以前（PTT 正式資料開始前）的參考事件，of 是原本的訊號：落底分數、過熱分數當時只有部分燈號有資料，畢業文取自 PTT 備份網站。
-  // 報酬欄位跟回測事件一樣，但不算進回測（summary.json）；走勢圖畫灰色圈（只畫落底那一邊），事件明細列在後面、畫成灰色
+  // 報酬欄位跟回測事件一樣，但不算進回測（summary.json）；走勢圖的價格線上不畫（畢業文只在燈號列畫灰色短條），事件明細列在後面、畫成灰色、標「未計入」
   v.object({
     ...eventBase, ...eventFields, signal: v.literal('early'), of: v.picklist(earlySignals), value: v.string(), lit: v.string(),
   }),

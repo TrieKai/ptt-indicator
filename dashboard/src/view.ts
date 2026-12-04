@@ -124,9 +124,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     },
     pct: (x: MaybeNumber) => x == null ? '—' : signedReturn(x) + '%',
     pct0: (x: MaybeNumber) => x == null ? '—' : Math.round(x) + '%',
-    // 樣本不到 10 筆只寫次數（3/5 次），不附百分比：同 share
+    // 樣本不到 10 筆只寫次數（3/5 次），10 筆以上只寫百分比：同 share，同一列的比例才是同一種寫法
     within5: (r: SummaryRow): string => r.ext_within5 == null ? '—' :
-      (r.ext_n ? r.ext_within5_n + '/' + r.ext_n + ' 次' + (r.ext_n < FEW ? '' : '（' + LB.pct0(r.ext_within5) + '）') : LB.pct0(r.ext_within5)),
+      r.ext_n && r.ext_n < FEW ? r.ext_within5_n + '/' + r.ext_n + ' 次' : LB.pct0(r.ext_within5),
     // 一波亮燈的期間「2026/11/17–11/26」：開頭是事件明細記的那天（last_event），結尾是最後亮燈的那天（last_lit）
     span: (start: string | null | undefined, end: string | null | undefined): string => {
       if (!end) return '無';
@@ -148,18 +148,18 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     },
   };
   const eventSelect = optionalById('lb-evsig', HTMLSelectElement);
-  // 事件明細的訊號分成四類（選單裡的 optgroup）：先按類別，選單只列那一類，最多 11 個，不用在 29 個裡面找。
-  // 選單只放一類，所以網址帶來的訊號要跟全部的選項比對；沒有執行程式時照樣是完整的選單
+  // 事件明細的訊號分成四類（選單裡的 optgroup）：前面多一個類別選單，訊號選單只列那一類，最多 11 個，不用在 29 個裡面找。
+  // 訊號選單只放一類，所以網址帶來的訊號要跟全部的選項比對；沒有執行程式時照樣是完整的選單
   const eventGroups = eventSelect ? [...eventSelect.querySelectorAll('optgroup')] : [];
   const eventValues = new Set(eventGroups.flatMap((group) => [...group.querySelectorAll('option')].map((option) => option.value)));
-  const eventGroupButtons: HTMLButtonElement[] = [];
+  let eventCategory: HTMLSelectElement | null = null;
   const eventGroupChoice = new Map<HTMLOptGroupElement, string>();
   const showEventGroup = (sig: string) => {
     const group = eventGroups.find((g) => [...g.querySelectorAll('option')].some((option) => option.value === sig));
-    if (!eventSelect || !group || !eventGroupButtons.length) return;
+    if (!eventSelect || !group || !eventCategory) return;
     eventGroupChoice.set(group, sig);
     if (eventSelect.children.length !== 1 || eventSelect.firstElementChild !== group) eventSelect.replaceChildren(group);
-    eventGroupButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(eventGroups[i] === group)));
+    eventCategory.value = String(eventGroups.indexOf(group));
   };
   const eventIndexSelect = optionalById('lb-event-index', HTMLSelectElement);
   const indexSelects = document.querySelectorAll<HTMLSelectElement>('select[data-ix]');
@@ -385,28 +385,21 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     history.replaceState(null, '', sectionUrl('lb-events', { signal: LB.evsig, event: null, index: LB.eventIndex }));
   };
   if (eventSelect) eventSelect.addEventListener('change', () => chooseEventSignal(eventSelect.value));
-  // 類別按鈕：換一類就看那一類上次看的訊號（第一次是選單預設的或第一個）
+  // 類別選單：換一類就看那一類上次看的訊號（第一次是選單預設的或第一個）。
+  // 用選單不用按鈕：按鈕跟正上方的回測分段列同名，手機上會變成上下兩排一樣的「溫度 落底 過熱 偏空」，功能卻不同
   if (eventSelect && eventGroups.length > 1) {
-    const box = document.createElement('div');
-    box.className = 'lb-evcat';
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', '訊號類別');
-    for (const group of eventGroups) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'lb-btn';
-      const long = document.createElement('span'); long.className = 'lb-lg'; long.textContent = group.label;
-      const short = document.createElement('span'); short.className = 'lb-sm'; short.textContent = group.dataset.short ?? group.label;
-      button.append(long, short);
-      button.addEventListener('click', () => {
-        if (button.getAttribute('aria-pressed') === 'true') return;
-        const first = group.querySelector<HTMLOptionElement>('option[selected]') ?? group.querySelector('option');
-        chooseEventSignal(eventGroupChoice.get(group) ?? first?.value ?? null);
-      });
-      eventGroupButtons.push(button);
-      box.append(button);
-    }
-    eventSelect.before(box);
+    const category = document.createElement('select');
+    category.id = 'lb-evcat';
+    category.setAttribute('aria-label', '訊號類別');
+    eventGroups.forEach((group, i) => category.append(new Option(group.label, String(i))));
+    category.addEventListener('change', () => {
+      const group = eventGroups[Number(category.value)];
+      if (!group) return;
+      const first = group.querySelector<HTMLOptionElement>('option[selected]') ?? group.querySelector('option');
+      chooseEventSignal(eventGroupChoice.get(group) ?? first?.value ?? null);
+    });
+    eventCategory = category;
+    eventSelect.before(category);
     showEventGroup(LB.evsig);
   }
   if (eventIndexSelect) eventIndexSelect.addEventListener('change', () => {
@@ -474,8 +467,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (dl[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
-  // 還沒有數值的那一天不說「未亮」：還不知道有沒有亮。虛線一律叫「沒有資料」（燈號說明、燈號明細、走勢圖燈號列、圖卡同一個說法）
-  const stateText = (s: LampState, day: string, awaiting = false) => awaiting ? day + ' 沒有資料' + (s === 'recent' ? '，近 5 個交易日亮過' : '')
+  // 還沒有數值的那一天不說「未亮」：還不知道有沒有亮。今天的虛線多半是還沒公布（VIX、融資、違約幾乎每天晚一兩天），
+  // 寫「還沒公布」與最新一筆的日期；以前的日子才是「沒有資料」（燈號還不存在或缺資料）
+  const monthDay = (iso: string) => Number(iso.slice(5, 7)) + '/' + Number(iso.slice(8, 10));
+  const stateText = (s: LampState, day: string, latest: string | null = null) => latest ? day + ' 還沒公布，最新一筆是 ' + monthDay(latest) + (s === 'recent' ? '；近 5 個交易日亮過' : '')
     : ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 沒有資料' })[s];
   // 點燈看的白話說明（門檻都是跟過去 250 個交易日比，約一年）。首頁只放落底訊號
   const EXPLAIN: Partial<Record<StatusSignal, string>> = {
@@ -539,7 +534,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       btn.append(i, lampLabel(short)); li.append(btn);
       const full = r ? r.name : plainLabel(short);
       const val = r && r.value != null ? '最新值 ' + UNIT[sig](r.value) + '（' + displayDate(sourceDate(r)) + '），門檻 ' + signalThreshold(r, sig) : '';
-      const state = stateText(s, dl ? shortDay(dl.date) : '最新交易日', awaitingData(r, dl));
+      const state = stateText(s, dl ? shortDay(dl.date) : '最新交易日', r && awaitingData(r, dl) ? sourceDate(r) : null);
       btn.setAttribute('aria-label', full + '，' + state + '。點一下看說明');
       btn.addEventListener('click', () => {
         const h = document.createElement('b'); h.textContent = full;
@@ -842,7 +837,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           const lamp = document.createElement('i'); lamp.className = 'lamp lamp--' + fam; lamp.dataset.s = state;
           if (state === 'off') { lamp.style.setProperty('--ls', '6px'); lamp.style.borderWidth = '0'; lamp.style.background = 'var(--lamp-off)'; }
           td.dataset.i = String(i); td.dataset.s = state; td.tabIndex = i === last ? 0 : -1;
-          td.setAttribute('aria-label', LB.dateW(LB.parse(dr.date)) + ' ' + (label || r.name) + ' ' + (missing ? '沒有資料' : on ? '亮燈' : '未亮'));
+          td.setAttribute('aria-label', LB.dateW(LB.parse(dr.date)) + ' ' + (label || r.name) + ' ' + (missing ? (r.asof && dr.date > r.asof ? '還沒公布' : '沒有資料') : on ? '亮燈' : '未亮'));
           td.append(lamp);
         });
         const v = tr.insertCell(); v.className = 'lb-v'; v.textContent = r.value == null ? '—' : UNIT[sig](r.value);
@@ -852,7 +847,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           v.append(date);
         }
         const t = tr.insertCell(); t.className = 'lb-v lb-hide-sm'; t.textContent = signalThreshold(r, sig);
-        const l = tr.insertCell(); l.className = 'lb-v lb-hide-sm'; l.textContent = r.last_lit ? LB.date(LB.parse(r.last_lit)) : '—';
+        const l = tr.insertCell(); l.className = 'lb-v lb-hide-sm'; l.textContent = r.last_lit ? LB.span(r.last_event, r.last_lit) : '—';   // 同首頁「上次 ≥95」：從事件明細記的那天到最後亮燈
       });
     });
     // 指向、聚焦或點一格即可核對當天的燈號、數值與門檻。
@@ -895,7 +890,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const state = td.dataset.s, isToday = dr.date === newest;
       tip.replaceChildren();
       const b = document.createElement('b'); b.textContent = LB.dateW(LB.parse(dr.date)) + (isToday ? '・最新交易日' : ''); tip.append(b);
-      const lines = [tr.dataset.label + '・' + (state === 'missing' ? '沒有資料' : state === 'on' ? '亮燈' : '未亮')];
+      const lines = [tr.dataset.label + '・' + (state === 'missing' ? (r.asof && dr.date > r.asof ? '還沒公布，最新一筆是 ' + monthDay(r.asof) : '沒有資料') : state === 'on' ? '亮燈' : '未亮')];
       if (sig === 'thermo') {
         lines.push('當日溫度 ' + (dr.fear?.toFixed(1) ?? '—') + '・門檻 ' + signalThreshold(r, sig));
       } else if (sig === 'dual') {
@@ -2036,22 +2031,28 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const rows = orderOf(el.dataset.side).map((k) => s.data.find((r) => r.signal === k && r.index === LB.ix)).filter(present);
     if (!rows.length) return;
     const W = Math.max(280, el.clientWidth), bandH = W < 560 ? 40 : 44, H = rows.length * bandH + 28;
-    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '各訊號的 5 日、20 日與 60 日超額報酬，單位為百分點');
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '各訊號的 5 日、20 日與 60 日超額報酬，單位為百分點；名稱下是 20 日樣本筆數與資料起點，樣本不到 10 筆的只畫外框');
     const lab = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(rows).join('text').text((r) => LB.SHORT[r.signal]);
-    const m = { l: Math.ceil(Math.max(...lab.nodes().map((n) => n.getComputedTextLength()))) + 12, r: 56 };
+    // 名稱下寫筆數與資料起點（同表格）：最長的幾條常是樣本最少、只涵蓋近幾年的訊號
+    const sub = svg.append('g').selectAll<SVGTextElement, unknown>('text').data(rows).join('text').text((r) => (r.n20 ?? 0) + ' 筆・' + sinceNote(r))
+      .style('font-size', '11px').style('fill', 'var(--ink-3)');
+    const m = { l: Math.ceil(Math.max(...lab.nodes().concat(sub.nodes()).map((n) => n.getComputedTextLength()))) + 12, r: 56 };
     const lim = Math.max(1, d3.max(rows.flatMap((r) => [r.excess5, r.excess20, r.excess60]).filter(present), Math.abs) ?? 0);
     const x = d3.scaleLinear().domain([-lim, lim]).range([m.l + 44, W - m.r]).nice();
     const yb = d3.scaleBand().domain(rows.map((r) => r.signal)).range([6, H - 22]).padding(0.2);
-    lab.attr('x', m.l - 8).attr('y', (r) => (yb(r.signal) ?? 0) + yb.bandwidth() / 2 + 4).attr('text-anchor', 'end')
+    sub.attr('x', m.l - 8).attr('y', (r) => (yb(r.signal) ?? 0) + yb.bandwidth() / 2 + 12).attr('text-anchor', 'end');
+    lab.attr('x', m.l - 8).attr('y', (r) => (yb(r.signal) ?? 0) + yb.bandwidth() / 2 - 2).attr('text-anchor', 'end')
       .style('fill', (r) => (r.signal.includes('combo') || r.signal === 'dual' ? 'var(--ink)' : 'var(--ink-3)')).style('font-weight', (r) => (r.signal.includes('combo') ? 700 : 400));
     svg.append('g').attr('class', 'lb-grid').selectAll('line').data(x.ticks(5)).join('line').attr('x1', x).attr('x2', x).attr('y1', 4).attr('y2', H - 22);
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(5).tickSizeOuter(0));
     svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 4).attr('y2', H - 22).style('stroke', 'var(--ink-3)');
     const h2 = yb.bandwidth() / 3;
     ([['excess5', 0, 0.3], ['excess20', 1, 0.6], ['excess60', 2, 1]] as const).forEach(([f, j, op]) => {
-      const g = svg.append('g'), rr = rows.flatMap((r) => { const value = r[f]; return value == null ? [] : [{ signal: r.signal, value }]; });
+      const g = svg.append('g'), rr = rows.flatMap((r) => { const value = r[f]; return value == null ? [] : [{ signal: r.signal, value, few: (r.n20 ?? 0) < FEW }]; });
+      const tone = (r: { value: number }) => (r.value >= 0 ? 'var(--up)' : 'var(--down)');
       g.selectAll('rect').data(rr).join('rect').attr('x', (r) => Math.min(x(0), x(r.value))).attr('width', (r) => Math.abs(x(r.value) - x(0)))
-        .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2).attr('height', h2 - 1).style('fill', (r) => (r.value >= 0 ? 'var(--up)' : 'var(--down)')).attr('opacity', op);
+        .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2 + (r.few ? 0.5 : 0)).attr('height', (r) => h2 - (r.few ? 2 : 1))
+        .style('fill', (r) => (r.few ? 'none' : tone(r))).style('stroke', (r) => (r.few ? tone(r) : 'none')).style('stroke-width', 1).attr('opacity', op);
       g.selectAll<SVGTextElement, unknown>('text').data(rr).join('text').attr('x', (r) => (r.value >= 0 ? x(r.value) + 4 : x(r.value) - 4)).attr('text-anchor', (r) => (r.value >= 0 ? 'start' : 'end'))
         .attr('y', (r) => (yb(r.signal) ?? 0) + j * h2 + h2 / 2 + 3.5).style('font-size', '11px').text((r) => (W < 560 && f !== 'excess20' ? '' : excessPoints(r.value)));
     });
@@ -2142,7 +2143,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // 2019/3 以前的參考事件（落底分數、過熱分數、備份網站的畢業文）：不算進回測，列在回測事件後面、底色畫成灰色，前面加一列說明
     const early = e.data.filter((r): r is EarlyEvent => r.signal === 'early' && r.of === LB.evsig).reverse();
     // 筆數對得上回測表的「看 n 筆事件」：參考事件另外算
-    countNote.textContent = rows.length + ' 筆回測事件' + (early.length ? '，最後另列 ' + early.length + ' 筆 2019 年 3 月以前的參考事件（灰底，不算進回測）' : '') + '。';
+    countNote.textContent = rows.length + ' 筆回測事件' + (early.length ? '，最後另列 ' + early.length + ' 筆 2019 年 3 月以前的參考事件（灰色字、標「未計入」，不算進回測）' : '') + '。';
     if (!rows.length && !early.length) { empty('這個訊號在回測期間沒有亮過燈。', 'lb-l'); return; }
     const selectedRow = rows.findIndex((r) => r.date === LB.eventDate);
     if (selectedRow > 0) rows.unshift(...rows.splice(selectedRow, 1));
@@ -2181,8 +2182,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         return [LB.pct(value), value];
       }));
       const dateCell = tr.cells[0];
-      if (r.signal === 'early') {   // 參考事件不只靠底色：日期旁寫「參考」，螢幕閱讀器跳進表格也聽得到
-        const tag = document.createElement('span'); tag.className = 'lb-ref'; tag.textContent = '參考';
+      // 參考事件不只靠顏色：日期旁寫「未計入」，螢幕閱讀器跳進表格也聽得到。不寫「參考」：首頁落底訊號旁的〔參考〕是另一個意思（有算進回測、效果不明顯）
+      if (r.signal === 'early') {
+        const tag = document.createElement('span'); tag.className = 'lb-ref'; tag.textContent = '未計入';
         dateCell.append(' ', tag);
       }
       const reading = document.createElement('small'); reading.className = 'lb-cell-note lb-event-value'; reading.textContent = r.value;
@@ -2204,8 +2206,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const links = document.createElement('div'); links.className = 'lb-event-links';
       const chartLink = document.createElement('a'); chartLink.className = 'lb-row-link'; chartLink.textContent = '回走勢看當天';
       chartLink.setAttribute('aria-label', '回走勢看 ' + displayDate(r.date));
+      // 落底分數與各項落底訊號在價格線上不畫：打開燈號列，到了那天才看得到哪些燈亮著（參考事件的畢業文是灰色短條）
+      const family = r.signal === 'early' ? r.of : r.signal;
+      const stripped = isOption(LB.BORDER, family) && family !== 'dual' && family !== 'bigdrop' && !family.startsWith('thermo');
       chartLink.href = chartLinkUrl(sectionBase('lb-thermo'), { key: 'chart', day: r.date, market: LB.eventIndex,
-        strip: null, range: null, articles: null, showPlot: true });
+        strip: stripped ? 'bottom' : null, range: null, articles: null, showPlot: true });
       links.append(chartLink);
       dateCell.append(links);
       if (r.signal === 'early') return;   // 參考事件的文章在備份網站（上面的原文連結），文章列表頁沒有
@@ -2332,7 +2337,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const cur = [...T_LEVELS].reverse().find(([lv]) => r.value >= lv);
     T_LEVELS.forEach((lv) => {
       const li = document.createElement('li'), on = lv === cur; if (on) { li.className = 'is-now'; li.setAttribute('aria-current', 'true'); }
-      const i = document.createElement('i'); i.className = 'lamp lamp--bottom'; i.dataset.s = on ? 'on' : 'off'; i.setAttribute('aria-hidden', 'true');
+      // 目前等級用墨色的位置條標出，不用燈：燈號圖例的實心是「亮燈」，用燈會被讀成有訊號亮了
+      const i = document.createElement('i'); i.className = 'lb-scale-bar'; i.setAttribute('aria-hidden', 'true');
       const b = document.createElement('b'); b.textContent = lv[1];
       const s = document.createElement('span'); s.textContent = lv[2];
       li.append(i, b, s); el.append(li);
@@ -2373,17 +2379,16 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (!r) { el.textContent = '回測資料暫時無法顯示，可到回測頁查看。'; return; }
     const dual = r.signal === 'dual';
     const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度達 95';
-    // 最低收盤報酬的筆數跟 20 日報酬一樣（都要進場後滿 20 個交易日）時不重複寫
-    const count = (n: MaybeNumber) => n == null || n === r.n20 ? '' : '（' + n + ' 筆）';
+    // 溫度 ≥95 與雙重確認用同一種寫法：原始報酬後面一定接超額與跌深配對，2021 年以來多半是多頭，只看原始報酬會以為都很好
     el.replaceChildren(h, ' 2021 年 3 月以來共 ' + r.n + ' 次' + completeCount(r) + '加權指數 20 日平均報酬 ', colored(LB.pct(r.ret20), r.ret20), '，',
-      ...(dual ? [...versusPeers(r.excess20), ...versusDeep(r.excess_dd20)] : ['20 日內最低收盤平均比進場價 ', colored(LB.pct(r.further_mean), r.further_mean), count(r.further_n)]),
+      ...versusPeers(r.excess20), ...versusDeep(r.excess_dd20),
       '。低點在亮燈前後 5 個交易日內 ', nobr(LB.within5(r) + '。'));
   });
 
   dash.draw('thermo-levels', (element) => {
     const el = requireElement(element, HTMLTableSectionElement);
     const s = dash.data('summary'); el.replaceChildren();
-    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 10; td.className = 'lb-err'; td.textContent = '分級資料載入失敗。'; } return; }
+    if (s.status !== 'ok') { if (s.status === 'error') { const td = el.insertRow().insertCell(); td.colSpan = 11; td.className = 'lb-err'; td.textContent = '分級資料載入失敗。'; } return; }
     const t = tRow(), now = t ? t.value : null;
     const cur = now == null ? null : LEVELS.find(([, , lv]) => lv != null && now >= lv)?.[0];
     const dr = dRow(), headers = requireElement(el.closest('table')?.tHead, HTMLTableSectionElement).rows[0].cells;
@@ -2396,7 +2401,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
         [share(r.win20, r.n20)], [excessPoints(r.excess20), r.excess20],
         [share(r.beat20, r.beat20_n)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
-        [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
+        [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)], [excessPoints(r.excess60), r.excess60],   // 60 日的原始報酬旁邊一定要有超額，不然多頭期的數字看起來都很好
       ];
       writeCells(tr, headers, fields);
       linkTotalEvents(tr.cells[1], r);

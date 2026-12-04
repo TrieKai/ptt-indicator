@@ -633,7 +633,7 @@ print(f"== 試算溫度的亮燈（{days[PTT_SINCE]}–{days[FEAR_SINCE - 1]} �
 for r in [r for r in ev_rows if r["signal"] == "ref"]: print(f"  {r['date']} {r['name']}｜{r['value']}")
 
 # 2019/3 以前的參考事件（規則在上面的 early）：欄位跟回測事件一樣、附後續報酬，of 是原本的訊號；不算進 summary.json。
-# 走勢圖畫灰色圈（只畫落底那一邊：今天頁從 2026/12/1 起不放過熱訊號），回測頁的事件明細列在後面、畫成灰色
+# 走勢圖的價格線上不畫（畢業文只在燈號列畫灰色短條），回測頁的事件明細列在後面、畫成灰色、標「未計入」
 for k in EARLY_SCORES + ["loss"]:
     e, top = ENTRY[k], SIDE[k] == "top"
     keys = TOP if k.startswith("gcombo") else (BOT[:5] if k == "combo5_3" else BOT)

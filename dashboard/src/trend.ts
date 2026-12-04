@@ -650,7 +650,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       const ul = make('ul', 'lb-trend-bars');
       const max = Math.max(now, ...past.map(value), 1);
       const item = (row: TrendRow, v: number, current: boolean) => {
-        const li = make('li', current ? 'is-now' : '');
+        const li = make('li', current ? 'is-now' : row.backup ? 'is-ref' : '');
         const name = make('span', 'lb-trend-bar-label');
         if (current) name.append('現在（' + md(row.date) + '）');
         else {
