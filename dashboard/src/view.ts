@@ -2138,6 +2138,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (field.endsWith('_ext')) return [value == null ? '—' : (value > 0 ? '+' : '') + value];
         return [LB.pct(value), value];
       }));
+      // 手機上事件一多，表頭早就捲走：每個數字下面小字標欄名（窄螢幕的精簡表格才顯示，見 layout.html 的 .lb-cell-label）。
+      // 精簡表格只有選定指數的欄，所以省掉「加權」「櫃買」與結尾的「報酬」；螢幕閱讀器本來就讀得到表頭，不重複念
+      [...tr.cells].slice(1).forEach((cell, i) => {
+        const label = document.createElement('small'); label.className = 'lb-cell-note lb-cell-label'; label.setAttribute('aria-hidden', 'true');
+        label.textContent = (headers[i + 1].textContent ?? '').replace(/^(加權|櫃買)\s*/, '').replace(/報酬$/, ''); cell.append(label);   // 「20 日最低收盤」不拆成兩行
+      });
       const dateCell = tr.cells[0];
       if (r.signal === 'early') {   // 參考事件不只靠底色：日期旁寫「參考」，螢幕閱讀器跳進表格也聽得到
         const tag = document.createElement('span'); tag.className = 'lb-ref'; tag.textContent = '參考';
@@ -2367,6 +2373,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       }
       addSummaryDetails(tr, headers, fields);
     });
+    // 每一列的上漲比例都跟贏過配對一樣時，讀者會以為是同一欄抄兩次：寫出兩者分開算、只是剛好相同（照當下的資料判斷，不寫死）
+    const shown = LEVELS.map(([k]) => s.data.find((x) => x.signal === k && x.index === LB.ix)).filter((r): r is SummaryRow => !!r && r.win20 != null);
+    const same = el.closest('section')?.querySelector<HTMLElement>('[data-levels-same]');
+    if (same) same.hidden = !(shown.length > 1 && shown.every((r) => r.win20 === r.beat20));
   });
 
 }

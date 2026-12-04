@@ -311,6 +311,7 @@
   .lb-table tr.lb-click:hover td, .lb-table tr.lb-click:focus-visible td { background: var(--panel-2); }
   .lb-table tr.lb-now td { background: var(--wash-blue); font-weight: 700; }
   .lb-cell-note { display: block; color: var(--ink-3); font-size: 0.75rem; font-weight: 400; }
+  #lb-ev-table .lb-cell-label { display: none; }   /* 只在窄螢幕的精簡表格顯示（見 860px 那段） */
   .lb-backtest-sample .lb-cell-note, [data-backtest-summary] th span { white-space: nowrap; }
   [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
   #lb-ev-table .lb-event-value { display: none; }
@@ -545,6 +546,7 @@
     :is([data-backtest-summary], #lb-ev-table).lb-compact :is(.lb-minor, .lb-grp-h) { display: none; }
     #lb-ev-table.lb-compact th .lb-event-value { display: inline; }
     #lb-ev-table.lb-compact td .lb-event-value { display: block; }
+    #lb-ev-table.lb-compact td .lb-cell-label { display: block; }   /* 數字下面的欄名：事件一多表頭就捲走了 */
     .lb-compact .lb-summary-name { display: none; }
     /* 三角形跟名稱的第一行排在一起：名稱長、欄位窄時只讓名稱換行，三角形不會自己落在一行 */
     .lb-compact .lb-summary-toggle { display: flex; align-items: baseline; text-align: left; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
