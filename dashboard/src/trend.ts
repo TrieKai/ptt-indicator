@@ -199,6 +199,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   let selectedDay: string | null = null;
   let selectedKind: ArticleKind | null = null;
   let revealDay = false;
+  // 首頁「查交易日」2019/3 以前的日子連過來（?day=YYYY-MM-DD）：選那一天、放大到前後 15 個交易日，列出備份網站的文章
+  let linkedDay = new URLSearchParams(location.search).get('day');
   let lastZoom = 0;   // 剛放大完的那一下不要當成「點一下查那天」
   let cancelDrag: (() => void) | undefined;
   const setZoom = (next: [number, number] | null) => {
@@ -250,6 +252,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const rows = trendRows(d.data);
     const last = rows[rows.length - 1], prev = rows[rows.length - 6];
+    // 大數字是近 5 個交易日；比較用的是再往前的 5 個交易日，寫出日期免得以為是同一段
+    const prevSpan = prev && rows.length >= 10 ? '再前 5 個交易日（' + md(rows[rows.length - 10].date) + '–' + md(prev.date) + '）' : '再前 5 個交易日 ';
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     // 每格：標題、數字（篇數旁是多不多的標籤，跟首頁溫度旁的等級一樣）、幾行說明。加權只當對照，數字小一級
@@ -281,7 +285,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const lossDays = year.filter((r) => (r.l5 ?? 0) >= LOSS_LINE).length;
     cell('畢業／虧損文', String(last.l5 ?? '—'), '篇', last.l5 == null ? null
       : { text: l5 >= LOSS_LINE ? '達 ' + LOSS_LINE + ' 篇' : l5 > 0 ? '未達 ' + LOSS_LINE + ' 篇' : '平常', high: l5 >= LOSS_LINE }, [
-      ...(prev?.l5 != null ? ['前 5 個交易日 ' + prev.l5 + ' 篇'] : []),
+      ...(prev?.l5 != null ? [prevSpan + prev.l5 + ' 篇'] : []),
       line('過去一年：', nobr(zeroDays + ' 天 0 篇'), '、', nobr(lossDays + ' 天達 ' + LOSS_LINE + ' 篇')),
       postsLink('loss', '看這幾天的畢業文'),
     ]);
@@ -292,7 +296,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const top = year.reduce((best, r) => (r.c5 ?? 0) > (best.c5 ?? 0) ? r : best, year[0]);
     cell('創作文', String(last.c5 ?? '—'), '篇', !band || last.c5 == null ? null
       : { text: c5 > band[1] ? '比平常多' : c5 >= band[0] ? '平常' : '比平常少', high: c5 > band[1] }, [
-      ...(prev?.c5 != null ? ['前 5 個交易日 ' + prev.c5 + ' 篇'] : []),
+      ...(prev?.c5 != null ? [prevSpan + prev.c5 + ' 篇'] : []),
       ...(band ? [line('平常 ', nobr(band[0] + '–' + band[1] + ' 篇'), nobr('（過去一年中間八成）'))] : []),
       ...(top?.c5 ? [line('過去一年最多 ', nobr(top.c5 + ' 篇（' + md(top.date) + '）'))] : []),
       postsLink('creative', '看這幾天的創作文'),
@@ -314,6 +318,17 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     // 「全部」從資料的第一年起（每日資料從 2015 年起）
     const allOption = rangeSelect?.querySelector('option[value="all"]');
     if (allOption && all.length) allOption.textContent = all[0].date.slice(0, 4) + ' 年至今';
+    if (linkedDay) {
+      const position = all.findIndex((row) => row.date === linkedDay);
+      linkedDay = null;
+      if (position >= 0) {
+        selectedDay = all[position].date;
+        revealDay = true;
+        zoom = [Math.max(0, position - 15), Math.min(all.length - 1, position + 15)];
+        if (rangeSelect instanceof HTMLSelectElement) rangeSelect.value = 'custom';
+        if (resetButton) resetButton.hidden = false;
+      }
+    }
     const latestDate = all[all.length - 1]?.t;
     const back = latestDate && (lastRange === 'all' ? null : lastRange === '6m' ? d3.utcMonth.offset(latestDate, -6)
       : d3.utcYear.offset(latestDate, -(RANGE_YEARS[lastRange] ?? 1)));

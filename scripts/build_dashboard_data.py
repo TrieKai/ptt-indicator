@@ -667,6 +667,12 @@ lamp_since = {k: next((i for i in range(N) if thr[k][i] is not None), N) for k i
 lamp_since.update({"loss": PTT_SINCE, "hot_ptt": PTT_SINCE, "creative": CREATIVE_SINCE, "dual": FEAR_SINCE})
 daily_since = {k: days[i].isoformat() for k, i in lamp_since.items() if start < i < N}
 print("== 回測起點以後才開始能亮燈的燈號：", daily_since)
+# 回測總表每列的資料起點（筆數從這天起算，寫在訊號名稱下面，免得把不同期間的筆數直接比）：
+# 分數從 PTT 正式資料起（那之前的是 early 參考事件），溫度各級與雙重確認從正式溫度起，其餘看燈號第一個能亮燈的交易日
+count_since = {k: max(start, i) for k, i in lamp_since.items()}
+count_since.update({k: PTT_SINCE for k in EARLY_SCORES})
+count_since.update({f"thermo{t}": FEAR_SINCE for t in (95, 90, 85, 80)})
+for row in summary: row["since"] = days[count_since.get(row["signal"], start)].isoformat()
 
 UNIT = {"creative": "篇", "loss": "篇（5 日）", "hot_ptt": "篇（5 日）", "margin": "%", "margin_up": "%", "default": "萬分之",
         "foreign": "%", "foreign_buy": "%", "turnover": "%", "stretch": "%", "bigdrop": "%",
