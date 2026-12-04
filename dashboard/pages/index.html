@@ -36,7 +36,7 @@
           <span><i class="lamp lamp--bottom" data-s="on"></i><em class="lb-lg">實心＝<span data-draw="asof-day" data-source="status">最新交易日</span>亮燈</em><em class="lb-sm"><span data-draw="asof-day" data-source="status">最新交易日</span>亮</em></span>
           <span><i class="lamp lamp--bottom" data-s="recent"></i><em class="lb-lg">圈中有點＝近 5 日亮過</em><em class="lb-sm">5 日內亮過</em></span>
           <span><i class="lamp" data-s="off"></i><em class="lb-lg">空心＝沒亮</em><em class="lb-sm">沒亮</em></span>
-          <span><i class="lamp" data-s="missing"></i><em class="lb-lg">虛線＝待資料</em><em class="lb-sm">待資料</em></span>
+          <span><i class="lamp" data-s="missing"></i><em class="lb-lg">虛線＝沒有資料</em><em class="lb-sm">沒有資料</em></span>
           <span class="lb-key-br" aria-hidden="true"></span>
           <span class="lb-key-colour"><i class="lamp lamp--bottom" data-s="on"></i>藍＝落底</span>
           <span class="lb-key-tip"><em class="lb-lg">點任一個燈看白話說明</em><em class="lb-sm">點燈看說明</em></span>
@@ -210,7 +210,7 @@
         <span><i class="lb-fund-key" aria-hidden="true"></i><a href="method/#lb-def-sources">國安基金決議進場</a></span>
         <span id="lb-chart-legacy" hidden><i class="lb-legacy-key" aria-hidden="true"></i><span>試算溫度（創作文資料未滿一年，只當參考、<span class="lb-nobr">不算進回測）</span></span></span>
         <span id="lb-chart-early" hidden><i class="lb-early-key" aria-hidden="true"></i><span>燈號列灰色：2019/3 以前備份網站的畢業文（收錄不完整，只當參考、<span class="lb-nobr">不算進回測）</span></span></span>
-        <span id="lb-chart-nodata" hidden><i class="lb-nodata-key" aria-hidden="true"></i>燈號列虛線：還沒有資料</span>
+        <span id="lb-chart-nodata" hidden><i class="lb-nodata-key" aria-hidden="true"></i>燈號列虛線：沒有資料</span>
       </div>
       <p class="lb-cap lb-chart-hint" id="lb-chart-hint">點圖選日期，點標記看事件。<span class="lb-hint-touch">雙指縮放，左右拖動。</span><span class="lb-hint-mouse">拖曳可放大。</span><span class="lb-sr">用左右方向鍵選日期，按 Enter 看數值與文章。</span></p>
       <div class="lb-chart-flow">
@@ -238,14 +238,14 @@
         <p>灰色區塊是大跌段。每次加權指數比 60 日高點跌 10% 以上，圖上會從高點標到最低收盤。最低點旁顯示這段跌幅，切換到櫃買時顯示櫃買同期漲跌幅。頂端的菱形是國安基金管理委員會決議進場的日期，點線連到當天收盤。決議日依公開報導整理，只當對照，不計入回測。點標記或展開「查看圖上事件」可看詳細資料。</p>
         <p>鄉民恐慌溫度從 2021 年 3 月 29 日起才有。〔創作〕原文在 2020 年 3 月 19 日首次出現，創作文要累積滿 250 個交易日才能跟過去比較。</p>
         <p>2019 年 3 月到 2021 年 3 月 26 日的灰線是試算溫度。2020 年 3 月 19 日以前，創作文都是 0 篇，試算溫度只反映畢業文，最高 50。第一篇出現後，初期只要有 1 篇創作文，熱度就會達 100，因此試算溫度可能偏高。灰圈標出試算溫度會亮燈的日期（雙重確認多一圈）。試算結果只供參考，皆不計入回測。PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除，因此那段期間也沒有試算溫度。</p>
-        <p>2019 年 3 月以前沒有 PTT 文章資料，溫度區是空的。那段的落底分數只有 7 個燈中的 4 個有資料，事件只列在回測頁的事件明細（灰底，只當參考），圖上不畫。</p>
-        <p>在「自訂日期與燈號列」可以指定開始與結束日期，也可以顯示落底訊號的亮燈日；倒數第二列「單日跌3%（對照）」不算進落底分數，只拿來比較，最後一列是雙重確認。燈號還沒有資料的那段畫成虛線；2019 年 3 月以前，畢業文那一列改用 PTT 備份網站 pttweb.cc 的篇數，達門檻的日子畫成灰色（收錄不完整，只當參考，不算進回測）。用「往前」「往後」瀏覽其他時段，按「重設範圍」回到上次選的預設期間。用鍵盤操作時，將焦點移到圖表，按左右方向鍵選日期，再按 Enter 看數值與文章。</p>
+        <p>2019 年 3 月以前沒有 PTT 文章資料，溫度區是空的。那段的落底分數還沒有 PTT 的燈，7 個燈只有 4 個有資料，事件只列在回測頁的事件明細（灰底，只當參考），圖上不畫。2019 年 3 月以後，分數從有 PTT 的燈起算進回測；違約交割、創作文等較晚才有資料的燈，在那之前不會亮（燈號列畫成虛線），分數照當時有資料的燈計算。</p>
+        <p>在「自訂日期與燈號列」可以指定開始與結束日期，也可以顯示落底訊號的亮燈日；倒數第二列「單日跌3%（對照）」不算進落底分數，只拿來比較，最後一列是雙重確認。燈號沒有資料的那段畫成虛線；2019 年 3 月以前，畢業文那一列改用 PTT 備份網站 pttweb.cc 的篇數，達門檻的日子畫成灰色（收錄不完整，只當參考，不算進回測）。用「往前」「往後」瀏覽其他時段，按「重設範圍」回到上次選的預設期間。用鍵盤操作時，將焦點移到圖表，按左右方向鍵選日期，再按 Enter 看數值與文章。</p>
       </details>
     </section>
 
     <section class="lb-sec" id="lb-lamps">
       <h2>燈號明細</h2>
-      <p>近 20 個交易日的燈號從左到右按日期排列。實心代表亮燈，灰點代表未亮，虛線代表資料未齊。點一格查看當日數值與門檻，點訊號名稱查看歷史事件。</p>
+      <p>近 20 個交易日的燈號從左到右按日期排列。實心代表亮燈，灰點代表未亮，虛線代表那天沒有資料（例如還沒公布）。點一格查看當日數值與門檻，點訊號名稱查看歷史事件。</p>
       <div class="lb-bar lb-matrix-pager" id="lb-matrix-pager" hidden>
         <button type="button" class="lb-btn" id="lb-matrix-older" aria-label="看較早交易日" aria-controls="lb-lamp-table">較早</button>
         <span class="lb-cap" id="lb-matrix-range" role="status"></span>

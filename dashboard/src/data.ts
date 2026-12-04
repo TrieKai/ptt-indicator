@@ -124,6 +124,7 @@ const summaryRow = v.object({
   since: date,   // 這個訊號的事件從哪天起算（回測總表寫在訊號名稱下）
   entry: v.picklist(['當天收盤', '隔天收盤']), n: count, ...sampleFields, ...metricFields,
   excess_dd20: maybeNumber, beat_dd20: maybeNumber, dd_gap20: maybeNumber,   // 跌深配對（20 日）
+  beat20_n: v.optional(count), beat60_n: v.optional(count),   // 贏過配對的分母（樣本不到 10 筆時比例寫成次數）
   ext_median: maybeNumber, ext_n: count, ext_within5_n: count, ext_within5: maybeNumber,
   ext_after: maybeNumber, further_mean: maybeNumber, further_n: count, further_big: maybeNumber, off_ext: maybeNumber,
 });
@@ -132,7 +133,9 @@ export type SummaryRow = v.InferOutput<typeof summaryRow>;
 const statusFields = {
   name: v.string(), side, asof: date, value: number,
   source_asof: v.nullish(date), threshold: maybeNumber, unit: v.string(), rule: v.picklist(['≥', '≤', '=']),
-  lit5: binary, last_lit: v.nullable(date), recent: v.optional(v.array(v.tuple([date, maybeNumber, maybeNumber]))),
+  lit5: binary, last_lit: v.nullable(date),
+  last_event: v.nullish(date),   // 最近一次事件（這一波第一天）的日期，跟事件明細一致；last_lit 是這一波最後亮燈的那天
+  recent: v.optional(v.array(v.tuple([date, maybeNumber, maybeNumber]))),
   pending: v.optional(count), l5: v.optional(count), creative_heat: optionalNumber, dd60: optionalNumber,
   c5: v.optional(count), loss_heat: optionalNumber, ptt_asof: v.optional(v.string()), ptt_checked: v.optional(v.string()), ptt_lag_h: v.optional(number),
 };

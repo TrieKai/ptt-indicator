@@ -66,8 +66,8 @@ export const text = (m: CardModel) => '鄉民恐慌溫度 ' + m.thermo.toFixed(1
 
 // 圖卡上出現的字（先載入字型的對應字集）
 const glyphs = (m: CardModel) => ['台股落底訊號回測資料日鄉民恐慌溫度/100（）≥平常留意偏恐慌極度0123456789.+-–%<>',
-  '2021 年 3 月起達 95 共次，低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
-  dualName + dualDetail + '日一二三四五六已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待資料收盤',
+  '2021 年 3 月起達 95 共次，其中已滿低點在亮燈前後 5 個交易日內。20 日平均報酬平均最低收盤筆樣本少請保守看待',
+  dualName + dualDetail + '日一二三四五六已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待沒有資料收盤',
   'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.bottom.name + m.bottom.lamps.map((l) => l.label).join('') : '',
   m?.dual ? m.dual.conditions.map((c) => c.label + c.value + c.need).join('') : '',
   '三項同時達標才亮燈。／虧損熱度篇未達標參考VIXP/C高低外資賣融資減違約'].join('');
@@ -165,12 +165,14 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     g.fillStyle = C.ink3; g.font = '400 15px ' + FONT; g.fillText(lv[2], x, 434);
   });
   if (m.t95) {
-    const count = (n: number | null | undefined) => n == null ? '' : '（' + n + ' 筆）';
+    // 共幾次跟已滿 20 個交易日的次數不同時寫出來（同網頁的說法），後面的報酬就不用再各自標筆數
+    const t95 = m.t95, done = t95.n20 != null && t95.n20 < t95.n ? '，其中 ' + t95.n20 + ' 次已滿 20 個交易日' : '';
+    const count = (n: number | null | undefined) => n == null || n === t95.n20 ? '' : '（' + n + ' 筆）';
     g.font = '400 18px ' + FONT; g.fillStyle = C.ink2;
     const cav = [
-      '2021 年 3 月起達 95 共 ' + m.t95.n + ' 次。',          // 分兩行：接在同一行會超過 LW，「次。」被擠成孤字
-      '低點在亮燈前後 5 個交易日內 ' + m.t95.low + '。',
-      '20 日平均報酬 ' + m.t95.ret + count(m.t95.n20) + '，平均最低收盤 ' + m.t95.dd + count(m.t95.nDrawdown) + '。',
+      '2021 年 3 月起達 95 共 ' + t95.n + ' 次' + done + '。',          // 分兩行：接在同一行會超過 LW，「次。」被擠成孤字
+      '低點在亮燈前後 5 個交易日內 ' + t95.low + '。',
+      '20 日平均報酬 ' + t95.ret + '，平均最低收盤 ' + t95.dd + count(t95.nDrawdown) + '。',
       '樣本少，請保守看待。',
     ];
     cav.flatMap((line) => wrap(g, line, LW)).forEach((ln, i) => g.fillText(ln, L, 464 + i * 20));
@@ -222,7 +224,7 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
   g.fillStyle = C.rule; g.fillRect(48, 556, W - 96, 1);
   g.fillStyle = C.ink; g.font = '700 18px ' + FONT; g.fillText('triekai.github.io/ptt-indicator', 48, 594);
   let x = 400; g.font = '400 15px ' + FONT;
-  ([['bottom', 'on', '藍＝落底'], ['bottom', 'recent', '近 5 日亮過'], [null, 'missing', '待資料']] as const).forEach(([fam, st, t]) => {
+  ([['bottom', 'on', '藍＝落底'], ['bottom', 'recent', '近 5 日亮過'], [null, 'missing', '沒有資料']] as const).forEach(([fam, st, t]) => {
     lampAt(g, x + 7, 588, 7, fam, st); g.fillStyle = C.ink3; g.fillText(t, x + 19, 594); x += 19 + g.measureText(t).width + 16;
   });
   g.textAlign = 'right'; g.fillStyle = C.ink3; g.font = '400 15px ' + FONT;

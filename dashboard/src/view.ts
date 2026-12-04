@@ -22,6 +22,8 @@ type SignalLabels = [LampSignal, string][];
 const ranges = ['all', '3y', '1y', '6m', '3m', '1m'] as const;
 type Range = typeof ranges[number];
 
+// 比例的分母不到這個數時寫成次數（4/4 次）而不是百分比，回測表與首頁說明都照這個
+const FEW = 10;
 const signedReturn = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2);
 const excessPoints = (value: MaybeNumber, showUnit = false) => value == null ? '—' : signedReturn(value) + (showUnit ? ' 個百分點' : '');
 
@@ -121,8 +123,17 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     },
     pct: (x: MaybeNumber) => x == null ? '—' : signedReturn(x) + '%',
     pct0: (x: MaybeNumber) => x == null ? '—' : Math.round(x) + '%',
+    // 樣本不到 10 筆只寫次數（3/5 次），不附百分比：同 share
     within5: (r: SummaryRow): string => r.ext_within5 == null ? '—' :
-      (r.ext_n ? r.ext_within5_n + '/' + r.ext_n + ' 次（' + LB.pct0(r.ext_within5) + '）' : LB.pct0(r.ext_within5)),
+      (r.ext_n ? r.ext_within5_n + '/' + r.ext_n + ' 次' + (r.ext_n < FEW ? '' : '（' + LB.pct0(r.ext_within5) + '）') : LB.pct0(r.ext_within5)),
+    // 一波亮燈的期間「2026/11/17–11/26」：開頭是事件明細記的那天（last_event），結尾是最後亮燈的那天（last_lit）
+    span: (start: string | null | undefined, end: string | null | undefined): string => {
+      if (!end) return '無';
+      const e = LB.date(LB.parse(end));
+      if (!start || start >= end) return e;
+      const b = LB.date(LB.parse(start));
+      return b + '–' + (b.slice(0, 4) === e.slice(0, 4) ? e.slice(5) : e);
+    },
     num: (x: MaybeNumber, d?: number) => x == null ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }),
     cls: (x: number) => x == null ? '' : x > 0 ? 'lb-up' : x < 0 ? 'lb-down' : '',
     done: (el: HTMLElement) => el.classList.remove('dash-skeleton'),
@@ -421,9 +432,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (dl[`f_${sig}`] === 1) return 'on';
     return r.lit5 === 1 ? 'recent' : 'off';
   };
-  // 待資料的那一天不說「未亮」：還不知道有沒有亮
-  const stateText = (s: LampState, day: string, awaiting = false) => awaiting ? day + ' 待資料' + (s === 'recent' ? '，近 5 個交易日亮過' : '')
-    : ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 待資料' })[s];
+  // 還沒有數值的那一天不說「未亮」：還不知道有沒有亮。虛線一律叫「沒有資料」（燈號說明、燈號明細、走勢圖燈號列、圖卡同一個說法）
+  const stateText = (s: LampState, day: string, awaiting = false) => awaiting ? day + ' 沒有資料' + (s === 'recent' ? '，近 5 個交易日亮過' : '')
+    : ({ on: day + ' 亮燈', recent: day + ' 未亮，近 5 個交易日亮過', off: '近 5 個交易日沒亮', missing: day + ' 沒有資料' })[s];
   // 點燈看的白話說明（門檻都是跟過去 250 個交易日比，約一年）。首頁只放落底訊號
   const EXPLAIN: Partial<Record<StatusSignal, string>> = {
     vix_high: '美國 VIX 是美股的「恐慌指數」，從 S&P 500 選擇權價格算出市場預期的波動。高到過去一年最高的 5%，代表美股很恐慌。',
@@ -789,7 +800,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           const lamp = document.createElement('i'); lamp.className = 'lamp lamp--' + fam; lamp.dataset.s = state;
           if (state === 'off') { lamp.style.setProperty('--ls', '6px'); lamp.style.borderWidth = '0'; lamp.style.background = 'var(--lamp-off)'; }
           td.dataset.i = String(i); td.dataset.s = state; td.tabIndex = i === last ? 0 : -1;
-          td.setAttribute('aria-label', LB.dateW(LB.parse(dr.date)) + ' ' + (label || r.name) + ' ' + (missing ? '待資料' : on ? '亮燈' : '未亮'));
+          td.setAttribute('aria-label', LB.dateW(LB.parse(dr.date)) + ' ' + (label || r.name) + ' ' + (missing ? '沒有資料' : on ? '亮燈' : '未亮'));
           td.append(lamp);
         });
         const v = tr.insertCell(); v.className = 'lb-v'; v.textContent = r.value == null ? '—' : UNIT[sig](r.value);
@@ -842,7 +853,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const state = td.dataset.s, isToday = dr.date === newest;
       tip.replaceChildren();
       const b = document.createElement('b'); b.textContent = LB.dateW(LB.parse(dr.date)) + (isToday ? '・最新交易日' : ''); tip.append(b);
-      const lines = [tr.dataset.label + '・' + (state === 'missing' ? '資料未齊' : state === 'on' ? '亮燈' : '未亮')];
+      const lines = [tr.dataset.label + '・' + (state === 'missing' ? '沒有資料' : state === 'on' ? '亮燈' : '未亮')];
       if (sig === 'thermo') {
         lines.push('當日溫度 ' + (dr.fear?.toFixed(1) ?? '—') + '・門檻 ' + signalThreshold(r, sig));
       } else if (sig === 'dual') {
@@ -862,7 +873,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
           '・門檻 ' + (threshold == null ? '—' : r.rule + ' ' + UNIT[sig](threshold)));
         if (sameDay && sourceDate(r) !== dr.date) lines.push('數值資料日 ' + displayDate(sourceDate(r)));
       }
-      lines.push('最近一次亮燈 ' + displayDate(r.last_lit));
+      // 事件明細記的是一波亮燈的第一天，這裡是最後亮燈的那天：不同天時寫出這一波從哪天起，兩邊才對得上
+      lines.push('最近一次亮燈 ' + displayDate(r.last_lit) +
+        (r.last_event && r.last_lit && r.last_event < r.last_lit ? '（這一波從 ' + displayDate(r.last_event).slice(5) + ' 起，事件明細記在那天）' : ''));
       lines.forEach((t) => { const dv = document.createElement('div'); dv.textContent = t; tip.append(dv); });
       tip.hidden = false; matrixCell = td; place();
     };
@@ -1272,11 +1285,11 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 2026/12/5 站長決定回測延伸到 2015 年，資料不齊的部分畫灰色、只當參考（跟試算溫度一樣）
   type EarlyEvent = Extract<EventRow, { signal: 'early' }>;
   const EARLY_NOTE: Record<EarlySignal, string> = {
-    combo4: '7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料（PTT 的畢業文、創作文與違約交割都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
-    combo3: '7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料（PTT 的畢業文、創作文與違約交割都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    combo4: '還沒有 PTT 文章，7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料，分數只反映市場，跟 2019/3 以後含 PTT 畢業文的分數不同。只當參考，不算進回測。',
+    combo3: '還沒有 PTT 文章，7 個落底燈只有美國 VIX、選擇權、外資、融資 4 個有資料，分數只反映市場，跟 2019/3 以後含 PTT 畢業文的分數不同。只當參考，不算進回測。',
     combo5_3: '這 5 個燈只有外資、融資 2 個有資料。只當參考，不算進回測。',
-    gcombo4: '8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
-    gcombo3: '8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數的意義跟之後不同。只當參考，不算進回測。',
+    gcombo4: '還沒有 PTT 文章，8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數只反映市場，跟 2019/3 以後含 PTT 過熱文的分數不同。只當參考，不算進回測。',
+    gcombo3: '還沒有 PTT 文章，8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數只反映市場，跟 2019/3 以後含 PTT 過熱文的分數不同。只當參考，不算進回測。',
     loss: 'PTT 股票版的原文多已刪除，畢業文取自備份網站 pttweb.cc，收錄不完整。只當參考，不算進回測。',
   };
   // 走勢圖上的事件：2019/3 以前的參考事件（early）不畫在圖上，只列在回測頁的事件明細
@@ -1615,7 +1628,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
     // 燈號列：每列一個燈。這個燈第一次能亮燈以前（daily.json 的 since：PTT 的燈 2019/3、違約交割 2020/2、創作文 2020/3、雙重確認 2021/3）
-    // 畫灰色虛線＝還沒有資料，跟熄燈分開。2019/3 以前備份網站的畢業文達門檻的日子畫灰色（只當參考，不算進回測）
+    // 畫灰色虛線＝沒有資料，跟熄燈分開。2019/3 以前備份網站的畢業文達門檻的日子畫灰色（只當參考，不算進回測）
     const step = Math.max(1.5, dayWidth);
     const since = d.since ?? {};
     let noData = false, backupLit = false;
@@ -1928,6 +1941,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     };
   };
   const sampleNote = (n: MaybeNumber) => n == null ? '' : n + ' 筆';
+  // 比例的分母不到 10 筆時寫成次數（4/4 次），不寫 100%：4 筆裡 4 筆的百分比看起來比實際可靠（2026/12/5 評審後）
+  const share = (pct: MaybeNumber, n: MaybeNumber) => pct == null ? '—' : n != null && n > 0 && n < FEW ? Math.round(pct * n / 100) + '/' + n + ' 次' : LB.pct0(pct);
   // p 值由 4000 次隨機抽樣估計，資料存到小數 3 位：不到 0.0005 會存成 0，顯示「<0.001」，不寫成「0.000」
   const pValue = (p: MaybeNumber) => p == null ? '—' : p < 0.0005 ? '<0.001' : p.toFixed(3);
   // 樣本只算已滿 20 個交易日的事件；最近亮燈、還沒滿的也列在事件明細。筆數不同時連結寫「看全部 5 筆」，
@@ -1962,8 +1977,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
       const fields: Cell[] = [[r.name, null, sinceNote(r)], backtestSampleCell(r), [r.entry], [LB.pct(r.ret5), r.ret5, sampleNote(r.n5)], [LB.pct(r.ret20), r.ret20], [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
-        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [LB.pct0(r.beat20)], [pValue(r.p20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)],
-        [excessPoints(r.excess60), r.excess60], [LB.pct0(r.beat60)], [pValue(r.p60)]];
+        [excessPoints(r.excess5), r.excess5], [excessPoints(r.excess20), r.excess20], [share(r.beat20, r.beat20_n)], [pValue(r.p20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)],
+        [excessPoints(r.excess60), r.excess60], [share(r.beat60, r.beat60_n)], [pValue(r.p60)]];
       writeCells(tr, headers, fields);
       linkTotalEvents(tr.cells[1], r);
       addSummaryDetails(tr, headers, fields);
@@ -2059,8 +2074,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     orderOf(el.dataset.side).forEach((k) => {
       const r = s.data.find((x) => x.signal === k && x.index === LB.ix); if (!r) return;
       const tr = el.insertRow(); tr.dataset.key = k + ',' + LB.ix; if (k.includes('combo')) tr.className = 'lb-row--combo';
-      writeCells(tr, headers, [[r.name], [r.ext_median == null ? '—' : (r.ext_median > 0 ? '+' : '') + r.ext_median], [LB.within5(r)], [LB.pct0(r.ext_after)],
-        [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)], [LB.pct0(r.further_big)], [LB.pct(r.off_ext), r.off_ext]]);
+      writeCells(tr, headers, [[r.name], [r.ext_median == null ? '—' : (r.ext_median > 0 ? '+' : '') + r.ext_median], [LB.within5(r)], [share(r.ext_after, r.ext_n)],
+        [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)], [share(r.further_big, r.further_n)], [LB.pct(r.off_ext), r.off_ext]]);
     });
   });
 
@@ -2289,13 +2304,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   });
   dash.draw('thermo-asof', (el) => {
     const r = tRow(); if (!r) { el.textContent = '—'; return; }
-    el.textContent = '上次 ≥95：' + (r.last_lit ? LB.date(LB.parse(r.last_lit)) : '無');
+    el.textContent = '上次 ≥95：' + LB.span(r.last_event, r.last_lit);   // 從衝上 95 那天（事件明細的日期）到最後一天
   });
   const LEVELS = [['dual', '雙重確認', null], ['thermo95', '≥95 極度恐慌', 95], ['thermo90', '≥90 恐慌', 90], ['thermo85', '≥85 偏恐慌', 85], ['thermo80', '≥80 留意', 80]] as const;
   const dRow = () => { const r = statusRow('dual'); return r?.signal === 'dual' ? r : null; };
   dash.draw('dual-pill', (el) => {
     const r = dRow();
-    el.textContent = r ? dualStatus(r.value, r.asof) : '待資料';
+    el.textContent = r ? dualStatus(r.value, r.asof) : '沒有資料';
     if (r?.value === 1) el.dataset.tone = 'bottom'; else delete el.dataset.tone;
   });
   dash.draw('dual-recent', (el) => { const r = dRow(); el.textContent = r?.value === 0 && r.lit5 === 1 ? '近 5 個交易日曾達標' : ''; });
@@ -2303,7 +2318,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   dash.draw('dual-l5', (el) => { const r = dRow(); el.textContent = r ? String(r.l5) : '—'; });
   dash.draw('dual-ch', (el) => { const r = dRow(); el.textContent = r?.creative_heat?.toFixed(1) ?? '—'; });
   dash.draw('dual-dd', (el) => { const r = dRow(); el.textContent = r && r.dd60 != null ? LB.pct(r.dd60) : '—'; });
-  dash.draw('dual-last', (el) => { const r = dRow(); el.textContent = r ? '上次達標 ' + (r.last_lit ? LB.date(LB.parse(r.last_lit)) : '無') : '—'; });
+  dash.draw('dual-last', (el) => { const r = dRow(); el.textContent = r ? '上次達標 ' + LB.span(r.last_event, r.last_lit) : '—'; });
   for (const condition of ['loss', 'creative', 'drawdown'] as const) {
     dash.draw('dual-check-' + condition, (el) => {
       const passed = dRow()?.checks?.[condition];
@@ -2337,8 +2352,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const fields: Cell[] = [
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
-        [LB.pct0(r.win20)], [excessPoints(r.excess20), r.excess20],
-        [LB.pct0(r.beat20)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
+        [share(r.win20, r.n20)], [excessPoints(r.excess20), r.excess20],
+        [share(r.beat20, r.beat20_n)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
         [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)],
       ];
       writeCells(tr, headers, fields);

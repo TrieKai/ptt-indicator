@@ -362,6 +362,10 @@ for k in BORDER + TORDER + WORDER + EXTRA:
 # - 落底分數：PTT 正式資料開始（PTT_SINCE，2019/3/4）以前，7 個燈只有融資、外資、選擇權、美國 VIX 4 個有資料
 #   （畢業文、創作文沒有文章，違約交割 2019/2 才開始公告、2020/2 才有門檻）；過熱分數 8 個燈只有 6 個（過熱文、外資期貨還沒有）。
 #   分數 ≥3 的意義跟之後不同，所以那段的分數事件只當參考。2019/1–2 月沒有分數事件，所以以 PTT_SINCE 切或以 2019/1 切結果一樣。
+#   分界取「有 PTT 的燈」而不是「每個燈都有資料」：2019/3 以後仍有燈較晚才有資料（外資期貨 2019/6、違約交割 2020/2/21、
+#   創作文 2020/3/19 第一篇），在那之前不會亮，分數照當時有資料的燈算。改成等每個燈都有資料（落底 2020/3/19、過熱 2019/6/13）
+#   會把 2020/3 大跌時的落底分數事件（≥3 的 3/11、≥4 與原 5 訊號的 3/13）與過熱分數 ≥3 的 2019/4/12 改成參考（2026/12/5 評審後確認）。
+#   網頁的說明（方法頁、README、事件明細的參考說明）都照這個講法寫。
 # - 畢業文：PTT 備份網站的文章（同 history.json，見下方 backup_posts）照同一個門檻（LOSS_N）與事件規則算，收錄不完整，只當參考。
 # 其餘訊號從 2015/1 起照常算進回測：市場的燈 2015 年起都有門檻；PTT、違約交割、外資期貨在有資料以前不會亮燈，也就沒有事件。
 EARLY_SCORES = ["combo4", "combo3", "combo5_3", "gcombo4", "gcombo3"]
@@ -436,6 +440,7 @@ def summarize(k, ix):
         row.update({f"ret{h}": r2(m), f"win{h}": r2(sum(x > 0 for x in r) / len(r), 0), f"rand{h}": r2(st.mean(sims)),
                     f"p{h}": round(sum((s <= m) if neg else (s >= m) for s in sims) / len(sims), 3),
                     f"excess{h}": r2(st.mean(exc)) if exc else None, f"beat{h}": r2(sum((x < 0) if neg else (x > 0) for x in exc) / len(exc), 0) if exc else None})
+        if h in (20, 60): row[f"beat{h}_n"] = len(exc)   # 贏過配對的分母：樣本不到 10 筆時網頁把比例寫成次數（4/4 次）
         if h == 20:   # 跌深配對：回測期間（2015 年以來）距 60 日高點跌幅最接近的 10 個交易日（排除前後 20 個交易日與同一訊號亮燈的日子），看大跌之後訊號還有沒有多帶來什麼
             D, lit = DD[ix], flag.get(k)
             pool = [j for j in range(start, N) if D[j] is not None and fwd(ix, j, h, e) is not None and not (lit and lit[j])]
@@ -703,7 +708,8 @@ for k in BOT + TOP + WARN + ["bigdrop"]:
     status.append({"signal": k, "name": NAMES[k], "side": "top" if k in TOP else ("warn" if k in WARN else "bottom"), "asof": days[li].isoformat(), "value": v,
                    **({"source_asof": usvix_dates[li]} if k in ("vix_high", "vix_low") else {}),
                    "threshold": t, "unit": UNIT[k], "rule": rule, "lit5": int(any(flag[k][j] for j in range(N - 5, N))),
-                   "last_lit": days[last_i].isoformat() if last_i is not None else None, "recent": recent})
+                   "last_lit": days[last_i].isoformat() if last_i is not None else None,
+                   "last_event": days[events[k][-1]].isoformat() if events.get(k) else None, "recent": recent})
 for k, s, name, side, th, unit in [("score", score, "落底分數", "bottom", 3, "/7"), ("gscore", gscore, "過熱分數", "top", 3, "/8"),
                                    ("wscore", wscore, "偏空警示", "warn", 1, "/3")]:
     status.append({"signal": k, "name": name, "side": side, "asof": days[-1].isoformat(), "value": s[-1], "threshold": th, "unit": unit,
@@ -712,12 +718,14 @@ for k, s, name, side, th, unit in [("score", score, "落底分數", "bottom", 3,
 d_last = max((i for i in range(N) if flag["dual"][i]), default=None)
 status.append({"signal": "dual", "name": NAMES["dual"], "side": "bottom", "asof": days[-1].isoformat(), "value": int(flag["dual"][-1]),
                "threshold": 1, "unit": "", "rule": "=", "lit5": int(any(flag["dual"][j] for j in range(N - 5, N))),
-               "last_lit": days[d_last].isoformat() if d_last is not None else None, "l5": l5c[-1], "creative_heat": round(ch5[-1] * 100, 1),
+               "last_lit": days[d_last].isoformat() if d_last is not None else None,
+               "last_event": days[events["dual"][-1]].isoformat() if events["dual"] else None, "l5": l5c[-1], "creative_heat": round(ch5[-1] * 100, 1),
                "dd60": round(dd60[-1] * 100, 1), "checks": dual_checks[-1]})
 t_last = max((i for i in range(N) if flag["thermo95"][i]), default=None)
 status.append({"signal": "thermo", "name": "鄉民恐慌溫度", "side": "bottom", "asof": days[-1].isoformat(), "value": round(fear[-1], 1),
                "threshold": 95, "unit": "/100", "rule": "≥", "lit5": int(any(flag["thermo95"][j] for j in range(N - 5, N))),
-               "last_lit": days[t_last].isoformat() if t_last is not None else None, "c5": c5c[-1], "l5": l5c[-1],
+               "last_lit": days[t_last].isoformat() if t_last is not None else None,
+               "last_event": days[events["thermo95"][-1]].isoformat() if events["thermo95"] else None, "c5": c5c[-1], "l5": l5c[-1],
                "creative_heat": None if cheat(N - 1) is None else round(cheat(N - 1) * 100, 1),
                "loss_heat": None if heat(l5c, N - 1) is None else round(heat(l5c, N - 1) * 100, 1),
                "ptt_asof": dt.datetime.fromtimestamp(max(p["ts"] for p in seen.values()), TZ).strftime("%Y-%m-%d %H:%M"),
