@@ -126,7 +126,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
 - 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。
-- 國安基金決議進場日在 `build_dashboard_data.py` 的 `NSF`（決議日、第幾次、說明，出處寫在註解），走勢圖頂端畫成菱形。再進場時加一列；決議日不是交易日會標在下一個交易日。
+- 國安基金決議進場日在 `build_dashboard_data.py` 的 `NSF`（決議日、第幾次、說明），退場日在 `NSF_EXIT`（第幾次 → 決議日、說明），出處都寫在註解。走勢圖頂端畫成實心（進場）、空心（退場）菱形，中間連一條細線；回測頁落底訊號分段最後的表格列出每次之後的報酬。再進場時在 `NSF` 加一列，退場時在 `NSF_EXIT` 加一筆；決議日不是交易日會標在下一個交易日。`scripts/nsf_watch.py` 開的 issue 就是提醒要加這兩處。
 
 ### 早期研究：創作文爆量 vs 加權指數（`scripts/backtest.py`）
 

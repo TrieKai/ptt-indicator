@@ -4,12 +4,12 @@
                 2019/3 以前的畢業文用備份網站的篇數）；
                 2019/3 以前有備份網站畢業文的日子另有 l5_backup（只當參考）。since 是各燈號第一個能亮燈的交易日（燈號列在那之前畫成沒有資料）
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）、
-                國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號）、試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測），
+                國安基金決議進場與退場日（signal = "nsf"、"nsf_exit"：對照標記與之後的報酬，不是訊號、不算進回測）、試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測），
                 以及 2019/3 以前的參考事件（signal = "early"，of 是原本的訊號：落底分數、過熱分數當時只有部分燈號有資料，畢業文取自備份網站；附後續報酬，但不算進回測）
   summary.json  每個訊號 × 指數：後 1/5/20/60 日報酬、同年度隨機對照、價格配對超額、跌深配對（20 日）、精準度
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
-  post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日
+  post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日；2019/3 以前的畢業文是備份網站的（試算溫度用的那批）
   history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤、畢業文 5 日篇數與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測；
                 2019/3 以前的試算溫度用同一組文章）；畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）
 
@@ -599,8 +599,9 @@ for r in [r for r in ev_rows if r["signal"] == "drop"]:
 for a, b, n in NOTES:
     if n not in used: print("  人工註記沒有對到大跌段，不會顯示：", a, b, n)
 
-# ---------- 國安基金進場：管理委員會決議授權進場的日子，只當走勢圖的對照標記（signal = "nsf"），不是訊號、不算進分數與回測 ----------
-# 依公開報導整理（2026/11/30、12/5 查詢），請自行查證。實際買進的日期與金額由國安基金事後公布，這裡只標決議日：
+# ---------- 國安基金進場與退場：管理委員會決議授權進場與停止執行的日子，只當對照（signal = "nsf"、"nsf_exit"），不是訊號、不算進分數與回測 ----------
+# 走勢圖標出決議日，回測頁的落底訊號分段另列每次進場、退場後的報酬（同其他事件從隔天收盤算）。
+# 依公開報導與財政部新聞稿整理（2026/11/30、12/5 查詢），請自行查證。實際買進的日期與金額由國安基金事後公布，這裡只標決議日：
 #   第 6 次 2015/8/25 近午第 82 次委員會議（盤中），授權視情況進場；實際進場日沒有公布，執行期間記為 2015/8/25–2016/4/12
 #     （行政院 2015/8/25 新聞稿、風傳媒 2015/8/25 說 11 時開會、鉅亨網 2015/8/26 說近午、卡優 2015/8/25 與公視 2023/4/13 說是第 6 次）。
 #     2016–2018 沒有新的進場決議：2015 年的授權到 2016/4/12 為止；2018/10/11 例行會議決議暫不進場（中央社 2018/10/11）
@@ -608,24 +609,46 @@ for a, b, n in NOTES:
 #   第 8 次 2022/7/12 傍晚臨時會議，7/13 進場（科技新報 2022/10/6、中央社 2022/10/13）
 #   第 9 次 2025/4/8 第 124 次委員會議，4/9 起執行（Yahoo 股市 2025/4/8）
 #   第 10 次 2026/11/6 下午第 131 次臨時委員會議，授權執行秘書視情況動用資金（聯合新聞網 2026/11/6）
+# 退場都是例行委員會議決議「即日起」停止執行安定市場任務：
+#   第 6 次 2016/4/12 例行委員會議決議即日起終止授權，執行 232 天（科技新報 2016/4/13〈國安基金退場 護盤 232 天史上最長〉、公視 2023/4/13）
+#   第 7 次 2020/10/12 第 105 次、第 8 次 2023/4/13 第 116 次、第 9 次 2026/1/12 第 127 次例行委員會議
+#     （財政部新聞稿〈國家金融安定基金停止執行安定市場任務〉，網址與內文在 data/nsf_mof_sample.json）
+#   第 10 次（2026/11/6）還沒有退場決議
 # 2015 年那次在盤中決議，其餘都在盤後或傍晚；後續報酬一律跟其他事件一樣從隔天收盤算。決議日不是交易日時標在下一個交易日。
+# 執行期間的漲跌（hold）：進場決議隔天收盤到退場決議隔天收盤；還沒退場的算到最新收盤（held 也算到最新交易日）
+NSF_EXIT = {6: ("2016-04-12", "例行委員會議決議即日起終止授權"), 7: ("2020-10-12", "第 105 次例行委員會議決議即日起停止執行"),
+            8: ("2023-04-13", "第 116 次例行委員會議決議即日起停止執行"), 9: ("2026-01-12", "第 127 次例行委員會議決議即日起停止執行")}
 NSF = [("2015-08-25", 6, "第 82 次委員會議盤中決議授權，實際進場日未公布"),
        ("2020-03-19", 7, "盤後臨時會議決議，3/20 起可進場"), ("2022-07-12", 8, "傍晚臨時會議決議，7/13 進場"),
        ("2025-04-08", 9, "第 124 次委員會議決議，4/9 起執行"), ("2026-11-06", 10, "第 131 次臨時委員會議決議授權，實際買進金額未公布")]
-for ds, n, note in NSF:
-    i = bisect.bisect_left(days, dt.date.fromisoformat(ds))
-    if not start <= i < N: continue
-    row = {"signal": "nsf", "name": f"國安基金第 {n} 次進場", "side": "bottom", "date": days[i].isoformat(), "n": n, "note": note,
-           "value": f"決議當天加權距 60 日高點 {dd60[i] * 100:.1f}%", "pending20": i + 20 + LAG["close1"] >= N}
+def nsf_returns(row, i):                           # 決議日之後的報酬：同其他事件，隔天收盤進場
+    row["pending20"] = i + 20 + LAG["close1"] >= N
     for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
         row[f"{tag}_close"] = PX[ix][1][i]
         for h in [5, 20, 60]: row[f"{tag}_ret{h}"] = r2(fwd(ix, i, h, "close1"))
         row[f"{tag}_further"] = r2(ext20(ix, i, "close1", min))
         row[f"{tag}_ext"] = turn_off(ix, i, min)
-    ev_rows.append(row)
-print("== 國安基金進場（決議日，走勢圖的對照標記）")
-for r in [r for r in ev_rows if r["signal"] == "nsf"]:
-    print(f"  {r['date']} 第 {r['n']} 次｜{r['value']}｜後 20 日 {r['tw_ret20']}%｜20 日內最多再跌 {r['tw_further']}%｜距波段低點 {r['tw_ext']} 日｜{r['note']}")
+    return row
+for ds, n, note in NSF:
+    i = bisect.bisect_left(days, dt.date.fromisoformat(ds))
+    if not start <= i < N: continue
+    j = bisect.bisect_left(days, dt.date.fromisoformat(NSF_EXIT[n][0])) if n in NSF_EXIT else None
+    if j is not None and j >= N: j = None
+    end = j + 1 if j is not None else N - 1        # 退場決議隔天收盤；還沒退場的到最新收盤
+    held = {"held": (j if j is not None else N - 1) - i}   # 進場與退場決議（或最新交易日）相隔幾個交易日，以及執行期間的漲跌
+    for ix, tag in [("TAIEX", "tw"), ("TPEx", "tp")]:
+        p0, c = entry_px(ix, i, "close1"), PX[ix][1]
+        held[f"{tag}_hold"] = r2(c[end] / p0 - 1) if p0 and i + 1 < end < N and c[end] else None
+    ev_rows.append(nsf_returns({"signal": "nsf", "name": f"國安基金第 {n} 次進場", "side": "bottom", "date": days[i].isoformat(), "n": n, "note": note,
+                                "value": f"決議當天加權距 60 日高點 {dd60[i] * 100:.1f}%", "exit": days[j].isoformat() if j is not None else None, **held}, i))
+    if j is None: continue
+    ev_rows.append(nsf_returns({"signal": "nsf_exit", "name": f"國安基金第 {n} 次退場", "side": "bottom", "date": days[j].isoformat(), "n": n,
+                                "note": NSF_EXIT[n][1], "value": f"{days[i].year}/{days[i].month}/{days[i].day} 決議進場，相隔 {j - i} 個交易日",
+                                "entry": days[i].isoformat(), **held}, j))
+print("== 國安基金進場與退場（決議日，對照用）")
+for r in [r for r in ev_rows if r["signal"] in ("nsf", "nsf_exit")]:
+    print(f"  {r['date']} {r['name']}｜{r['value']}｜後 20 日 {r['tw_ret20']}%｜後 60 日 {r['tw_ret60']}%｜20 日內最低 {r['tw_further']}%"
+          + (f"｜執行到 {r['exit'] or '最新'}：{r['held']} 個交易日、加權 {r['tw_hold']}%、櫃買 {r['tp_hold']}%" if r["signal"] == "nsf" else "") + f"｜{r['note']}")
 
 # 試算溫度的亮燈（規則在上面的 ref_days）：每天一列，of 是那天會亮的燈；不附後續報酬，因為不算進回測
 REF_NAME = {"dual": "雙重確認", "thermo95": "溫度 ≥95", "thermo90": "溫度 ≥90"}
@@ -775,12 +798,20 @@ for k, plist, win in [("creative", creative_posts, 1), ("loss", loss_posts, 5), 
         for p in sorted(idx.get(j, []), key=lambda p: p["ts"]): posts.append(post_row(k, "latest", p))
     for p in PENDING[k]: posts.append({**post_row(k, "latest", p), "pending": True})
 # 圖表按日期組合對應的 5 個交易日，不為每個交易日重複產生一整份 5 日清單。
+# 2019/3 以前的畢業文是試算溫度用的備份網站文章（backup_posts，同 history.json，含正式資料裡那幾篇），點走勢圖那段的日子時列出來。
+# 備份網站的文章是讀過內文判斷的（loss-v5），所以不加 judge，也不放進 posts.json（文章列表頁沒有這段）
 day_posts = []
+for i in sorted(backup_idx):
+    for p in backup_idx[i]:
+        row = post_row("loss", "day-" + days[i].isoformat(), p)
+        if p.get("backup"): row.pop("judge", None)
+        day_posts.append(dict(row, url=backup_url(p)))
 for k, idx in [("loss", loss_idx), ("creative", crea_idx)]:
     for i in range(max(0, start - 4), N):
+        if k == "loss" and i < PTT_SINCE: continue   # 上面已列
         for p in sorted(idx.get(i, []), key=lambda p: p["ts"]):
             day_posts.append(post_row(k, "day-" + days[i].isoformat(), p))
-posts.extend(row for row in day_posts if row["signal"] == "loss")  # 舊版圖表仍會從 posts.json 讀取逐日畢業文
+posts.extend(row for row in day_posts if row["signal"] == "loss" and "pttweb.cc" not in row["url"])  # 舊版圖表仍會從 posts.json 讀取逐日畢業文
 add_temperature_window("window-latest", N - 1)
 for i in sorted(set().union(*(events[k] for k in ("thermo80", "thermo85", "thermo90", "thermo95", "dual")))):
     add_temperature_window("window-" + days[i].isoformat(), i)

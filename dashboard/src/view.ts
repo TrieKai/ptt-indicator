@@ -20,7 +20,7 @@ type Zoom = [Date, Date] | null;
 type UrlParams = Record<string, string | null>;
 type Cell = [text: string | null | undefined, value?: MaybeNumber, note?: string];
 type SignalLabels = [LampSignal, string][];
-const ranges = ['all', '3y', '1y', '6m', '3m', '1m'] as const;
+const ranges = ['all', '10y', '5y', '3y', '1y', '6m', '3m', '1m'] as const;
 type Range = typeof ranges[number];
 
 // 比例的分母不到這個數時寫成次數（4/4 次）而不是百分比，回測表與首頁說明都照這個
@@ -233,7 +233,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (LB.ix === index) return;
     LB.ix = index;
     indexSelects.forEach((select) => { select.value = index; });
-    ['chart', 'thermo-levels', 'sum-body', 'excess-bars', 'timing', 'timing-body'].forEach((name) => dash.draw(name));
+    ['chart', 'thermo-levels', 'sum-body', 'excess-bars', 'timing', 'timing-body', 'nsf-body'].forEach((name) => dash.draw(name));
   };
   const setEvents = (sig: BacktestSignal, date: string | null, index: Market) => {
     if (isBacktestPage) setIndex(index);
@@ -987,8 +987,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (i < 0 || !row) return null;
     const days = dates.slice(Math.max(0, i - 4), i + 1);
     const next = dates[i + 1];
-    return { days, row, end: next ?? p.latest_window.end, estimated: !next && p.latest_window.end_estimated,
-      posts: days.flatMap((day) => postsByDay.get(day) ?? []) };
+    // 2019/3 以前的日子列備份網站的畢業文（試算溫度用的），之後只列正式資料：5 日跨過 2019/3/4 時兩邊不混在一起，篇數才對得上
+    const backup = date < PTT_SINCE;
+    return { days, row, backup, end: next ?? p.latest_window.end, estimated: !next && p.latest_window.end_estimated,
+      posts: days.filter((day) => (day < PTT_SINCE) === backup).flatMap((day) => postsByDay.get(day) ?? []) };
   };
   const articleKindFor = (key: ChartKey, row: DailyRow, posts: readonly PostRow[]) =>
     dayKind[key] ?? articleKinds.find((kind) => posts.some((post) => post.signal === kind)) ??
@@ -1100,7 +1102,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // 點了「看數值與文章」：打開圖下方的交易日區塊與 5 日文章，捲過去
     const openDetails = () => {
       details.open = true;
-      evidence.open = !evidence.hidden;
+      evidence.open = true;
       summary.focus({ preventScroll: true });
       summary.scrollIntoView({ block: 'start' });
     };
@@ -1130,9 +1132,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const close = [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', row[price]] as const;
       const candles = candleReadings(row, price);
       const gap = fearGap(row), posts = (n: number) => gap === 'noposts' ? '—' : n + ' 篇';   // 2019/2 以前沒有文章資料，不寫 0 篇
-      // 2019/2 以前也不放「計入溫度的 5 日文章」：那裡會寫 0 篇，跟上面備份網站的篇數打架；備份網站的文章改連到 PTT 趨勢頁
-      evidence.hidden = gap === 'noposts';
-      if (evidence.hidden) evidence.open = false;
+      // 2019/2 以前的「計入溫度的 5 日文章」列備份網站的畢業文（篇數同上面的「畢業文（備份網站，參考）」，見 day-posts）
       const lit = LB.STRIP.filter(([signal]) => signal !== 'bigdrop' && row[`f_${signal}`] === 1).map(([, label]) => label);
       for (const [label, value] of [
         ['鄉民恐慌溫度', row.fear?.toFixed(1) ?? '—'],
@@ -1220,7 +1220,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const range = document.createElement('p'); range.className = 'lb-cap';
     range.textContent = '台灣時間 ' + start + ' 09:00 至 ' + displayDate(window.end) + ' 09:00' +
       (window.estimated ? '（結束日暫按下一個平日估計）' : '') + '。';
-    const count = { loss: window.row.l5, creative: window.row.c5 };
+    const count = { loss: window.backup ? window.row.l5_backup ?? 0 : window.row.l5, creative: window.row.c5 };
+    if (window.backup) range.textContent += '畢業文取自 PTT 備份網站 pttweb.cc（收錄不完整），只計入試算溫度，不算進回測。';
     const filter = document.createElement('div');
     filter.className = 'lb-bar';
     filter.setAttribute('role', 'group');
@@ -1247,6 +1248,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (rows.length !== count[kind] || !rows.length) {
         const cap = document.createElement('p'); cap.className = 'lb-cap'; cap.setAttribute('role', 'status');
         cap.textContent = rows.length !== count[kind] ? '已留存 ' + rows.length + ' 篇明細，這段期間共計入 ' + count[kind] + ' 篇。'
+          : window.backup && kind === 'loss' ? '備份網站這段期間沒有計入試算溫度的畢業文。'
           : '這段期間沒有計入溫度的' + articleLabels[kind] + '。';
         result.append(cap);
       }
@@ -1299,15 +1301,20 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       .attr('x', x0).attr('width', (r) => Math.max(1, x1(r) - x0(r))).attr('y', top).attr('height', bottom - top);
   };
 
-  // 國安基金決議進場日（依公開報導整理，資料與出處在 build_dashboard_data.py 的 NSF）：只當對照，不是本站訊號
-  type FundEvent = Extract<EventRow, { signal: 'nsf' }>;
-  const FUND_NOTE = '決議日依公開報導整理，只當對照，不是本站的訊號。';
+  // 國安基金決議進場（nsf）與退場（nsf_exit）日（依財政部新聞稿與公開報導整理，資料與出處在 build_dashboard_data.py 的 NSF、NSF_EXIT）：
+  // 只當對照，不是本站訊號。每次進場、退場後的報酬在回測頁落底訊號分段的「對照：國安基金進場與退場」（#lb-nsf）
+  type FundEvent = Extract<EventRow, { signal: 'nsf' | 'nsf_exit' }>;
+  const FUND_NOTE = '決議日依財政部新聞稿與公開報導整理，只當對照，不是本站的訊號，也不算進回測。';
+  const FUND_HOLD = '（進場、退場決議各自隔天的收盤相比）';
   const fundDetail = (r: FundEvent, index: Market) => {
-    const name = index === 'TAIEX' ? '加權' : '櫃買', low = r[index === 'TAIEX' ? 'tw_further' : 'tp_further'];
-    return [r.note, r.value,
+    const name = index === 'TAIEX' ? '加權' : '櫃買', low = r[index === 'TAIEX' ? 'tw_further' : 'tp_further'], hold = r[index === 'TAIEX' ? 'tw_hold' : 'tp_hold'];
+    const period = r.signal === 'nsf_exit' ? '執行期間' + name + ' ' + LB.pct(hold) + FUND_HOLD
+      : r.exit ? displayDate(r.exit) + ' 決議退場，相隔 ' + r.held + ' 個交易日；執行期間' + name + ' ' + LB.pct(hold) + FUND_HOLD
+        : '還沒有退場決議：已過 ' + r.held + ' 個交易日，' + name + '從進場價（隔天收盤）到最新收盤 ' + LB.pct(hold);
+    return [r.note, r.value, period,
       r.pending20 ? name + '後 20 日：尚未滿 20 日' : name + '後 20 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])
         + '、後 60 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret60' : 'tp_ret60']),
-      low == null ? '' : '之後 20 日內最低收盤比進場價（隔天收盤）' + LB.pct(low),
+      low == null ? '' : '之後 20 日內最低收盤比' + (r.signal === 'nsf' ? '進場價（隔天收盤）' : '退場決議隔天的收盤 ') + LB.pct(low),
       FUND_NOTE].filter(Boolean);
   };
 
@@ -1333,7 +1340,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   type ChartEvent = Exclude<EventRow, EarlyEvent>;
   const chartEventName = (event: ChartEvent, index: Market) => event.signal === 'drop'
     ? '大跌段 ' + dropLabel(event, index) + (index === 'TPEx' && event.tp_depth != null ? '（櫃買同期）' : '')
-    : event.signal === 'nsf' || event.signal === 'ref' ? event.name : LB.SHORT[event.signal] || event.name;
+    : event.signal === 'nsf' || event.signal === 'nsf_exit' || event.signal === 'ref' ? event.name : LB.SHORT[event.signal] || event.name;
   const chartEventKey = (event: ChartEvent) => event.date + ',' + event.signal;
   const chartEvents = (chart: HTMLElement, marks: readonly ChartEvent[], index: Market, hasDay: (date: string) => boolean,
     viewDay: (date: string) => void) => {
@@ -1360,7 +1367,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = chartEventName(event, index);
-      const summary = event.signal === 'drop' ? dropDetail(event) : event.signal === 'nsf' ? fundDetail(event, index) : event.signal === 'ref' ? legacyDetail(event) : [
+      const summary = event.signal === 'drop' ? dropDetail(event) : event.signal === 'nsf' || event.signal === 'nsf_exit' ? fundDetail(event, index)
+        : event.signal === 'ref' ? legacyDetail(event) : [
         event.value,
         (index === 'TAIEX' ? '加權' : '櫃買') + '後 20 日 ' + (event.pending20 ? '尚未滿 20 日' : LB.pct(event[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])),
         ...LB.evLines(event, !evidence),
@@ -1376,7 +1384,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         actions.append(day);
       }
       info.append(actions);
-      if (event.signal === 'drop' || event.signal === 'nsf' || event.signal === 'ref') return;   // 這三種沒有回測的事件明細
+      if (event.signal === 'nsf' || event.signal === 'nsf_exit') {
+        const table = document.createElement('a'); table.className = 'lb-row-link'; table.textContent = '看每次進場與退場後的報酬';
+        table.href = sectionUrl('lb-nsf', {}).href;
+        actions.append(table);
+        return;
+      }
+      if (event.signal === 'drop' || event.signal === 'ref') return;   // 這兩種沒有回測的事件明細
       const signal = event.signal;
       const link = document.createElement('a'); link.className = 'lb-row-link'; link.textContent = '看這筆事件明細';
       link.href = sectionUrl('lb-events', { signal, event: event.date, index }).href;
@@ -1454,7 +1468,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const shared = restoreSharedRange('chart', rows, indexRange);
     const last = rows.at(-1)?.t;
     const back = last ? {
-      all: null, '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1),
+      all: null, '10y': d3.utcYear.offset(last, -10), '5y': d3.utcYear.offset(last, -5), '3y': d3.utcYear.offset(last, -3), '1y': d3.utcYear.offset(last, -1),
       '6m': d3.utcMonth.offset(last, -6), '3m': d3.utcMonth.offset(last, -3), '1m': d3.utcMonth.offset(last, -1),
     }[LB.range] : null;
     if (back && !LB.zMain) rows = rows.filter((r) => r.t >= back);
@@ -1577,7 +1591,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const idxOf = new Map(rows.map((r, i) => [r.date, i]));
     const ORD = { thermo90: 0, thermo95: 1, dual: 2 };   // 後畫的蓋在上面：雙重確認最上層
     const ev = e.data.flatMap((r) => {
-      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref' || r.signal === 'early') return [];
+      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'nsf_exit' || r.signal === 'ref' || r.signal === 'early') return [];
       const signal = r.signal, price = r[ckey], day = idxOf.get(r.date);
       return isOption(['thermo90', 'thermo95', 'dual'], signal) && day != null && price != null
         ? [{ ...r, signal, price, day }] : [];
@@ -1589,22 +1603,34 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const mid = rows[Math.round(((idxOf.get(event.start) ?? 0) + day) / 2)];   // 最低點旁放不下時，改標在這段的中間
       return [{ event, day, x: x(LB.parse(event.end)), y: y(price), radius: 4, alternates: [{ x: x(mid.t), y: y(mid.price) }] }];
     });
-    // 國安基金決議進場日：頂端一顆小菱形（ink 色），點線連到當天收盤。標在頂端是因為它都出現在大跌、價格線偏低的時候，
-    // 也不會蓋住同一天本站的燈號（例如同一天的雙重確認或溫度標記）
+    // 國安基金決議進場與退場日：頂端一顆小菱形（ink 色；進場實心、退場空心），點線連到當天收盤。標在頂端是因為進場都出現在大跌、
+    // 價格線偏低的時候，也不會蓋住同一天本站的燈號（例如同一天的雙重確認或溫度標記）。
+    // 同一次的進場到退場（執行期間）在菱形的高度連一條細線，還沒退場的畫到最新交易日；進場或退場在範圍外時從圖的邊緣畫起
     const FUND_Y = 34;   // 菱形中心；旁邊的標籤方框上緣要在圖的上界（20）以下
     const funds = e.data.flatMap((r) => {
-      if (r.signal !== 'nsf') return [];
+      if (r.signal !== 'nsf' && r.signal !== 'nsf_exit') return [];
       const day = idxOf.get(r.date), price = r[ckey];
       return day == null || price == null ? [] : [{ event: r, day, x: x(LB.parse(r.date)), y: y(price) }];
+    });
+    const latest = full[full.length - 1].date;
+    const fundSpans = e.data.flatMap((r) => {
+      if (r.signal !== 'nsf') return [];
+      const end = r.exit ?? latest;
+      return end < rows[0].date || r.date > rows[lastRow].date ? [] : [{ x1: x(LB.parse(r.date)), x2: x(LB.parse(end)) }];
     });
     const fundG = svg.append('g').attr('aria-hidden', 'true');
     const fundProbe = fundG.append('text').attr('class', 'lb-chart-label').attr('data-manual', '').text('國安基金');
     const fundW = fundProbe.node()?.getComputedTextLength() || 44;
     fundProbe.remove();
+    fundSpans.forEach((span) => fundG.append('line').attr('class', 'lb-fund-span').attr('x1', span.x1).attr('x2', span.x2).attr('y1', FUND_Y).attr('y2', FUND_Y));
     funds.forEach((f) => {
       fundG.append('line').attr('class', 'lb-fund-line').attr('x1', f.x).attr('x2', f.x).attr('y1', FUND_Y + 5).attr('y2', f.y);
-      fundG.append('path').attr('class', 'lb-fund').attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
+      fundG.append('path').attr('class', f.event.signal === 'nsf' ? 'lb-fund' : 'lb-fund lb-fund--exit')
+        .attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
     });
+    // 退場的標籤：同一次的進場也在圖上時只寫「退場」（細線連著「國安基金」），不在圖上時寫完整
+    const fundLabel = (f: typeof funds[number]) => f.event.signal === 'nsf' ? '國安基金'
+      : funds.some((other) => other.event.signal === 'nsf' && other.event.n === f.event.n) ? '退場' : '國安基金退場';
     // 試算溫度（2015/1/5–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
     // 2026/12/3 起從 2019/3 畫起（站長覺得線在 2020/3/19 突然出現很突兀）；2020/3/19 以前創作文都是 0 篇，線只反映畢業文、最高 50。
     // 12/5 起畫到回測起點（站長覺得 2015–2019/2 的溫度區整段空白、讀者沒東西看）：2019/3 以前的畢業文用備份網站的篇數，這段不會亮燈。
@@ -1651,8 +1677,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
       // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
-      ...funds.map((f) => ({ x: f.x + 12 + fundW / 2, y: FUND_Y + 4, day: f.day + 0.5, text: '國安基金', priority: 1, manual: true, offsets: [0], right: W - 2,
-        alternates: [{ x: f.x - 12 - fundW / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] })),
+      // 退場的標籤寬度不同，左右位置照字數估（每個字約 11px，同 lb-chart-label 的字級）
+      ...funds.map((f) => {
+        const text = fundLabel(f), w = text === '國安基金' ? fundW : fundW / 4 * text.length;
+        return { x: f.x + 12 + w / 2, y: FUND_Y + 4, day: f.day + 0.5, text, priority: f.event.signal === 'nsf' ? 1 : 2, manual: true, offsets: [0], right: W - 2,
+          alternates: [{ x: f.x - 12 - w / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] };
+      }),
     ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
     rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
     // 燈號列：每列一個燈。這個燈第一次能亮燈以前（daily.json 的 since：PTT 的燈 2019/3、違約交割 2020/2、創作文 2020/3、雙重確認 2021/3）
@@ -2057,7 +2087,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (e.status !== 'ok') { const p = document.createElement('p'); p.className = 'lb-err'; p.textContent = '事件資料載入失敗。'; el.append(p); return; }
     const side = el.dataset.side, sigs = orderOf(side), f = LB.ix === 'TAIEX' ? 'tw_ext' : 'tp_ext';
     const pts = e.data.flatMap((r) => {
-      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'ref' || r.signal === 'early' || !sigs.includes(r.signal)) return [];   // 參考事件不算進回測
+      if (r.signal === 'drop' || r.signal === 'nsf' || r.signal === 'nsf_exit' || r.signal === 'ref' || r.signal === 'early' || !sigs.includes(r.signal)) return [];   // 參考事件不算進回測
       const offset = r[f];
       return offset == null ? [] : [{ ...r, offset }];
     });
@@ -2111,6 +2141,55 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       writeCells(tr, headers, [[r.name], [r.ext_median == null ? '—' : (r.ext_median > 0 ? '+' : '') + r.ext_median], [LB.within5(r)], [share(r.ext_after, r.ext_n)],
         [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)], [share(r.further_big, r.further_n)], [LB.pct(r.off_ext), r.off_ext]]);
     });
+  });
+
+  // 從首頁連到 #lb-nsf 時，上面的回測表與圖載入後會把這段往下推：表格畫好後把標題捲到畫面上方，
+  // 版面再變動就再捲一次，直到使用者自己捲動或按鍵（同 revealLinkedSection），8 秒後停止
+  let nsfArrival = location.hash === '#lb-nsf';
+  const revealNsf = (heading: HTMLElement) => {
+    if (!nsfArrival) return;
+    nsfArrival = false;
+    const arrival = new AbortController();
+    for (const type of ['pointerdown', 'wheel', 'keydown']) {
+      window.addEventListener(type, () => arrival.abort(), { once: true, passive: true, signal: arrival.signal });
+    }
+    const reveal = () => { if (!arrival.signal.aborted && location.hash === '#lb-nsf') heading.scrollIntoView(); };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(heading.closest('section') ?? heading);
+    const timeout = window.setTimeout(() => arrival.abort(), 8000);
+    arrival.signal.addEventListener('abort', () => { observer.disconnect(); clearTimeout(timeout); }, { once: true });
+    requestAnimationFrame(reveal);
+  };
+  // 回測頁落底訊號分段的「對照：國安基金進場與退場」（#lb-nsf）：每次一列，決議進場、退場之後的報酬，跟分段上方的指數選單走
+  dash.draw('nsf-body', (element) => {
+    const el = requireElement(element, HTMLTableSectionElement);
+    const e = dash.data('events'); el.replaceChildren();
+    const indexName = document.querySelector('[data-nsf-index]');
+    if (indexName) indexName.textContent = LB.ix === 'TAIEX' ? '加權指數' : '櫃買指數';
+    if (e.status !== 'ok') return;
+    const headers = requireElement(el.closest('table')?.tHead, HTMLTableSectionElement).rows[0].cells;
+    const tw = LB.ix === 'TAIEX';
+    const ret = (r: FundEvent | undefined, h: 20 | 60) => {
+      const value = r == null ? null : tw ? (h === 20 ? r.tw_ret20 : r.tw_ret60) : (h === 20 ? r.tp_ret20 : r.tp_ret60);
+      return [LB.pct(value), value] as Cell;
+    };
+    const low = (r: FundEvent | undefined): Cell => {
+      const value = r == null ? null : tw ? r.tw_further : r.tp_further;
+      return [LB.pct(value), value];
+    };
+    const exits = new Map(e.data.flatMap((r) => r.signal === 'nsf_exit' ? [[r.n, r] as const] : []));
+    for (const r of e.data) {
+      if (r.signal !== 'nsf') continue;
+      const out = exits.get(r.n), hold = tw ? r.tw_hold : r.tp_hold;
+      const tr = el.insertRow(); tr.dataset.key = 'nsf,' + r.date;
+      writeCells(tr, headers, [
+        [displayDate(r.date), null, '第 ' + r.n + ' 次'], ret(r, 20), ret(r, 60), low(r),
+        [out ? displayDate(out.date) : '還沒退場'], [String(r.held), null, out ? undefined : '至今'],
+        [LB.pct(hold), hold, out ? undefined : '至今'], ret(out, 20), ret(out, 60), low(out),
+      ]);
+    }
+    const heading = document.getElementById('lb-nsf');
+    if (heading) revealNsf(heading);
   });
 
   // 事件明細與 PTT 文章

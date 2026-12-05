@@ -5,7 +5,7 @@ export type PageId = typeof pageIds[number];
 
 // 區段在哪一頁；沒列出的都在首頁。scripts/build_site.py 的 LEGACY_SECTIONS 用同一份對照，把舊的單頁連結導到新頁面。
 const sectionPages: Partial<Record<string, PageId>> = {
-  'lb-levels-sec': 'backtest', 'lb-bottom': 'backtest', 'lb-top': 'backtest', 'lb-warn': 'backtest', 'lb-events': 'backtest',
+  'lb-levels-sec': 'backtest', 'lb-bottom': 'backtest', 'lb-nsf': 'backtest', 'lb-top': 'backtest', 'lb-warn': 'backtest', 'lb-events': 'backtest',
   'lb-posts': 'posts', 'lb-notes': 'method',
 };
 

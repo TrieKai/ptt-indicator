@@ -249,7 +249,7 @@
   .lb-tabs .lamp { --ls: 11px; }
   .lb-tabs-sep { flex: none; width: 1px; margin: 12px 6px 13px; background: var(--rule); }
   /* 捲到回測的某一段時，分段列（44px）和上方一點頁首留在畫面上 */
-  .lb-tabbar + .lb-main > .lb-sec { scroll-margin-top: 56px; }
+  .lb-tabbar + .lb-main > .lb-sec, .lb-tabbar + .lb-main #lb-nsf { scroll-margin-top: 56px; }
   .lb-deflist { margin: 0; padding-left: 1.2em; max-width: 46em; color: var(--ink-2); line-height: 1.8; }
   .lb-deflist li + li { margin-top: 8px; }
   .lb-deflist li::marker { color: var(--ink-3); }
@@ -444,8 +444,11 @@
   .lb-chart .lb-drop-low { fill: var(--ink-3); }
   .lb-drop-key { display: inline-block; width: 14px; height: 10px; background: var(--drop); border: 1px solid var(--rule); border-radius: 0; box-sizing: border-box; }
   .lb-chart .lb-fund { fill: var(--ink); stroke: var(--color-bg); stroke-width: 1; }
+  .lb-chart .lb-fund.lb-fund--exit { fill: var(--color-bg); stroke: var(--ink); stroke-width: 1.5; }   /* 決議退場：空心 */
   .lb-chart .lb-fund-line { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+  .lb-chart .lb-fund-span { stroke: var(--ink-3); stroke-width: 1; }   /* 進場到退場的執行期間 */
   .lb-fund-key { display: inline-block; width: 8px; height: 8px; margin: 0 2px; background: var(--ink); transform: rotate(45deg); }
+  .lb-fund-key.lb-fund-key--exit { background: none; border: 1.5px solid var(--ink); box-sizing: border-box; }
   /* 只當參考的標記（試算溫度、備份網站的畢業文）一律用座標軸的淺灰，比計入回測的藍色標記退後一層，不搶眼 */
   .lb-chart .lb-legacy-line { fill: none; stroke: var(--cds-chart-axis); stroke-width: 1.2; }
   .lb-chart .lb-legacy-mark { fill: var(--panel); stroke: var(--cds-chart-axis); stroke-width: 1.5; }
@@ -619,7 +622,7 @@
     .lb-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
     .lb-tabs a { justify-content: center; gap: 4px; padding-inline: 4px; font-size: var(--fs-sm); }
     .lb-tabs-sep { display: none; }
-    .lb-tabbar + .lb-main > .lb-sec { scroll-margin-top: 52px; }
+    .lb-tabbar + .lb-main > .lb-sec, .lb-tabbar + .lb-main #lb-nsf { scroll-margin-top: 52px; }
     .lb-deflist { line-height: 1.75; }
     .lb-matrix-pager:not([hidden]) { display: flex; justify-content: space-between; }
     .lb-matrix-pager .lb-btn { min-height: 44px; }
