@@ -429,9 +429,15 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   };
   const versusPeers = (value: MaybeNumber, note = ''): (string | Node)[] => value == null ? ['（比較資料不足）'] :
     ['比同年、前 5 日漲跌相近的日子' + (value >= 0 ? '多 ' : '少 '), colored(Math.abs(value).toFixed(2), value), ' 個百分點（超額' + (note ? '，' + note : '') + '）'];
+  // 平均數旁邊寫出幾次贏過：雙重確認跟跌深配對比平均多 3.80 個百分點，其實 4 次只有 2 次贏過（2026/12/5 檢查時發現平均會蓋掉輸的那幾次）
+  const beatShare = (pct: MaybeNumber, n: MaybeNumber) => pct == null ? '' :
+    n != null && n > 0 && n < FEW ? n + ' 次中 ' + Math.round(pct * n / 100) + ' 次贏過' : LB.pct0(pct) + ' 贏過';
   // 跌深配對：跟距 60 日高點跌幅最接近的日子比，大跌後本來就容易反彈，這個數字扣掉了那一段
-  const versusDeep = (value: MaybeNumber): (string | Node)[] => value == null ? [] :
-    ['；跟跌得一樣深的日子比，' + (value >= 0 ? '多 ' : '少 '), colored(Math.abs(value).toFixed(2), value), ' 個百分點（跌深配對）'];
+  const versusDeep = (r: SummaryRow): (string | Node)[] => {
+    const value = r.excess_dd20, beat = beatShare(r.beat_dd20, r.beat_dd20_n);
+    return value == null ? [] : ['；跟跌得一樣深的日子比，' + (value >= 0 ? '多 ' : '少 '), colored(Math.abs(value).toFixed(2), value),
+      ' 個百分點（跌深配對' + (beat ? '，' + beat : '') + '）'];
+  };
   const deepNote = (r: SummaryRow) => r.dd_gap20 != null && r.dd_gap20 >= 3 ? '配對日跌幅平均差 ' + r.dd_gap20.toFixed(1) + ' 個百分點' : '';
   const howToRead = (section: string) => {
     const link = document.createElement('a'); link.href = sectionHref(section); link.textContent = '樣本與比較怎麼看'; return link;
@@ -1343,7 +1349,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // 畫面上不寫「舊算法」：讀者沒看過舊版，不知道指什麼（2026/12/3 站長）
   type LegacyEvent = Extract<EventRow, { signal: 'ref' }>;
   const LEGACY_NOTE = '〔創作〕分類 2020/3/19 才出現第一篇，到 2021/3/26 都還不滿 250 個交易日，算不出正式的溫度。試算溫度先把第一篇出現以前都當成 0 篇來比，剛開始只要 1 篇熱度就是 100，所以偏高。只當參考，不算進回測。';
-  const legacyDetail = (r: LegacyEvent) => [r.value, LEGACY_NOTE, ...LB.evLines(r, false)];
+  // 2020/3/19 的灰圈（試算的雙重確認）剛好是那段大跌加權的最低收盤日，看起來像抓到低點；其實是〔創作〕第一篇讓熱度算成 100（2026/12/5 檢查時補上）
+  const FIRST_CREATIVE_NOTE = '這天是〔創作〕分類的第一篇，5 日只有 1 篇，熱度就算成 100，試算才會亮燈；剛好是那段大跌加權指數的最低收盤日，不代表當時抓得到低點。';
+  const legacyDetail = (r: LegacyEvent) => [r.value, ...(r.date === CREATIVE_SINCE ? [FIRST_CREATIVE_NOTE] : []), LEGACY_NOTE, ...LB.evLines(r, false)];
 
   // 2019/3 以前的參考事件（資料與規則在 build_dashboard_data.py 的 early）：附後續報酬，但不算進回測。
   // 2026/12/5 站長決定回測延伸到 2015 年，資料不齊的部分畫灰色、只當參考（跟試算溫度一樣）
@@ -2484,8 +2492,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const h = document.createElement('b'); h.textContent = dual ? '雙重確認' : '溫度達 95';
     // 溫度 ≥95 與雙重確認用同一種寫法：原始報酬後面一定接超額與跌深配對，2021 年以來多半是多頭，只看原始報酬會以為都很好
     el.replaceChildren(h, ' 2021 年 3 月以來共 ' + r.n + ' 次' + completeCount(r) + '加權指數 20 日平均報酬 ', colored(LB.pct(r.ret20), r.ret20), '，',
-      ...versusPeers(r.excess20), ...versusDeep(r.excess_dd20),
-      '。低點在亮燈前後 5 個交易日內 ', nobr(LB.within5(r) + '。'));
+      ...versusPeers(r.excess20, beatShare(r.beat20, r.beat20_n)), ...versusDeep(r),
+      // 「低點」是亮燈前後 20 個交易日內的最低收盤，不是整段跌勢的最低點：寫清楚範圍
+      '。前後 20 個交易日的最低收盤，在亮燈前後 5 個交易日內的有 ', nobr(LB.within5(r) + '。'));
   });
 
   dash.draw('thermo-levels', (element) => {
@@ -2503,7 +2512,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         [label, null, k !== 'dual' && now_ ? '目前等級' : ''],
         backtestSampleCell(r), [LB.pct(r.ret20), r.ret20],
         [share(r.win20, r.n20)], [excessPoints(r.excess20), r.excess20],
-        [share(r.beat20, r.beat20_n)], [excessPoints(r.excess_dd20), r.excess_dd20, deepNote(r)], [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
+        // 跌深配對的平均下面寫幾次贏過（同上一欄贏過配對的寫法），平均數才不會蓋掉輸的那幾次
+        [share(r.beat20, r.beat20_n)], [excessPoints(r.excess_dd20), r.excess_dd20,
+          [r.beat_dd20 == null ? '' : '贏過 ' + share(r.beat_dd20, r.beat_dd20_n), deepNote(r)].filter(Boolean).join('；')],
+        [LB.within5(r)], [LB.pct(r.further_mean), r.further_mean, sampleNote(r.further_n)],
         [LB.pct(r.ret60), r.ret60, sampleNote(r.n60)], [excessPoints(r.excess60), r.excess60],   // 60 日的原始報酬旁邊一定要有超額，不然多頭期的數字看起來都很好
       ];
       writeCells(tr, headers, fields);

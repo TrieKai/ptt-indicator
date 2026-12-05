@@ -130,7 +130,7 @@ const summaryRow = v.object({
   since: date,   // 這個訊號的事件從哪天起算（回測總表寫在訊號名稱下）
   entry: v.picklist(['當天收盤', '隔天收盤']), n: count, ...sampleFields, ...metricFields,
   excess_dd20: maybeNumber, beat_dd20: maybeNumber, dd_gap20: maybeNumber,   // 跌深配對（20 日）
-  beat20_n: v.optional(count), beat60_n: v.optional(count),   // 贏過配對的分母（樣本不到 10 筆時比例寫成次數）
+  beat20_n: v.optional(count), beat60_n: v.optional(count), beat_dd20_n: v.optional(count),   // 贏過配對（含跌深配對）的分母（樣本不到 10 筆時比例寫成次數）
   ext_median: maybeNumber, ext_n: count, ext_within5_n: count, ext_within5: maybeNumber,
   ext_after: maybeNumber, further_mean: maybeNumber, further_n: count, further_big: maybeNumber, off_ext: maybeNumber,
 });

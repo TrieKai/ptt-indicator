@@ -461,6 +461,7 @@ def summarize(k, ix):
             row.update({"excess_dd20": r2(st.mean(dexc)) if dexc else None,
                         "beat_dd20": r2(sum((x < 0) if neg else (x > 0) for x in dexc) / len(dexc), 0) if dexc else None,
                         "dd_gap20": r2(st.mean(gaps)) if gaps else None})
+            if dexc: row["beat_dd20_n"] = len(dexc)   # 跌深配對贏過的分母（同 beat20_n）：首頁寫成「4 次中 2 次贏過」，平均數才不會蓋掉輸的那幾次
     offs = [turn_off(ix, i, max if top else min) for i in events[k]]; offs = [x for x in offs if x is not None]
     further = [ext20(ix, i, e, max if top else min) for i in events[k]]; further = [x for x in further if x is not None]
     within5 = sum(abs(x) <= 5 for x in offs)

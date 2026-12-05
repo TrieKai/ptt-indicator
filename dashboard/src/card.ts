@@ -66,7 +66,7 @@ export const text = (m: CardModel) => '鄉民恐慌溫度 ' + m.thermo.toFixed(1
 
 // 圖卡上出現的字（先載入字型的對應字集）
 const glyphs = (m: CardModel) => ['台股落底訊號回測資料日鄉民恐慌溫度/100（）≥平常留意偏恐慌極度0123456789.+-–%<>',
-  '2021 年 3 月起達 95 共次，其中已滿低點在亮燈前後 5 個交易日內。20 日平均報酬超額個百分點樣本少請保守看待',
+  '2021 年 3 月起達 95 共次，其中已滿低點在亮燈前後 5 個交易日內。20 日平均報酬超額個百分點樣本少請保守看待最收盤的有',
   dualName + dualDetail + '日一二三四五六已未同時達標近5個交易日曾亮燈畢業文創作文達門檻加權距高點跌至少藍黃＝落底偏空虛線待沒有資料收盤還公布',
   'triekai.github.io/ptt-indicator歷史統計不代表未來，也不是投資建議', m ? m.bottom.name + m.bottom.lamps.map((l) => l.label).join('') : '',
   m?.dual ? m.dual.conditions.map((c) => c.label + c.value + c.need).join('') : '',
@@ -170,7 +170,7 @@ export const draw = (canvas: HTMLCanvasElement, m: CardModel, scale: number) => 
     g.font = '400 18px ' + FONT; g.fillStyle = C.ink2;
     const cav = [
       '2021 年 3 月起達 95 共 ' + t95.n + ' 次' + done + '。',          // 分兩行：接在同一行會超過 LW，「次。」被擠成孤字
-      '低點在亮燈前後 5 個交易日內 ' + t95.low + '。',
+      '前後 20 日的最低收盤，在亮燈前後 5 日內的有 ' + t95.low + '。',   // 「低點」是前後 20 日內的最低收盤，不是整段跌勢的最低點（圖卡單獨流傳，要寫清楚）
       '20 日平均報酬 ' + t95.ret + '，超額 ' + t95.excess + ' 個百分點。',   // 同網頁：原始報酬旁邊一定附超額
       '樣本少，請保守看待。',
     ];
