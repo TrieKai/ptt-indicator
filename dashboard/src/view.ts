@@ -1046,8 +1046,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return { details, summary, evidence, input, prev, next, message, reading, shareButton, shareInput, shareStatus };
   };
   const dayPickers: Record<ChartKey, ReturnType<typeof dayPicker> | null> = { chart: document.getElementById('lb-thermo') ? dayPicker('lb-thermo') : null };
+  // 圖下方的讀數列：還沒選日期時寫操作提示，選了日期換成那天的數值（同一個位置，不另佔一行）
   const chartStatus = document.getElementById('lb-chart-status');
-  const chartReading = chartStatus?.querySelector('p');
+  const chartHint = document.getElementById('lb-chart-hint');
+  const chartReading = chartStatus?.querySelector<HTMLElement>('.lb-chart-reading');
   const chartMore = chartStatus?.querySelector('button');
   // 2021/3/29 以前沒有鄉民恐慌溫度，原因分三段（界線同 build_dashboard_data.py）：PTT_SINCE（2019/3/4）以前看板沒有留下文章，
   // 試算溫度（fear_ref）的畢業文改用備份網站的篇數；CREATIVE_SINCE（2020/3/19）以前還沒有〔創作〕文；之後創作文還不滿 250 個交易日
@@ -1064,17 +1066,26 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (row.fear != null) return '鄉民恐慌溫度 ' + row.fear.toFixed(1);
     return row.fear_ref == null ? '沒有溫度資料' : '試算溫度 ' + row.fear_ref.toFixed(1) + '（參考）';
   };
+  // 溫度是用近 5 日的創作文與畢業文篇數算的：讀值旁寫出篇數，看得出溫度為什麼升降。2019/3 以前的試算溫度只看備份網站的畢業文
+  // （例如 2018/10/11 晚上備份網站有 1 篇，過去 250 個交易日有 232 天是 0 篇，試算溫度就到 46.4）；2020/3/19 以前還沒有創作文
+  const chartPostReading = (row: DailyRow) => {
+    const gap = fearGap(row);
+    if (gap === 'noposts') return row.fear_ref == null ? '' : '近 5 日畢業文 ' + (row.l5_backup ?? 0) + ' 篇（備份網站）';
+    if (gap === 'nocreative') return '近 5 日畢業文 ' + row.l5 + ' 篇';
+    return '近 5 日創作文 ' + row.c5 + ' 篇・畢業文 ' + row.l5 + ' 篇';
+  };
 
   const showChartDay = (row: DailyRow | null, market: Market, more: (() => void) | null) => {
     if (!chartStatus || !chartReading || !chartMore) return;
-    chartStatus.hidden = !row;
+    if (chartHint) chartHint.hidden = !!row;
+    chartReading.hidden = !row;
     chartMore.hidden = !row;
     chartMore.onclick = row ? more : null;
     if (!row) { chartReading.replaceChildren(); return; }
     const day = document.createElement('b'); day.textContent = LB.dateW(LB.parse(row.date));
     const close = (market === 'TAIEX' ? '加權收盤 ' : '櫃買收盤 ') + LB.num(market === 'TAIEX' ? row.taiex : row.tpex, 2);
     const fear = chartFearReading(row);
-    chartReading.replaceChildren(day, ...[fear, close, ...(row.f_dual === 1 ? ['雙重確認達標'] : [])].map((value) => {
+    chartReading.replaceChildren(day, ...[fear, chartPostReading(row), close, ...(row.f_dual === 1 ? ['雙重確認達標'] : [])].filter(Boolean).map((value) => {
       const item = document.createElement('span'); item.textContent = value; return item;
     }));
   };
@@ -1641,6 +1652,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // 退場的標籤：同一次的進場也在圖上時只寫「退場」（細線連著「國安基金」），不在圖上時寫完整
     const fundLabel = (f: typeof funds[number]) => f.event.signal === 'nsf' ? '國安基金'
       : funds.some((other) => other.event.signal === 'nsf' && other.event.n === f.event.n) ? '退場' : '國安基金退場';
+    // 只替圖上最近的一次寫字：期間一長，「國安基金」「退場」會在頂端重複好幾組，較早的只畫菱形，意思看圖例
+    // （2026/12/5 站長覺得資訊太雜，拿掉較早幾次的字）
+    const latestFund = Math.max(...funds.map((f) => f.event.n));
+    const labeledFunds = funds.filter((f) => f.event.n === latestFund);
     // 試算溫度（2015/1/5–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
     // 2026/12/3 起從 2019/3 畫起（站長覺得線在 2020/3/19 突然出現很突兀）；2020/3/19 以前創作文都是 0 篇，線只反映畢業文、最高 50。
     // 12/5 起畫到回測起點（站長覺得 2015–2019/2 的溫度區整段空白、讀者沒東西看）：2019/3 以前的畢業文用備份網站的篇數，這段不會亮燈。
@@ -1688,7 +1703,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
       // 退場的標籤寬度不同，左右位置照字數估（每個字約 11px，同 lb-chart-label 的字級）
-      ...funds.map((f) => {
+      ...labeledFunds.map((f) => {
         const text = fundLabel(f), w = text === '國安基金' ? fundW : fundW / 4 * text.length;
         return { x: f.x + 12 + w / 2, y: FUND_Y + 4, day: f.day + 0.5, text, priority: f.event.signal === 'nsf' ? 1 : 2, manual: true, offsets: [0], right: W - 2,
           alternates: [{ x: f.x - 12 - w / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] };
@@ -1730,9 +1745,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     tip.setAttribute('aria-hidden', 'true');   // 鍵盤與輔助科技使用圖下方的選取讀值
     const tipDate = document.createElement('div'); tipDate.className = 'lb-main-tip-date';
     const tipFear = document.createElement('b');
+    const tipPosts = document.createElement('div'); tipPosts.className = 'lb-main-tip-posts';
     const tipClose = document.createElement('div');
     const tipEvent = document.createElement('div'); tipEvent.className = 'lb-main-tip-event';
-    tip.append(tipDate, tipFear, tipClose, tipEvent);
+    tip.append(tipDate, tipFear, tipPosts, tipClose, tipEvent);
     const rule = svg.append('line').attr('y1', 4).attr('y2', H - 20).style('stroke', 'var(--cds-chart-reference)').attr('opacity', 0);
     const selR = svg.append('rect').attr('y', 0).attr('height', H - 20).attr('width', 0).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.3);
     const pick = svg.append('line').attr('class', 'lb-pick').attr('y1', 4).attr('y2', H - 20);
@@ -1866,6 +1882,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         rule.attr('x1', center).attr('x2', center).attr('opacity', 1);
         tipDate.textContent = LB.dateW(r.t);
         tipFear.textContent = chartFearReading(r);
+        tipPosts.textContent = chartPostReading(r);
+        tipPosts.hidden = !tipPosts.textContent;
         tipClose.textContent = ixName + '收盤 ' + LB.num(r.price, 2);
         const eventText = event && event.signal !== 'dual' ? chartEventName(event, LB.ix) : r.f_dual === 1 ? '雙重確認達標' : '';
         tipEvent.textContent = eventText;

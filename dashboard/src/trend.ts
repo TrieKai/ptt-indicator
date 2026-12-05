@@ -183,8 +183,10 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   const resetButton = document.getElementById('lb-trend-zreset');
   const chartBox = document.getElementById('lb-trend-chart');
   const rangeLabel = document.getElementById('lb-trend-date-range');
+  // 圖下方的讀數列：還沒選日期時寫操作提示，選了日期換成那天的篇數（同首頁走勢圖）
   const daySummary = document.getElementById('lb-trend-selection');
-  const dayReading = daySummary?.querySelector('.lb-trend-reading');
+  const dayHint = document.getElementById('lb-trend-hint');
+  const dayReading = daySummary?.querySelector<HTMLElement>('.lb-trend-reading');
   const dayArticles = daySummary?.querySelector('a');
   const dayBackup = make('div', 'lb-trend-backup');   // 備份網站的日子：說明與那 5 日的文章
   dayBackup.hidden = true;
@@ -224,7 +226,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   }
   const showDay = (row: TrendRow | undefined) => {
     if (!daySummary || !dayReading || !dayArticles) return;
-    daySummary.hidden = !row;
+    if (dayHint) dayHint.hidden = !!row;
+    dayReading.hidden = !row;
     // 首頁走勢圖的文章從 2019/3 起：備份網站的日子改在這裡列出那 5 日的文章
     dayArticles.hidden = !row || row.backup || (row.l5 == null && row.c5 == null);
     dayBackup.hidden = !row?.backup;

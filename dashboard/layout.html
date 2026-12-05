@@ -421,14 +421,15 @@
   /* 走勢圖：上下滑照常捲動頁面，雙指與左右拖動交給圖表（chart-touch.ts） */
   #lb-main-chart, #lb-trend-chart { touch-action: pan-y; }
   :is(#lb-main-chart, #lb-trend-chart) svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .lb-chart-hint { margin-top: -4px; }
-  #lb-thermo .lb-chart-hint { margin-top: 0; font-size: var(--fs-cap); }
   .lb-chart-legend { border-top: 1px solid var(--rule); padding-top: 10px; }
-  .lb-chart-legend > span:not(#lb-chart-legacy, #lb-chart-early) { white-space: nowrap; }
+  .lb-chart-legend > span:not(#lb-chart-early) { white-space: nowrap; }
   .lb-chart-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
   .lb-chart-flow > .lb-chart { grid-row: 1; }
+  /* 圖下方的讀數列：還沒選日期時寫操作提示（.lb-chart-hint），選了日期換成那天的數值，都在同一個位置 */
   .lb-chart-selection:not([hidden]) { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-block: 1px solid var(--rule); padding-block: 5px; margin-block: 8px 2px; }
-  .lb-chart-selection .lb-cap { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+  .lb-chart-selection .lb-cap { margin: 0; }
+  .lb-chart-selection .lb-cap:not(.lb-chart-hint) { display: flex; flex-wrap: wrap; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+  .lb-chart-selection .lb-cap[hidden] { display: none; }
   .lb-chart-selection .lb-cap > * { white-space: nowrap; }
   .lb-chart-selection b { color: var(--ink); }
   .lb-chart-selection .lb-btn:not([hidden]) { min-height: 44px; }
@@ -469,7 +470,7 @@
   .lb-tip b { font-weight: 700; }
   .lb-chart > .lb-tip { max-width: min(280px, 100%); box-sizing: border-box; }
   :is(#lb-main-chart, #lb-trend-chart) > .lb-tip { inline-size: max-content; max-inline-size: min(220px, 100%); font-variant-numeric: tabular-nums; }
-  .lb-main-tip-date { color: var(--ink-2); }
+  .lb-main-tip-date, .lb-main-tip-posts { color: var(--ink-2); }
   .lb-main-tip-event { margin-top: 4px; color: var(--ink-2); }
   .lb-tip div { text-wrap: pretty; }
   .lb-tip--fixed { position: fixed; z-index: 20; }

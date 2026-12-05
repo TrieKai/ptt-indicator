@@ -32,16 +32,16 @@
       <div class="lb-legend">
         <span><i class="lb-trend-key lb-trend-key--loss" aria-hidden="true"></i>畢業／虧損文</span>
         <span><i class="lb-trend-key lb-trend-key--dash" aria-hidden="true"></i>2 篇</span>
-        <span id="lb-trend-legacy" hidden><i class="lb-trend-key lb-trend-key--ref" aria-hidden="true"></i><span>2019/3 以前的畢業文（主要取自備份網站，<span class="lb-nobr">只當參考）</span></span></span>
+        <span id="lb-trend-legacy" hidden><i class="lb-trend-key lb-trend-key--ref" aria-hidden="true"></i>2019/3 以前的畢業文（只當參考）</span>
         <span><i class="lb-trend-key lb-trend-key--creative" aria-hidden="true"></i>創作文</span>
         <span><i class="lb-trend-key lb-trend-key--band" aria-hidden="true"></i>創作文的平常範圍</span>
-        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段（加權比 60 日高點跌 ≥10%）</span>
+        <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段</span>
       </div>
-      <p class="lb-cap lb-chart-hint" id="lb-trend-hint">點圖選日期。<span class="lb-hint-touch">雙指縮放，左右拖動。</span><span class="lb-hint-mouse">拖曳可放大。</span><span class="lb-sr">用左右方向鍵選日期，按 Enter 看這 5 日文章。</span></p>
       <div class="lb-chart-flow">
         <div class="lb-chart dash-skeleton" id="lb-trend-chart" role="group" aria-label="篇數走勢交易日" data-draw="trend-chart" data-source="daily events history" aria-describedby="lb-trend-hint"></div>
-        <div class="lb-chart-selection lb-trend-selection" id="lb-trend-selection" hidden>
-          <div class="lb-trend-reading" role="status"></div>
+        <div class="lb-chart-selection lb-trend-selection" id="lb-trend-selection">
+          <p class="lb-cap lb-chart-hint" id="lb-trend-hint">點圖選日期。<span class="lb-hint-touch">雙指縮放，左右拖動。</span><span class="lb-hint-mouse">拖曳可放大。</span><span class="lb-sr">用左右方向鍵選日期，按 Enter 看這 5 日文章。</span></p>
+          <div class="lb-trend-reading" role="status" hidden></div>
           <a class="lb-btn" hidden>看這 5 日文章</a>
         </div>
       </div>
