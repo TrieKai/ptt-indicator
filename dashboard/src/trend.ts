@@ -253,7 +253,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const rows = trendRows(d.data);
     const last = rows[rows.length - 1], prev = rows[rows.length - 6];
     // 大數字是近 5 個交易日；比較用的是再往前的 5 個交易日，寫出日期免得以為是同一段
-    const prevSpan = prev && rows.length >= 10 ? '再前 5 個交易日（' + md(rows[rows.length - 10].date) + '–' + md(prev.date) + '）' : '再前 5 個交易日 ';
+    const prevRange = prev && rows.length >= 10 ? '（' + md(rows[rows.length - 10].date) + '–' + md(prev.date) + '）' : '';
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     // 每格：標題、數字（篇數旁是多不多的標籤，跟首頁溫度旁的等級一樣）、幾行說明。加權只當對照，數字小一級
@@ -278,6 +278,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     // 數字和單位、括號裡的說明不拆行：窄欄時在詞與詞之間換行
     const nobr = (text: string) => make('span', 'lb-nobr', text);
     const line = (...parts: (string | Node)[]) => { const p = make('p'); p.append(...parts); return p; };
+    // 篇數緊跟在「再前 5 個交易日」後面，日期放最後：手機上換行時換在日期前，不會只剩篇數掉到下一行
+    const prevLine = (n: number) => line('再前 5 個交易日 ', nobr(n + ' 篇'), ...(prevRange ? [nobr(prevRange)] : []));
 
     // 畢業文：過去一年大多是 0 篇，所以 0 篇就是平常；LOSS_LINE 是畢業文燈號與雙重確認的門檻
     const l5 = last.l5 ?? 0;
@@ -285,7 +287,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const lossDays = year.filter((r) => (r.l5 ?? 0) >= LOSS_LINE).length;
     cell('畢業／虧損文', String(last.l5 ?? '—'), '篇', last.l5 == null ? null
       : { text: l5 >= LOSS_LINE ? '達 ' + LOSS_LINE + ' 篇' : l5 > 0 ? '未達 ' + LOSS_LINE + ' 篇' : '平常', high: l5 >= LOSS_LINE }, [
-      ...(prev?.l5 != null ? [prevSpan + prev.l5 + ' 篇'] : []),
+      ...(prev?.l5 != null ? [prevLine(prev.l5)] : []),
       line('過去一年：', nobr(zeroDays + ' 天 0 篇'), '、', nobr(lossDays + ' 天達 ' + LOSS_LINE + ' 篇')),
       postsLink('loss', '看這幾天的畢業文'),
     ]);
@@ -296,7 +298,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const top = year.reduce((best, r) => (r.c5 ?? 0) > (best.c5 ?? 0) ? r : best, year[0]);
     cell('創作文', String(last.c5 ?? '—'), '篇', !band || last.c5 == null ? null
       : { text: c5 > band[1] ? '比平常多' : c5 >= band[0] ? '平常' : '比平常少', high: c5 > band[1] }, [
-      ...(prev?.c5 != null ? [prevSpan + prev.c5 + ' 篇'] : []),
+      ...(prev?.c5 != null ? [prevLine(prev.c5)] : []),
       ...(band ? [line('平常 ', nobr(band[0] + '–' + band[1] + ' 篇'), nobr('（過去一年中間八成）'))] : []),
       ...(top?.c5 ? [line('過去一年最多 ', nobr(top.c5 + ' 篇（' + md(top.date) + '）'))] : []),
       postsLink('creative', '看這幾天的創作文'),

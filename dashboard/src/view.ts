@@ -1307,13 +1307,22 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   type FundEvent = Extract<EventRow, { signal: 'nsf' | 'nsf_exit' }>;
   const FUND_NOTE = '決議日依財政部新聞稿與公開報導整理，只當對照，不是本站的訊號，也不算進回測。';
   const FUND_HOLD = '（進場、退場決議各自隔天的收盤相比）';
+  // 說明句最後的 2–4 個中文字（含句末標點）不拆開：手機上不會只剩一個字掉到最後一行（孤字），例如「…20 個交易／日」
+  const keepLineEnd = (line: string): (string | Node)[] => {
+    const m = /^([\s\S]*?)([\p{Script=Han}\p{P}]{2,4})$/u.exec(line);
+    if (!m || !m[1]) return [line];
+    const tail = document.createElement('span'); tail.className = 'lb-nobr'; tail.textContent = m[2];
+    return [m[1], tail];
+  };
   const fundDetail = (r: FundEvent, index: Market) => {
     const name = index === 'TAIEX' ? '加權' : '櫃買', low = r[index === 'TAIEX' ? 'tw_further' : 'tp_further'], hold = r[index === 'TAIEX' ? 'tw_hold' : 'tp_hold'];
     const period = r.signal === 'nsf_exit' ? '執行期間' + name + ' ' + LB.pct(hold) + FUND_HOLD
       : r.exit ? displayDate(r.exit) + ' 決議退場，相隔 ' + r.held + ' 個交易日；執行期間' + name + ' ' + LB.pct(hold) + FUND_HOLD
-        : '還沒有退場決議：已過 ' + r.held + ' 個交易日，' + name + '從進場價（隔天收盤）到最新收盤 ' + LB.pct(hold);
+        : '還沒有退場決議：決議後已過 ' + r.held + ' 個交易日，' + name + '從進場價（隔天收盤）到最新收盤 ' + LB.pct(hold);
     return [r.note, r.value, period,
-      r.pending20 ? name + '後 20 日：尚未滿 20 日' : name + '後 20 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])
+      // 「決議後已過 20 個交易日」時，從進場價（隔天收盤）算才 19 日：寫出起算點，免得兩行看起來互相矛盾
+      r.pending20 ? name + '後 20 日：' + (r.signal === 'nsf' ? '進場價（隔天收盤）' : '退場決議隔天的收盤') + '之後還不滿 20 個交易日'
+        : name + '後 20 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret20' : 'tp_ret20'])
         + '、後 60 日 ' + LB.pct(r[index === 'TAIEX' ? 'tw_ret60' : 'tp_ret60']),
       low == null ? '' : '之後 20 日內最低收盤比' + (r.signal === 'nsf' ? '進場價（隔天收盤）' : '退場決議隔天的收盤 ') + LB.pct(low),
       FUND_NOTE].filter(Boolean);
@@ -1375,7 +1384,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         ...LB.evLines(event, !evidence),
       ].filter(Boolean);
       info.replaceChildren(title, ...summary.map((line) => {
-        const p = document.createElement('p'); p.className = 'lb-cap'; p.textContent = line; return p;
+        const p = document.createElement('p'); p.className = 'lb-cap'; p.append(...keepLineEnd(line)); return p;
       }));
       if (evidence) info.append(evidence);
       const actions = document.createElement('div'); actions.className = 'lb-bar lb-chart-event-actions';
