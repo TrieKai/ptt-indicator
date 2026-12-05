@@ -138,7 +138,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     num: (x: MaybeNumber, d?: number) => x == null ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }),
     cls: (x: number) => x == null ? '' : x > 0 ? 'lb-up' : x < 0 ? 'lb-down' : '',
     done: (el: HTMLElement) => el.classList.remove('dash-skeleton'),
-    evLabel: (r: EventRow) => (r.themes ? r.themes.split('、')[0].replace(/×\d+$/, '') : ''),
     titles: (r: EventRow) => (r.loss_titles == null || r.loss_titles === '' ? [] : Array.isArray(r.loss_titles) ? r.loss_titles : String(r.loss_titles).split('｜')).filter(Boolean),
     evLines: (r: EventRow, includeTitles = true) => [r.note ? '事件：' + r.note : '', r.themes ? '標題主題：' + r.themes : '', includeTitles && LB.titles(r).length ? '畢業文：' + LB.titles(r).slice(0, 2).join('、') : ''].filter(Boolean),
     // 在圖上畫一顆燈：s = 'on' 實心、'recent' 外圈加內點、'off' 空心
@@ -1706,7 +1705,6 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     temperatureMarkers.forEach((mark) => LB.lampSvg(mk, mark.x, mark.y, 5, 'var(--lamp-blue)', 'on'));
     drawChartLabels(svg, [
       ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event, LB.ix), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
-      ...signalMarkers.map(({ event, x, y }) => ({ x, y, day: event.day, text: LB.evLabel(event), priority: 4 + (2 - ORD[event.signal]), manual: false })),
       // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
       // 退場的標籤寬度不同，左右位置照字數估（每個字約 11px，同 lb-chart-label 的字級）
