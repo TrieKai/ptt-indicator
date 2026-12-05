@@ -24,7 +24,7 @@ PAGES = [
     ("index", "", None,
      None),
     ("backtest", "backtest/", "回測",
-     "鄉民恐慌溫度、落底訊號、過熱訊號與偏空警示亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，以及每一次事件的明細。回測期間 2019 年起（恐慌溫度與雙重確認 2021 年 3 月起），樣本少，請保守看待。"),
+     "鄉民恐慌溫度、落底訊號、過熱訊號與偏空警示亮燈後，加權指數與櫃買指數 5、20、60 個交易日的報酬，以及每一次事件的明細。回測期間 2015 年起（PTT 訊號與分數 2019 年 3 月起，恐慌溫度與雙重確認 2021 年 3 月起），樣本少，請保守看待。"),
     ("trend", "trend/", "畢業文與創作文趨勢",
      "PTT 股票版畢業／虧損文與創作文近 5 個交易日的篇數走勢，跟平常和過去幾次大跌時比較。"),
     ("posts", "posts/", "PTT 文章",
@@ -88,6 +88,10 @@ e = lambda x: html.escape(x, quote=True)
 def seed_today(page):
     thermo = st["thermo"]
     date = lambda value: value.replace("-", "/") if value else "無"
+    def span(start, end):   # 一波亮燈的期間（同 view.ts 的 LB.span）：開頭是事件明細記的那天，結尾是最後亮燈的那天
+        if not end: return "無"
+        b, z = date(start), date(end)
+        return z if not start or start >= end else b + "–" + (z[5:] if b[:4] == z[:4] else z)
     stamp = "收盤資料日 " + date(thermo["asof"])
     if thermo.get("ptt_asof"):
         stamp += "・PTT 最新發文 " + date(thermo["ptt_asof"][5:])
@@ -119,13 +123,13 @@ def seed_today(page):
         "thermo-scale": scale,
         "thermo-c5": str(thermo["c5"]),
         "thermo-l5": str(thermo["l5"]),
-        "thermo-asof": e("上次 ≥95：" + date(thermo["last_lit"])),
+        "thermo-asof": e("上次 ≥95：" + span(thermo.get("last_event"), thermo["last_lit"])),
         "dual-pill": dual_today,
         "dual-recent": dual_recent,
         "dual-l5": str(dual["l5"]),
         "dual-ch": f'{dual["creative_heat"]:.1f}',
         "dual-dd": f'{dual["dd60"]:.2f}%',
-        "dual-last": "上次達標 " + date(dual["last_lit"]),
+        "dual-last": e("上次達標 " + span(dual.get("last_event"), dual["last_lit"])),
         **{f"dual-check-{key}": "達標" if passed else "未達標" for key, passed in dual.get("checks", {}).items()},
         "sc-score": str(st["score"]["value"]),
         "asof-day": e(short_day(thermo["asof"])),

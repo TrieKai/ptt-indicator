@@ -4,7 +4,7 @@
 
 ## 專案
 
-公開、非商業的儀表板「台股落底訊號回測」：PTT 股票版的畢業文與創作文 → 鄉民恐慌溫度（0–100），加上市場數據的燈號與 2019 年以來的回測。網址 <https://triekai.github.io/ptt-indicator/>，從 `main` 部署到 GitHub Pages。
+公開、非商業的儀表板「台股落底訊號回測」：PTT 股票版的畢業文與創作文 → 鄉民恐慌溫度（0–100），加上市場數據的燈號與 2015 年以來的回測（PTT 的訊號 2019/3 起）。網址 <https://triekai.github.io/ptt-indicator/>，從 `main` 部署到 GitHub Pages。
 
 動手前先讀：
 
@@ -25,8 +25,9 @@
 | `dashboard/pages/*.html` | 五頁的內容：`index`（今天）、`backtest`（回測）、`trend`（PTT 趨勢）、`posts`（PTT 文章）、`method`（方法與來源），以及 `404`（找不到網址時） |
 | `dashboard/src/view.ts` | 所有區塊的繪製（`dash.draw('名稱', …)` 對應 HTML 的 `data-draw`）；區段不在這一頁就略過 |
 | `dashboard/src/pages.ts` | 區段在哪一頁、跨頁連結的網址（從頁首導覽的連結算） |
-| `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90。2015/1–2019/2 的畢業文與加權接在前面（`history.json`），畫成灰色線、只當參考 |
+| `dashboard/src/trend.ts` | PTT 趨勢頁（`trend/`）：畢業文與創作文的現在、篇數走勢、跟過去幾次比。創作文的平常範圍取過去 250 個交易日的中間八成（第 10 到第 90 百分位，最近排名法），高出平常範圍就是創作文熱度 ≥90。2015/1–2019/2 的畢業文取自備份網站（`history.json`），畫成灰色線、只當參考 |
 | `dashboard/src/backtest-tabs.ts` | 回測頁的分段：網址的 `#` 決定顯示哪一段 |
+| `dashboard/src/table-head.ts` | 回測表格的固定表頭：原本的表頭捲出畫面時，在頁首（桌機還有分段列）下方放一份複製的表頭，欄寬照原本的量、左右捲動跟著表格。表格外層可以左右捲，CSS 的 sticky 黏不到畫面，所以用複製的 |
 | `dashboard/src/chart-touch.ts` | 走勢圖的觸控手勢：雙指縮放、單指左右拖動（滑鼠框選在 `view.ts`） |
 | `dashboard/src/charts.ts` | 圖表用到的 d3 函式，打包成 `assets/charts.js`，圖表出現在畫面上時才載入；用到新的 d3 函式要加在這裡 |
 | `dashboard/src/runtime.ts` | 依區段延遲載入資料；元素的 `data-source` 決定它所在區段要抓哪些 JSON |
@@ -66,8 +67,9 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - PTT 會擋 GitHub 的主機（HTTP 403），雲端抓不到 PTT；PTT 只能由那台 Mac 抓。
 - `main` 會一直收到機器人的 commit（「PTT 文章更新」每 30 分鐘一次，還有 Actions 的資料更新）。推之前先 `git pull --rebase`。
 - 推到 `main` 而且改到 `dashboard/**` 或 `update.yml` 裡列出的腳本，就會觸發重算並部署正式網站。
-- `events.json` 除了訊號事件，還有三種特殊列：`drop`（大跌段）、`nsf`（國安基金決議進場日，依公開報導整理，只當走勢圖的對照標記）與 `ref`（試算溫度的亮燈：2019/3/4–2021/3/26 用 12/1 以前的創作文熱度算法試算時會亮的燈，實際都在 2020/3/19 以後，只畫在走勢圖，沒有報酬欄位；試算溫度在 `daily.json` 的 `fear_ref`。畫面上不寫「舊算法」，讀者沒看過舊版）。逐列處理事件的程式（例如距波段低點的分布圖）要先排除這三種，型別檢查也會提醒。國安基金再進場時，在 `build_dashboard_data.py` 的 `NSF` 加一列，出處寫在註解。
-- `history.json` 只給 PTT 趨勢頁：2015/1/5 到 2019/2 的加權收盤、畢業文 5 日篇數、那段的大跌段與計入的文章。畢業文是正式資料裡 2019/3 以前的（只有 2017/10/2 那 1 篇），加上 PTT 備份網站 pttweb.cc 的整理結果 `data/ptt_pre2019_loss.json`（靜態檔，排程不會更新；`counts` 是 true 的才計入，判斷規則同 loss-v5）。它不算進溫度、訊號、回測與 `summary.json`，改這段不用重跑回測。備份網站的文章連到 pttweb.cc，正式資料那 1 篇連到 ptt.cc（`trend.ts` 的 `backupList` 兩種都接受）。
+- `events.json` 除了訊號事件，還有四種特殊列：`drop`（大跌段）、`nsf`（國安基金決議進場日，依公開報導整理，只當走勢圖的對照標記）、`ref`（試算溫度的亮燈：2015/1/5–2021/3/26 用 12/1 以前的創作文熱度算法試算時會亮的燈，實際都在 2020/3/19 以後，只畫在走勢圖，沒有報酬欄位；試算溫度在 `daily.json` 的 `fear_ref`，2019/3 以前的畢業文用備份網站的篇數、最高 50。畫面上不寫「舊算法」，讀者沒看過舊版）與 `early`（2019/3 以前的參考事件，`of` 是原本的訊號：落底、過熱分數當時只有部分燈號有資料，畢業文取自備份網站；有報酬欄位，但不算進回測與 `summary.json`，事件明細列在回測事件後面（灰色字、標「未計入」），走勢圖的價格線上不畫（畢業文只在燈號列畫灰色短條）。逐列處理事件的程式（例如距波段低點的分布圖）要先排除這四種，型別檢查也會提醒。國安基金再進場時，在 `build_dashboard_data.py` 的 `NSF` 加一列，出處寫在註解。
+- `history.json` 給 PTT 趨勢頁：2015/1/5 到 2019/2 的加權收盤、畢業文 5 日篇數與計入的文章（那段的大跌段在 `events.json`）。畢業文是正式資料裡 2019/3 以前的（只有 2017/10/2 那 1 篇），加上 PTT 備份網站 pttweb.cc 的整理結果 `data/ptt_pre2019_loss.json`（靜態檔，排程不會更新；`counts` 是 true 的才計入，判斷規則同 loss-v5）。同一組篇數也寫進 `daily.json` 的 `l5_backup`（走勢圖燈號列的灰色畢業文，驗證時會跟這裡核對）與 `early` 的畢業文參考事件，2019/3 以前的試算溫度也用同一組文章；這些都不算進溫度、訊號、回測與 `summary.json`。備份網站的文章連到 pttweb.cc，正式資料那 1 篇連到 ptt.cc（`trend.ts` 的 `backupList` 兩種都接受）。
+- 回測期間 2015/1/5 起（`build_dashboard_data.py` 的 `SINCE`，2026/12/5 起），市場資料從 2013/1 起：門檻要過去 250 個交易日，成交金額爆量與乖離另要 120 日。回測起點以後才開始能亮的燈（PTT、違約交割、外資期貨、雙重確認），第一次能亮的日子在 `daily.json` 的 `since`，走勢圖燈號列在那之前畫虛線。
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。
 - 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
 - 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。

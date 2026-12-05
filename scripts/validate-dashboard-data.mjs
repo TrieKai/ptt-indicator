@@ -57,6 +57,13 @@ try {
   if (historyDays.at(-1) >= '2019-03-01' || historyDays.at(-1) < daily[0].date) {
     throw new Error('history: 要接到每日資料，而且停在 2019/3 PTT 正式資料以前');
   }
+  // 每日資料的 l5_backup（走勢圖燈號列的灰色畢業文）要跟 history 同一天的篇數一樣
+  const historyL5 = new Map(history.data.map((row) => [row.date, row.l5]));
+  for (const row of daily) {
+    if ((row.l5_backup ?? 0) !== (historyL5.get(row.date) ?? 0)) {
+      throw new Error(`daily: ${row.date} 的備份網站畢業文 ${row.l5_backup ?? 0} 篇，history 是 ${historyL5.get(row.date) ?? 0} 篇`);
+    }
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

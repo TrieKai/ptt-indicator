@@ -52,7 +52,7 @@ const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 type History = { rows: HistoryRow[]; posts: HistoryPost[] };
 let cached: { source: DailyRow[]; history: HistoryRow[] | undefined; rows: TrendRow[] } | undefined;
-// daily 從 2019/1/2 開始；更早的日子只有備份資料（history.json）的加權與畢業文，接在前面。daily 的 2019/3 以前也用備份資料的畢業文篇數
+// daily 從 2015/1/5 開始（2026/12/5 起，之前是 2019/1/2）；history.json 比 daily 早的日子接在前面（現在沒有）。daily 的 2019/3 以前用備份資料的畢業文篇數
 function derive(source: DailyRow[], history?: History): TrendRow[] {
   if (cached?.source === source && cached.history === history?.rows) return cached.rows;
   const creativeSince = source.find((r) => r.c5 > 0)?.date;
@@ -199,6 +199,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
   let selectedDay: string | null = null;
   let selectedKind: ArticleKind | null = null;
   let revealDay = false;
+  // 首頁「查交易日」2019/3 以前的日子連過來（?day=YYYY-MM-DD）：選那一天、放大到前後 15 個交易日，列出備份網站的文章
+  let linkedDay = new URLSearchParams(location.search).get('day');
   let lastZoom = 0;   // 剛放大完的那一下不要當成「點一下查那天」
   let cancelDrag: (() => void) | undefined;
   const setZoom = (next: [number, number] | null) => {
@@ -250,6 +252,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const rows = trendRows(d.data);
     const last = rows[rows.length - 1], prev = rows[rows.length - 6];
+    // 大數字是近 5 個交易日；比較用的是再往前的 5 個交易日，寫出日期免得以為是同一段
+    const prevSpan = prev && rows.length >= 10 ? '再前 5 個交易日（' + md(rows[rows.length - 10].date) + '–' + md(prev.date) + '）' : '再前 5 個交易日 ';
     el.classList.remove('dash-skeleton');
     el.replaceChildren();
     // 每格：標題、數字（篇數旁是多不多的標籤，跟首頁溫度旁的等級一樣）、幾行說明。加權只當對照，數字小一級
@@ -281,7 +285,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const lossDays = year.filter((r) => (r.l5 ?? 0) >= LOSS_LINE).length;
     cell('畢業／虧損文', String(last.l5 ?? '—'), '篇', last.l5 == null ? null
       : { text: l5 >= LOSS_LINE ? '達 ' + LOSS_LINE + ' 篇' : l5 > 0 ? '未達 ' + LOSS_LINE + ' 篇' : '平常', high: l5 >= LOSS_LINE }, [
-      ...(prev?.l5 != null ? ['前 5 個交易日 ' + prev.l5 + ' 篇'] : []),
+      ...(prev?.l5 != null ? [prevSpan + prev.l5 + ' 篇'] : []),
       line('過去一年：', nobr(zeroDays + ' 天 0 篇'), '、', nobr(lossDays + ' 天達 ' + LOSS_LINE + ' 篇')),
       postsLink('loss', '看這幾天的畢業文'),
     ]);
@@ -292,7 +296,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const top = year.reduce((best, r) => (r.c5 ?? 0) > (best.c5 ?? 0) ? r : best, year[0]);
     cell('創作文', String(last.c5 ?? '—'), '篇', !band || last.c5 == null ? null
       : { text: c5 > band[1] ? '比平常多' : c5 >= band[0] ? '平常' : '比平常少', high: c5 > band[1] }, [
-      ...(prev?.c5 != null ? ['前 5 個交易日 ' + prev.c5 + ' 篇'] : []),
+      ...(prev?.c5 != null ? [prevSpan + prev.c5 + ' 篇'] : []),
       ...(band ? [line('平常 ', nobr(band[0] + '–' + band[1] + ' 篇'), nobr('（過去一年中間八成）'))] : []),
       ...(top?.c5 ? [line('過去一年最多 ', nobr(top.c5 + ' 篇（' + md(top.date) + '）'))] : []),
       postsLink('creative', '看這幾天的創作文'),
@@ -311,9 +315,20 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     if (d.status !== 'ok') { failed(el, '篇數資料載入失敗。'); return; }
     const d3 = charts();
     const all = trendRows(d.data);
-    // 「全部」從資料的第一年起（備份資料沒載入時是 2019 年）
+    // 「全部」從資料的第一年起（每日資料從 2015 年起）
     const allOption = rangeSelect?.querySelector('option[value="all"]');
     if (allOption && all.length) allOption.textContent = all[0].date.slice(0, 4) + ' 年至今';
+    if (linkedDay) {
+      const position = all.findIndex((row) => row.date === linkedDay);
+      linkedDay = null;
+      if (position >= 0) {
+        selectedDay = all[position].date;
+        revealDay = true;
+        zoom = [Math.max(0, position - 15), Math.min(all.length - 1, position + 15)];
+        if (rangeSelect instanceof HTMLSelectElement) rangeSelect.value = 'custom';
+        if (resetButton) resetButton.hidden = false;
+      }
+    }
     const latestDate = all[all.length - 1]?.t;
     const back = latestDate && (lastRange === 'all' ? null : lastRange === '6m' ? d3.utcMonth.offset(latestDate, -6)
       : d3.utcYear.offset(latestDate, -(RANGE_YEARS[lastRange] ?? 1)));
@@ -410,9 +425,8 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
         .tickFormat((i) => tickLabels.get(i) ?? ''));
 
     // 大跌段（跟首頁走勢圖同一份資料）：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤，只畫在指數軌。
-    // 2019 年以前的大跌段在 history.json（同樣的算法）。事件資料載入失敗時照樣畫圖，只是沒有大跌段
-    const drops: Drop[] = [...(h.status === 'ok' ? h.drops : []),
-      ...(e.status === 'ok' ? e.data.filter((r): r is DropEvent => r.signal === 'drop') : [])]
+    // 2026/12/5 回測延伸到 2015 年以後，2015–2018 的大跌段也在 events.json。事件資料載入失敗時照樣畫圖，只是沒有大跌段
+    const drops: Drop[] = (e.status === 'ok' ? e.data.filter((r): r is DropEvent => r.signal === 'drop') : [])
       .filter((r) => r.end >= firstRow.date && r.start <= lastRow.date);
     const dropX0 = (r: Drop) => x(dayIndex.left(rows, r.start));
     const dropX1 = (r: Drop) => x(dayIndex.right(rows, r.end) - 1);
@@ -636,7 +650,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
       const ul = make('ul', 'lb-trend-bars');
       const max = Math.max(now, ...past.map(value), 1);
       const item = (row: TrendRow, v: number, current: boolean) => {
-        const li = make('li', current ? 'is-now' : '');
+        const li = make('li', current ? 'is-now' : row.backup ? 'is-ref' : '');
         const name = make('span', 'lb-trend-bar-label');
         if (current) name.append('現在（' + md(row.date) + '）');
         else {
