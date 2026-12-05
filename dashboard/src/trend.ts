@@ -18,7 +18,7 @@ type Drop = { start: string; end: string; depth: number };
 // 的資料（history.json），只當參考：跟首頁的試算溫度一樣畫灰色，不用燈號的藍色。備份資料沒載入時，畢業文從 3 月起畫
 const PTT_SINCE = '2019-03-01';
 // 正式資料裡 2019/3 以前的畢業文只有 1 篇（2017/10/2，連到 ptt.cc），其餘取自備份網站
-const BACKUP_NOTE = '2019 年 3 月以前的 PTT 原文多已刪除，這段的畢業文主要取自備份網站 pttweb.cc，只當參考，不算進溫度與回測。';
+const BACKUP_NOTE = '2019 年 3 月以前的 PTT 原文多已刪除，這段的畢業文收錄不完整，只當參考，不算進溫度與回測。';
 const RANGE_YEARS: Partial<Record<string, number>> = { '1y': 1, '3y': 3, '5y': 5, '10y': 10 };   // 期間選單：近幾年
 const LOSS_LINE = dualLoss;   // 畢業文燈號與雙重確認的畢業文門檻（2 篇）
 const PAST = 250;      // 創作文平常範圍：過去 250 個交易日，跟創作文熱度同一段
@@ -363,7 +363,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     const hasBackup = rows.some((r) => r.backup);
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
       .attr('aria-label', '加權指數（灰色區塊是大跌段）、畢業／虧損文與創作文近 5 個交易日篇數的走勢，創作文附平常範圍'
-        + (hasBackup ? '。2019 年 3 月以前的畢業文畫成灰色線，主要取自 PTT 備份網站 pttweb.cc，只當參考，不算進溫度與回測。' : ''));
+        + (hasBackup ? '。2019 年 3 月以前的畢業文畫成灰色線，收錄不完整，只當參考，不算進溫度與回測。' : ''));
     const backupKey = document.getElementById('lb-trend-legacy');
     if (backupKey) backupKey.hidden = !hasBackup;
 
@@ -674,7 +674,7 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
           name.append(date);
         }
         name.append(make('small', '', '加權距高點 ' + pct(row.dd)));
-        if (row.backup) name.append(make('small', '', '取自備份網站'));
+        if (row.backup) name.append(make('small', '', '只當參考'));
         const bar = make('span', 'lb-trend-bar');
         const fill = make('i');
         fill.style.width = (v / max * 100).toFixed(1) + '%';

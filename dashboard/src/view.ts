@@ -1058,7 +1058,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const fearGap = (row: DailyRow): FearGap | null =>
     row.fear != null ? null : row.date < PTT_SINCE ? 'noposts' : row.date < CREATIVE_SINCE ? 'nocreative' : 'young';
   const FEAR_GAP_NOTE: Record<FearGap, string> = {   // 交易日區塊寫在數字下面
-    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，看板上沒有這天的文章，算不出溫度。試算溫度的畢業文改用備份網站 pttweb.cc 的篇數（收錄不完整），那時也還沒有〔創作〕文，只反映畢業文，最高 50；只當參考，不算進回測。',
+    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，看板上沒有這天的文章，算不出溫度。試算溫度的畢業文改用另外收錄的文章（收錄不完整），那時也還沒有〔創作〕文，只反映畢業文，最高 50；只當參考，不算進回測。',
     nocreative: '〔創作〕分類 2020/3/19 才出現第一篇，這天算不出溫度。試算溫度把創作文當成 0 篇，只反映畢業文，最高 50；只當參考，不算進回測。',
     young: '〔創作〕分類 2020/3/19 才出現第一篇，要累積滿 250 個交易日才能比，溫度 2021/3/29 起才有。試算溫度先把第一篇出現以前都當成 0 篇來比，偏高；只當參考，不算進回測。',
   };
@@ -1070,7 +1070,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   // （例如 2018/10/11 晚上備份網站有 1 篇，過去 250 個交易日有 232 天是 0 篇，試算溫度就到 46.4）；2020/3/19 以前還沒有創作文
   const chartPostReading = (row: DailyRow) => {
     const gap = fearGap(row);
-    if (gap === 'noposts') return row.fear_ref == null ? '' : '近 5 日畢業文 ' + (row.l5_backup ?? 0) + ' 篇（備份網站）';
+    if (gap === 'noposts') return row.fear_ref == null ? '' : '近 5 日畢業文 ' + (row.l5_backup ?? 0) + ' 篇';
     if (gap === 'nocreative') return '近 5 日畢業文 ' + row.l5 + ' 篇';
     return '近 5 日創作文 ' + row.c5 + ' 篇・畢業文 ' + row.l5 + ' 篇';
   };
@@ -1143,14 +1143,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       const close = [market === 'TAIEX' ? '加權收盤' : '櫃買收盤', row[price]] as const;
       const candles = candleReadings(row, price);
       const gap = fearGap(row), posts = (n: number) => gap === 'noposts' ? '—' : n + ' 篇';   // 2019/2 以前沒有文章資料，不寫 0 篇
-      // 2019/2 以前的「計入溫度的 5 日文章」列備份網站的畢業文（篇數同上面的「畢業文（備份網站，參考）」，見 day-posts）
+      // 2019/2 以前看板上沒有文章：畢業文寫另外收錄的篇數並標「參考」（只算進試算溫度），創作文寫「—」；那幾篇列在「計入溫度的 5 日文章」（見 day-posts）
       const lit = LB.STRIP.filter(([signal]) => signal !== 'bigdrop' && row[`f_${signal}`] === 1).map(([, label]) => label);
       for (const [label, value] of [
         ['鄉民恐慌溫度', row.fear?.toFixed(1) ?? '—'],
         ...(row.fear_ref != null ? [['試算溫度', row.fear_ref.toFixed(1)]] : []),
         ...[close, ...(candles?.slice(0, 3) ?? [])].map(([label, value]) => [label, LB.num(value, 2)]),
-        ['畢業／虧損文（近 5 日）', posts(row.l5)], ['創作文（近 5 日）', posts(row.c5)],
-        ...(gap === 'noposts' ? [['畢業文（備份網站，參考）', (row.l5_backup ?? 0) + ' 篇']] : []),
+        ['畢業／虧損文（近 5 日）', gap === 'noposts' ? (row.l5_backup ?? 0) + ' 篇（參考）' : posts(row.l5)], ['創作文（近 5 日）', posts(row.c5)],
         ...(row.cheat == null ? [] : [['創作文熱度', row.cheat.toFixed(1)]]),
       ]) {
         const item = document.createElement('div'), term = document.createElement('dt'), data = document.createElement('dd');
@@ -1233,7 +1232,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       (window.estimated ? '（結束日暫按下一個平日估計）' : '') + '。';
     const count = { loss: window.backup ? window.row.l5_backup ?? 0 : window.row.l5, creative: window.row.c5 };
     // 2017/10/2 那篇是正式資料留下的 ptt.cc 原文，其他都取自備份網站：寫「主要」，跟 PTT 趨勢頁的說明一樣
-    if (window.backup) range.textContent += '2019 年 3 月以前的畢業文主要取自 PTT 備份網站 pttweb.cc（收錄不完整），只計入試算溫度，不算進回測。';
+    if (window.backup) range.textContent += '2019 年 3 月以前的 PTT 原文多已刪除，這段的畢業文收錄不完整，只計入試算溫度，不算進回測。';
     const filter = document.createElement('div');
     filter.className = 'lb-bar';
     filter.setAttribute('role', 'group');
@@ -1260,7 +1259,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       if (rows.length !== count[kind] || !rows.length) {
         const cap = document.createElement('p'); cap.className = 'lb-cap'; cap.setAttribute('role', 'status');
         cap.textContent = rows.length !== count[kind] ? '已留存 ' + rows.length + ' 篇明細，這段期間共計入 ' + count[kind] + ' 篇。'
-          : window.backup && kind === 'loss' ? '備份網站這段期間沒有計入試算溫度的畢業文。'
+          : window.backup && kind === 'loss' ? '這段期間沒有計入試算溫度的畢業文。'
           : '這段期間沒有計入溫度的' + articleLabels[kind] + '。';
         result.append(cap);
       }
@@ -1274,7 +1273,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     const links = (event.loss_sources || []).slice(0, 2).map(articleLink).filter(present);
     if (!links.length) return null;
     const group = document.createElement('span'); group.className = 'lb-evidence';
-    group.append((event.loss_sources || []).some((article) => article.url.includes('pttweb.cc')) ? '畢業文（備份網站）　' : '畢業文原文　');
+    group.append((event.loss_sources || []).some((article) => article.url.includes('pttweb.cc')) ? '畢業文（參考）　' : '畢業文原文　');
     links.forEach((link, i) => {
       if (i) group.append('、');
       group.append(link);
@@ -1355,7 +1354,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     combo5_3: '這 5 個燈只有外資、融資 2 個有資料。只當參考，不算進回測。',
     gcombo4: '還沒有 PTT 文章，8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數只反映市場，跟 2019/3 以後含 PTT 過熱文的分數不同。只當參考，不算進回測。',
     gcombo3: '還沒有 PTT 文章，8 個過熱燈只有 6 個有資料（PTT 過熱文與外資期貨都還沒有），分數只反映市場，跟 2019/3 以後含 PTT 過熱文的分數不同。只當參考，不算進回測。',
-    loss: 'PTT 股票版的原文多已刪除，畢業文取自備份網站 pttweb.cc，收錄不完整。只當參考，不算進回測。',
+    loss: 'PTT 股票版的原文多已刪除，這段的畢業文收錄不完整。只當參考，不算進回測。',
   };
   // 走勢圖上的事件：2019/3 以前的參考事件（early）不畫在圖上，只列在回測頁的事件明細
   type ChartEvent = Exclude<EventRow, EarlyEvent>;
@@ -1674,7 +1673,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (legacyRows.length || legacy.length) {
       if (legacyLegend) legacyLegend.hidden = false;
       const label = svg.attr('aria-label') ?? '';
-      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2021 年 3 月 26 日以前另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：2019 年 3 月以前的畢業文取自 PTT 備份網站；2020 年 3 月 19 日以前還沒有創作文，只反映畢業文，最高 50；之後創作文還不滿 250 個交易日，數字偏高。只當參考，不算進回測。');
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2021 年 3 月 26 日以前另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：2019 年 3 月以前的畢業文收錄不完整；2020 年 3 月 19 日以前還沒有創作文，只反映畢業文，最高 50；之後創作文還不滿 250 個交易日，數字偏高。只當參考，不算進回測。');
     }
     if (legacyRows.length) {
       legacyG.append('path').datum(legacyRows).attr('class', 'lb-legacy-line')
@@ -1739,7 +1738,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     if (earlyLegend) earlyLegend.hidden = !backupLit;
     if (backupLit) {
       const label = svg.attr('aria-label') ?? '';
-      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '燈號列的畢業文在 2019 年 3 月以前改用備份網站的篇數，達門檻的日子畫成灰色，只當參考，不算進回測。');
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '燈號列的畢業文在 2019 年 3 月以前收錄不完整，達門檻的日子畫成灰色，只當參考，不算進回測。');
     }
     const tip = document.createElement('div'); tip.className = 'lb-tip'; tip.hidden = true; el.append(tip);
     tip.setAttribute('aria-hidden', 'true');   // 鍵盤與輔助科技使用圖下方的選取讀值
