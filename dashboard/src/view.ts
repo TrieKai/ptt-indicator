@@ -1286,7 +1286,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return group;
   };
 
-  // 大跌段：加權比 60 日高點跌 10% 以上，灰色區塊從高點畫到最低收盤（規則與資料在 build_dashboard_data.py）
+  // 大跌段：加權比 60 日高點跌 10% 以上起算、收盤回到高點九成以上才結束，灰色區塊從高點畫到這段的最低收盤（規則與資料在 build_dashboard_data.py）
   type DropEvent = Extract<EventRow, { signal: 'drop' }>;
   const dropPct = (r: DropEvent) => r.depth.toFixed(1) + '%';
   const tpDropPct = (r: DropEvent) => r.tp_depth == null ? '' : (r.tp_depth > 0 ? '+' : '') + r.tp_depth.toFixed(1) + '%';
@@ -1301,7 +1301,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const signedPct1 = (x: number) => (x > 0 ? '+' : '') + x.toFixed(1) + '%';
   // 「查看圖上事件」用：完整列出
   const dropDetail = (r: DropEvent) => [
-    displayDate(r.start) + ' 高點到 ' + displayDate(r.end) + ' 最低收盤，共 ' + r.days + ' 個交易日，' + bothDrops(r) + (r.ongoing ? '；目前仍比 60 日高點低 10% 以上' : ''),
+    displayDate(r.start) + ' 高點到 ' + displayDate(r.end) + ' 最低收盤，共 ' + r.days + ' 個交易日，' + bothDrops(r) + (r.ongoing ? '；目前收盤仍比高點低 10% 以上' : ''),
     '最大單日跌幅：' + displayDate(r.worst_date) + ' ' + LB.pct(r.worst),
     r.foreign == null ? '' : '外資累計' + (r.foreign < 0 ? '賣超' : '買超') + '：' + money(r.foreign),
     r.margin == null ? '' : '融資金額：' + signedPct1(r.margin),
