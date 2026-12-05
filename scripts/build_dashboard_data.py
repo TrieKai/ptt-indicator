@@ -1,6 +1,7 @@
 """
 產生「台股落底訊號回測」儀表板的 JSON 資料，各為 {rows, meta}
-  daily.json    每日（2015/1/5 起）：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2019/3/4–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖）；
+  daily.json    每日（2015/1/5 起）：加權、櫃買、各訊號是否亮燈與數值、落底分數、過熱分數；2015/1/5–2021/3/26 另有試算溫度（舊算法，fear_ref，只畫在走勢圖；
+                2019/3 以前的畢業文用備份網站的篇數）；
                 2019/3 以前有備份網站畢業文的日子另有 l5_backup（只當參考）。since 是各燈號第一個能亮燈的交易日（燈號列在那之前畫成沒有資料）
   events.json   每個訊號事件：日期、當時數值、兩個指數的後續報酬、再跌／再漲幅度、距波段低點／高點天數；另有大跌段（signal = "drop"：加權比 60 日高點跌 10% 以上，從高點到最低點）、
                 國安基金決議進場日（signal = "nsf"：走勢圖的對照標記，不是訊號）、試算溫度的亮燈（signal = "ref"：同一段用舊算法試算時會亮的燈，只畫在走勢圖，不算進回測），
@@ -9,8 +10,8 @@
   status.json   最新一天每個訊號的數值、門檻、最近亮燈日
   posts.json    PTT 訊號（創作文、畢業文、過熱文）每次事件與最近 5 日的文章標題與連結；另有每個交易日計入的畢業文（event = "day-日期"）
   post_days.json 圖表查詢所需的逐日畢業文與創作文，含組成 5 日區間的交易日
-  history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤、畢業文 5 日篇數與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測）；
-                畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）
+  history.json  2015/1/5 到 PTT 正式資料開始（2019/3/4）前的加權收盤、畢業文 5 日篇數與文章（PTT 趨勢頁的參考，不算進溫度、訊號與回測；
+                2019/3 以前的試算溫度用同一組文章）；畢業文取自 PTT 備份網站 pttweb.cc（data/ptt_pre2019_loss.json）
 
 用法: python3 -I build_dashboard_data.py data out_dir
 
@@ -372,8 +373,8 @@ EARLY_SCORES = ["combo4", "combo3", "combo5_3", "gcombo4", "gcombo3"]
 early = {k: [i for i in events[k] if i < PTT_SINCE] for k in EARLY_SCORES}
 for k in EARLY_SCORES: events[k] = [i for i in events[k] if i >= PTT_SINCE]
 # 2019/3 以前的畢業文：PTT 備份網站 pttweb.cc 收錄的〔心得〕原文，照 loss-v5 判斷（data/ptt_pre2019_loss.json，2026/12/4，做法寫在檔案裡）；
-# 站內搜尋還找得到的少數幾篇（例如 2017/10/2）照舊用正式的判斷。來源與完整度都跟正式資料不同，只給參考事件、燈號列（daily 的 l5_backup）
-# 與 history.json（PTT 趨勢頁）用，不算進恐慌溫度、試算溫度、訊號與回測（l5c、loss_posts 都不動）
+# 站內搜尋還找得到的少數幾篇（例如 2017/10/2）照舊用正式的判斷。來源與完整度都跟正式資料不同，只給參考事件、燈號列（daily 的 l5_backup）、
+# history.json（PTT 趨勢頁）與 2019/3 以前的試算溫度（見下方）用，不算進恐慌溫度、訊號與回測（l5c、loss_posts 都不動）
 HIST_FILE = f"{D}/ptt_pre2019_loss.json"
 hist_end = open_cut[PTT_SINCE]                     # 這之後的文章屬於正式資料
 backup_posts = {p["id"]: p for p in loss_posts if p["ts"] < hist_end}
@@ -393,19 +394,27 @@ for i in range(start, PTT_SINCE):
 early["loss"] = ev
 
 # ---------- 試算溫度（舊算法）：只畫在走勢圖，不是訊號，不進 events 的回測、summary 與分數 ----------
-# 看板留下文章的第一個交易日（PTT_SINCE，2019/3/4）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
+# 回測起點（2015/1/5）到正式溫度開始的前一天（2021/3/26），改用 2026/12/1 以前的舊算法：
 # 分類出現前的 0 篇也當比較基準。〔創作〕分類出現（CREATIVE_SINCE，2020/3/19）以前創作文熱度都是 0，溫度只反映畢業文、最高 50；
 # 分類剛出現時只要 1 篇創作文熱度就是 100，之後這段的溫度偏高（說明見上面的 cheat）。
 # 2026/12/2 站長決定在走勢圖上標出來當參考（灰色線與灰色圈）；12/3 從 2020/3/19 往前畫到 2019/3（站長覺得線在 2020/3/19 突然出現很突兀）。
 # 畫面上叫「試算溫度」，不寫「舊算法」（讀者沒看過舊版，2026/12/3 站長）。亮燈照正式的溫度 ≥90、≥95 與雙重確認條件，事件規則同上（溫度與雙重確認每次熄燈後再亮都算）。
-# PTT_SINCE 以前沒有正式的 PTT 資料（見上方 PTT_SINCE），不畫；備份網站的畢業文太少（1 篇就讓溫度跳到快 50），也不拿來試算（2026/12/5）。
+# 12/5 回測延伸到 2015 年後，站長覺得 2015–2019/2 的溫度區整段空白、讀者沒東西看，改成也畫到回測起點。PTT_SINCE 以前看板沒有留下文章：
+# 畢業文改用備份網站的文章（上面的 backup_posts，收錄不完整；2015 年以前的也當比較基準），創作文是 0 篇（備份網站 2006–2019/3 約 10 萬篇
+# 股票版標題裡，〔創作〕只有 2013/11 一篇）。這段的畢業文很少，近 5 日有 1 篇溫度就接近 50；最高 50，不會亮燈。
+ref_lc = [0] * N                                    # 試算溫度的畢業文每日篇數：PTT_SINCE 以前用備份網站，之後同正式資料（lc）
+for p in backup_posts.values():
+    k = bucket_idx(p["ts"])
+    if 0 <= k < PTT_SINCE: ref_lc[k] += 1
+ref_lc[PTT_SINCE:] = lc[PTT_SINCE:]
+l5_ref = roll5(ref_lc)
 FEAR_SINCE = next(i for i in range(N) if fear[i] is not None)
-REF_SPAN = range(PTT_SINCE, FEAR_SINCE)
+REF_SPAN = range(start, FEAR_SINCE)
 fear_ref, cheat_ref = [None] * N, [None] * N
 for i in REF_SPAN:
-    hc_, hl_ = heat(c5c, i), heat(l5c, i)
+    hc_, hl_ = heat(c5c, i), heat(l5_ref, i)
     if hc_ is not None and hl_ is not None: cheat_ref[i], fear_ref[i] = hc_, (hc_ + hl_) / 2 * 100
-ref_lit = {"dual": lambda i: l5c[i] >= DUAL_LOSS and cheat_ref[i] >= 0.90 and dd60[i] <= DUAL_DD,
+ref_lit = {"dual": lambda i: l5_ref[i] >= DUAL_LOSS and cheat_ref[i] >= 0.90 and dd60[i] <= DUAL_DD,
            "thermo95": lambda i: fear_ref[i] >= 95, "thermo90": lambda i: fear_ref[i] >= 90}
 ref_days = collections.defaultdict(list)            # 交易日 → 那天舊算法會記新事件的燈（雙重確認、≥95、≥90 的順序）
 for k, lit in ref_lit.items():
@@ -628,8 +637,10 @@ for i in sorted(ref_days):
            "side": "bottom", "date": days[i].isoformat(), "of": ks, "value": value, "tw_close": PX["TAIEX"][1][i], "tp_close": PX["TPEx"][1][i]}
     row.update(context(i))
     ev_rows.append(row)
-print(f"== 試算溫度的亮燈（{days[PTT_SINCE]}–{days[FEAR_SINCE - 1]} 用舊算法，只畫在走勢圖，不算進回測；"
-      f"{days[CREATIVE_SINCE]} 以前最高 {max(fear_ref[i] for i in range(PTT_SINCE, CREATIVE_SINCE)):.1f}）")
+_bk = [fear_ref[i] for i in range(start, PTT_SINCE)]
+print(f"== 試算溫度的亮燈（{days[start]}–{days[FEAR_SINCE - 1]} 用舊算法，只畫在走勢圖，不算進回測；"
+      f"{days[CREATIVE_SINCE]} 以前最高 {max(fear_ref[i] for i in range(start, CREATIVE_SINCE)):.1f}；"
+      f"{days[PTT_SINCE]} 以前用備份網站的畢業文，{sum(f > 0 for f in _bk)} 天大於 0、最高 {max(_bk):.1f}）")
 for r in [r for r in ev_rows if r["signal"] == "ref"]: print(f"  {r['date']} {r['name']}｜{r['value']}")
 
 # 2019/3 以前的參考事件（規則在上面的 early）：欄位跟回測事件一樣、附後續報酬，of 是原本的訊號；不算進 summary.json。

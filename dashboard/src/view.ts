@@ -1048,13 +1048,13 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const chartReading = chartStatus?.querySelector('p');
   const chartMore = chartStatus?.querySelector('button');
   // 2021/3/29 以前沒有鄉民恐慌溫度，原因分三段（界線同 build_dashboard_data.py）：PTT_SINCE（2019/3/4）以前看板沒有留下文章，
-  // 也沒有試算溫度（fear_ref）；CREATIVE_SINCE（2020/3/19）以前還沒有〔創作〕文；之後創作文還不滿 250 個交易日
+  // 試算溫度（fear_ref）的畢業文改用備份網站的篇數；CREATIVE_SINCE（2020/3/19）以前還沒有〔創作〕文；之後創作文還不滿 250 個交易日
   type FearGap = 'noposts' | 'nocreative' | 'young';
-  const CREATIVE_SINCE = '2020-03-19';
+  const PTT_SINCE = '2019-03-01', CREATIVE_SINCE = '2020-03-19';   // PTT_SINCE 同 trend.ts
   const fearGap = (row: DailyRow): FearGap | null =>
-    row.fear != null ? null : row.fear_ref == null ? 'noposts' : row.date < CREATIVE_SINCE ? 'nocreative' : 'young';
+    row.fear != null ? null : row.date < PTT_SINCE ? 'noposts' : row.date < CREATIVE_SINCE ? 'nocreative' : 'young';
   const FEAR_GAP_NOTE: Record<FearGap, string> = {   // 交易日區塊寫在數字下面
-    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，這天沒有文章篇數，也算不出溫度。畢業文另用備份網站 pttweb.cc 的篇數當參考（收錄不完整，不算進回測）。',
+    noposts: 'PTT 股票版有文章數上限，2019/2 以前的一般文章已被自動刪除，看板上沒有這天的文章，算不出溫度。試算溫度的畢業文改用備份網站 pttweb.cc 的篇數（收錄不完整），那時也還沒有〔創作〕文，只反映畢業文，最高 50；只當參考，不算進回測。',
     nocreative: '〔創作〕分類 2020/3/19 才出現第一篇，這天算不出溫度。試算溫度把創作文當成 0 篇，只反映畢業文，最高 50；只當參考，不算進回測。',
     young: '〔創作〕分類 2020/3/19 才出現第一篇，要累積滿 250 個交易日才能比，溫度 2021/3/29 起才有。試算溫度先把第一篇出現以前都當成 0 篇來比，偏高；只當參考，不算進回測。',
   };
@@ -1311,7 +1311,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       FUND_NOTE].filter(Boolean);
   };
 
-  // 試算溫度（2019/3/4–2021/3/26 用 2026/12/1 以前的舊算法；資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測。
+  // 試算溫度（2015/1/5–2021/3/26 用 2026/12/1 以前的舊算法；資料與規則在 build_dashboard_data.py 的 ref_days）：只畫在走勢圖，不算進回測。
   // 亮燈都在 2020/3/19 以後，所以亮燈的說明只講分類出現後偏高
   // 畫面上不寫「舊算法」：讀者沒看過舊版，不知道指什麼（2026/12/3 站長）
   type LegacyEvent = Extract<EventRow, { signal: 'ref' }>;
@@ -1543,7 +1543,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
       .call(d3.axisBottom<number>(position).tickValues([...tickLabels.keys()]).tickSizeOuter(0).tickFormat((i) => tickLabels.get(i) ?? ''));
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(trackName + '（點）');
-    const fearTrack = svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
+    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
     if (showCandles) {
       const bodyWidth = dayWidth - Math.min(4, dayWidth * 0.28);
       const marks = svg.append('g').attr('class', 'lb-candles').attr('aria-hidden', 'true')
@@ -1605,8 +1605,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       fundG.append('line').attr('class', 'lb-fund-line').attr('x1', f.x).attr('x2', f.x).attr('y1', FUND_Y + 5).attr('y2', f.y);
       fundG.append('path').attr('class', 'lb-fund').attr('d', `M${f.x},${FUND_Y - 5.5}L${f.x + 5.5},${FUND_Y}L${f.x},${FUND_Y + 5.5}L${f.x - 5.5},${FUND_Y}Z`);
     });
-    // 試算溫度（2019/3/4–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
+    // 試算溫度（2015/1/5–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
     // 2026/12/3 起從 2019/3 畫起（站長覺得線在 2020/3/19 突然出現很突兀）；2020/3/19 以前創作文都是 0 篇，線只反映畢業文、最高 50。
+    // 12/5 起畫到回測起點（站長覺得 2015–2019/2 的溫度區整段空白、讀者沒東西看）：2019/3 以前的畢業文用備份網站的篇數，這段不會亮燈。
     // 不用虛線：這一區的虛線是 90 與 95 的門檻，資料線畫成虛線，期間一長就糊成一片斜紋（2026/12/3 站長覺得怪，改成實線）。
     // 溫度區不另標小圈：2020/3/19 貼著左上角的「鄉民恐慌溫度」標題，會蓋住字；灰色線本身已經衝到 100。
     // 只當參考、不算進回測，跟國安基金一樣不用燈號的顏色
@@ -1619,20 +1620,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // 只畫不計入的那些會讓人以為落底只在 2019 年以前亮過，而且會跟試算溫度的灰圈搞混（2026/12/5 評審後拿掉）。
     // 參考事件列在回測頁的事件明細；這裡只在燈號列的畢業文那一列畫備份網站的灰色短條
     const legacyG = svg.append('g').attr('aria-hidden', 'true');
-    // 溫度區前段沒有資料（2019/3 以前沒有 PTT 文章）：在空白處寫原因，不然看起來像壞掉。
-    // 空白太窄（手機加上燈號列）放不下時，改寫在溫度區的標題上
-    const tempStart = legacyRows[0]?.t ?? fearRows[0]?.t;
-    if (hasTemperature && tempStart && tempStart > rows[0].t) {
-      const room = x(tempStart) - 8 - (plotLeft + 6), month = tempStart.getUTCFullYear() + '/' + (tempStart.getUTCMonth() + 1);
-      const note = svg.append('text').attr('class', 'lb-chart-blank').attr('x', plotLeft + 6).attr('y', yT(70) + 4).text(month + ' 以前沒有 PTT 文章資料');   // 放在 90 與 50 的虛線之間，不壓到線
-      const fits = () => (note.node()?.getComputedTextLength() ?? Infinity) <= room;
-      if (!fits()) note.text('沒有 PTT 資料');
-      if (!fits()) { note.remove(); fearTrack.text('鄉民恐慌溫度（0–100，' + month + ' 起）'); }
-    }
     if (legacyRows.length || legacy.length) {
       if (legacyLegend) legacyLegend.hidden = false;
       const label = svg.attr('aria-label') ?? '';
-      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2019 年 3 月到 2021 年 3 月 26 日另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：2020 年 3 月 19 日以前還沒有創作文，只反映畢業文；之後創作文還不滿 250 個交易日，數字偏高。只當參考，不算進回測。');
+      svg.attr('aria-label', label + (label.endsWith('。') ? '' : '。') + '2021 年 3 月 26 日以前另以灰色線畫出試算溫度、灰色圈標出試算溫度會亮燈的日子：2019 年 3 月以前的畢業文取自 PTT 備份網站；2020 年 3 月 19 日以前還沒有創作文，只反映畢業文，最高 50；之後創作文還不滿 250 個交易日，數字偏高。只當參考，不算進回測。');
     }
     if (legacyRows.length) {
       legacyG.append('path').datum(legacyRows).attr('class', 'lb-legacy-line')
