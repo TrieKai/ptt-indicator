@@ -173,6 +173,8 @@
             <option value="6m">近 6 個月</option>
             <option value="1y" selected>近 1 年</option>
             <option value="3y">近 3 年</option>
+            <option value="5y">近 5 年</option>
+            <option value="10y">近 10 年</option>
             <option value="all">2015 年至今</option>
             <option value="custom" disabled hidden>自訂期間</option>
           </select>
@@ -208,6 +210,7 @@
         <span><i class="lamp lamp--bottom lb-ring" data-s="on" aria-hidden="true"></i><a href="#lb-dual-conditions">雙重確認</a></span>
         <span><i class="lb-drop-key" aria-hidden="true"></i>大跌段</span>
         <span><i class="lb-fund-key" aria-hidden="true"></i><a href="method/#lb-def-sources">國安基金決議進場</a></span>
+        <span><i class="lb-fund-key lb-fund-key--exit" aria-hidden="true"></i>決議退場</span>
         <span id="lb-chart-legacy" hidden><i class="lb-legacy-key" aria-hidden="true"></i><span>試算溫度（2021/3 以前資料不足，只當參考、<span class="lb-nobr">不算進回測）</span></span></span>
         <span id="lb-chart-early" hidden><i class="lb-early-key" aria-hidden="true"></i><span>燈號列灰色：2019/3 以前備份網站的畢業文（收錄不完整，只當參考、<span class="lb-nobr">不算進回測）</span></span></span>
         <span id="lb-chart-nodata" hidden><i class="lb-nodata-key" aria-hidden="true"></i>燈號列虛線：沒有資料</span>
@@ -235,7 +238,7 @@
         <summary>圖表說明</summary>
         <p>加權指數與櫃買指數都以日 K 顯示。圖上每個交易日等距排列，略過週末與休市日。每根日 K 的實體兩端是開盤與收盤，影線兩端是最高與最低。收盤高於開盤是紅色，低於開盤是綠色，相同則是灰色。</p>
         <p>指數的價格軸採對數刻度。鄉民恐慌溫度的虛線是 90 與 95，藍色標記是溫度達 90、95 與雙重確認的事件日。雙重確認要同時達到畢業文、創作文與大盤跌幅的門檻。同一訊號連續亮燈只記一次，熄燈後再亮會另記一次。標記旁的文字是當時文章常見的主題。</p>
-        <p>灰色區塊是大跌段。每次加權指數比 60 日高點跌 10% 以上，圖上會從高點標到最低收盤。最低點旁顯示這段跌幅，切換到櫃買時顯示櫃買同期漲跌幅。頂端的菱形是國安基金管理委員會決議進場的日期，點線連到當天收盤。決議日依公開報導整理，只當對照，不計入回測。點標記或展開「查看圖上事件」可看詳細資料。</p>
+        <p>灰色區塊是大跌段。每次加權指數比 60 日高點跌 10% 以上，圖上會從高點標到最低收盤。最低點旁顯示這段跌幅，切換到櫃買時顯示櫃買同期漲跌幅。頂端的實心菱形是國安基金管理委員會決議進場的日期，空心菱形是決議退場的日期，中間的細線是執行期間，點線連到當天收盤。決議日依財政部新聞稿與公開報導整理，只當對照，不計入回測；<a href="backtest/#lb-nsf">每次進場與退場後的報酬</a>列在回測頁。點標記或展開「查看圖上事件」可看詳細資料。</p>
         <p>鄉民恐慌溫度從 2021 年 3 月 29 日起才有。〔創作〕原文在 2020 年 3 月 19 日首次出現，創作文要累積滿 250 個交易日才能跟過去比較。</p>
         <p>2021 年 3 月 26 日以前的灰線是試算溫度。2020 年 3 月 19 日以前，創作文都是 0 篇，試算溫度只反映畢業文，最高 50。第一篇出現後，初期只要有 1 篇創作文，熱度就會達 100，因此試算溫度可能偏高。灰圈標出試算溫度會亮燈的日期（雙重確認多一圈）。PTT 股票版有文章數上限，2019 年 2 月以前的一般文章已被自動刪除，那段的畢業文改用 PTT 備份網站 pttweb.cc 的篇數（收錄不完整）；畢業文很少，近 5 日只要有 1 篇，試算溫度就接近 50。試算結果只供參考，皆不計入回測。</p>
         <p>2019 年 3 月以前，落底分數還沒有 PTT 的燈，7 個燈只有 4 個有資料，事件只列在回測頁的事件明細（灰底，只當參考），圖上不畫。2019 年 3 月以後，分數從有 PTT 的燈起算進回測；違約交割、創作文等較晚才有資料的燈，在那之前不會亮（燈號列畫成虛線），分數照當時有資料的燈計算。</p>

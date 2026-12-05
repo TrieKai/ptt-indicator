@@ -33,9 +33,12 @@ try {
     const key = day + ',' + post.signal;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+  // 2019/3 以前的日子：逐日畢業文是備份網站的（試算溫度用的那批），篇數要等於 l5_backup；之後只算正式資料。
+  // 5 日跨過 2019/3/4 時兩邊不混在一起（同 view.ts 的 articleWindow）
   for (const [i, row] of daily.entries()) {
-    const dates = days.slice(offset + i - 4, offset + i + 1);
-    for (const [signal, expected] of [['creative', row.c5], ['loss', row.l5]]) {
+    const backup = row.date < '2019-03-01';
+    const dates = days.slice(offset + i - 4, offset + i + 1).filter((day) => (day < '2019-03-01') === backup);
+    for (const [signal, expected] of [['creative', row.c5], ['loss', backup ? row.l5_backup ?? 0 : row.l5]]) {
       const total = dates.reduce((n, day) => n + (counts.get(day + ',' + signal) ?? 0), 0);
       if (total !== expected) throw new Error(`post_days: ${row.date} 的 ${signal} 文章有 ${total} 篇，每日資料是 ${expected} 篇`);
     }

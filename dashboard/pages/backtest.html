@@ -87,6 +87,19 @@
           <tbody data-draw="timing-body" data-side="bottom" data-source="summary"></tbody>
         </table>
       </div>
+      <h3 id="lb-nsf">對照：國安基金進場與退場</h3>
+      <p class="lb-p">國家金融安定基金管理委員會 2015 年以來決議進場 5 次、決議退場 4 次（第 10 次還在執行）。下表是每次決議之後<span data-nsf-index>加權指數</span>的表現，跟上面的訊號一樣從決議隔天的收盤算。國安基金不是本站的訊號，只當對照，不算進回測；只有幾次，<span class="lb-nobr">請保守看待。</span></p>
+      <div class="lb-tablewrap">
+        <table class="lb-table" id="lb-nsf-table" data-compact aria-label="國安基金每次決議進場與退場後的報酬" aria-describedby="lb-nsf-note">
+          <thead><tr>
+            <th>決議進場</th><th>進場後 20 日</th><th class="lb-minor">進場後 60 日</th><th class="lb-minor">進場後 20 日<wbr>最低收盤<wbr>報酬</th>
+            <th>決議退場</th><th class="lb-minor">相隔<wbr>交易日</th><th>執行期間<wbr>漲跌</th>
+            <th>退場後 20 日</th><th class="lb-minor">退場後 60 日</th><th class="lb-minor">退場後 20 日<wbr>最低收盤<wbr>報酬</th>
+          </tr></thead>
+          <tbody data-draw="nsf-body" data-source="events"></tbody>
+        </table>
+      </div>
+      <p class="lb-cap" id="lb-nsf-note">執行期間漲跌是進場決議隔天的收盤到退場決議隔天的收盤，還在執行的算到最新收盤。最低收盤報酬是決議隔天收盤之後 20 個交易日內的最低收盤價和隔天收盤相比。— 表示還不滿天數或還沒退場。決議日依財政部新聞稿與公開報導整理，請以財政部公告為準；2015 年那次在盤中決議，實際進場日沒有公布。</p>
     </section>
 
     <section class="lb-sec" id="lb-top" hidden>

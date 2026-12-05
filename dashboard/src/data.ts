@@ -93,10 +93,16 @@ const eventRow = v.variant('signal', [
     days: count, worst_date: date, worst: number, foreign: maybeNumber, margin: maybeNumber, fear_max: maybeNumber, fear_date: v.nullable(date),
     lit: v.optional(v.never()),
   }),
-  // 國安基金決議進場的日子（依公開報導整理）：只當走勢圖的對照標記，不是訊號、不進回測；報酬欄位跟其他事件一樣從隔天收盤算
+  // 國安基金決議進場（nsf）與決議退場（nsf_exit）的日子（依財政部新聞稿與公開報導整理）：只當對照，不是訊號、不進回測；
+  // 報酬欄位跟其他事件一樣從隔天收盤算。held 是進場與退場決議相隔幾個交易日（還沒退場的算到最新交易日），
+  // tw_hold／tp_hold 是執行期間的漲跌：進場決議隔天收盤到退場決議隔天收盤（還沒退場的到最新收盤）
   v.object({
     ...eventBase, ...eventFields, signal: v.literal('nsf'), n: count, note: v.string(), value: v.string(), pending20: v.boolean(),
-    lit: v.optional(v.never()),
+    exit: v.nullable(date), held: count, tw_hold: maybeNumber, tp_hold: maybeNumber, lit: v.optional(v.never()),
+  }),
+  v.object({
+    ...eventBase, ...eventFields, signal: v.literal('nsf_exit'), n: count, note: v.string(), value: v.string(), pending20: v.boolean(),
+    entry: date, held: count, tw_hold: maybeNumber, tp_hold: maybeNumber, lit: v.optional(v.never()),
   }),
   // 試算溫度的亮燈（2015/1/5–2021/3/26，實際都在 2020/3/19 以後）：用 2026/12/1 以前的創作文熱度算法時會亮的燈，of 是那天亮的燈；只畫在走勢圖，不進回測，所以沒有報酬欄位
   v.object({
