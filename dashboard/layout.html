@@ -315,6 +315,7 @@
   .lb-table tr.lb-click:hover td, .lb-table tr.lb-click:focus-visible td { background: var(--panel-2); }
   .lb-table tr.lb-now td { background: var(--wash-blue); font-weight: 700; }
   .lb-cell-note { display: block; color: var(--ink-3); font-size: 0.75rem; font-weight: 400; }
+  .lb-compact-only { display: none; }   /* 只在手機收起次要欄位時出現，例如國安基金表的退場日 */
   .lb-backtest-sample .lb-cell-note, [data-backtest-summary] th span { white-space: nowrap; }
   [data-backtest-summary] th small { display: block; font-size: inherit; font-weight: 400; }
   #lb-ev-table .lb-event-value { display: none; }
@@ -641,6 +642,7 @@
     .lb-table.lb-compact td.lb-l { white-space: normal; }
     .lb-table.lb-compact .lb-cell-note { white-space: normal; }
     .lb-table.lb-compact .lb-backtest-sample .lb-cell-note { white-space: nowrap; }   /* 事件連結不拆行，特異度要高過上一行 */
+    .lb-table.lb-compact .lb-compact-only { display: block; white-space: nowrap; }   /* 「2016/04/12 退場」不拆行 */
     .lb-matrix .lb-short { display: inline; }
     .lb-table th:first-child, .lb-table td:first-child { white-space: normal; min-width: 7.5em; max-width: 9.5em; }
     .lb-table td:first-child { word-break: keep-all; }   /* 訊號名稱只在空格或括號前換行，不拆開詞 */

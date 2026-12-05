@@ -1221,7 +1221,8 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     range.textContent = '台灣時間 ' + start + ' 09:00 至 ' + displayDate(window.end) + ' 09:00' +
       (window.estimated ? '（結束日暫按下一個平日估計）' : '') + '。';
     const count = { loss: window.backup ? window.row.l5_backup ?? 0 : window.row.l5, creative: window.row.c5 };
-    if (window.backup) range.textContent += '畢業文取自 PTT 備份網站 pttweb.cc（收錄不完整），只計入試算溫度，不算進回測。';
+    // 2017/10/2 那篇是正式資料留下的 ptt.cc 原文，其他都取自備份網站：寫「主要」，跟 PTT 趨勢頁的說明一樣
+    if (window.backup) range.textContent += '2019 年 3 月以前的畢業文主要取自 PTT 備份網站 pttweb.cc（收錄不完整），只計入試算溫度，不算進回測。';
     const filter = document.createElement('div');
     filter.className = 'lb-bar';
     filter.setAttribute('role', 'group');
@@ -2187,6 +2188,12 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         [out ? displayDate(out.date) : '還沒退場'], [String(r.held), null, out ? undefined : '至今'],
         [LB.pct(hold), hold, out ? undefined : '至今'], ret(out, 20), ret(out, 60), low(out),
       ]);
+      // 手機只看重點欄位時收起「決議退場」欄（五欄在 375px 放不下），退場日改寫在執行期間漲跌底下
+      if (out) {
+        const exitNote = document.createElement('small'); exitNote.className = 'lb-cell-note lb-compact-only';
+        exitNote.textContent = displayDate(out.date) + ' 退場';
+        tr.cells[6].append(exitNote);
+      }
     }
     const heading = document.getElementById('lb-nsf');
     if (heading) revealNsf(heading);
