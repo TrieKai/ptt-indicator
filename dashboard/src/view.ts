@@ -1442,6 +1442,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
 
   // 主圖：手機用雙指縮放、單指左右拖動（chart-touch.ts），電腦用滑鼠框選（下方的 pointerdown／pointerup）
   let chartWindow: (ChartWindow & { sessions: readonly { t: Date }[] }) | null = null;
+  // 國安基金的字上一次放在第幾個位置（drawChartLabels 回傳的 slot；key 是進場或退場加第幾次）。只在連續重畫時
+  // （雙指縮放、單指拖動的每一格，以及圖的寬度改變）當成 hold 傳回去；換期間、換指數照固定順序重新放，同一個期間每次都長一樣
+  const fundSlots = new Map<string, number>();
+  let touchZooming = false;
   let cancelChartDrag: (() => void) | undefined;
   let resizeAfterChartDrag = false;
   const mainChart = document.getElementById('lb-main-chart');
@@ -1457,7 +1461,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     mainChart.addEventListener('pointerdown', () => { lastZoom = 0; });
     registerChartTouch(mainChart, () => chartWindow, (start, end) => {
       const from = chartWindow?.sessions[Math.round(start)], to = chartWindow?.sessions[Math.round(end)];
-      if (from && to && from !== to) indexRange.setZoom([from.t, to.t]);
+      if (!from || !to || from === to) return;
+      touchZooming = true;   // setZoom 會馬上重畫；只有這一次重畫算手勢中
+      indexRange.setZoom([from.t, to.t]);
+      touchZooming = false;
     }, () => { lastZoom = Date.now(); });
   }
   dash.draw('chart', (el, resized) => {
@@ -1583,7 +1590,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     }
     svg.append('g').attr('class', 'lb-axis').attr('transform', `translate(0,${H - 20})`)
       .call(d3.axisBottom<number>(position).tickValues([...tickLabels.keys()]).tickSizeOuter(0).tickFormat((i) => tickLabels.get(i) ?? ''));
-    svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', 13).text(trackName + '（點）');
+    // 指數的軌道標題。國安基金的字在菱形旁邊都放不下時也寫在這一行（見下方的 drawChartLabels），所以記下標題占的位置讓字避開
+    const TRACK_Y = 13;
+    const trackBox = svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', TRACK_Y).text(trackName + '（點）').node()?.getBBox();
     svg.append('text').attr('class', 'lb-chart-track').attr('x', m.l).attr('y', priceH + 15).text('鄉民恐慌溫度（0–100）');
     if (showCandles) {
       const bodyWidth = dayWidth - Math.min(4, dayWidth * 0.28);
@@ -1662,6 +1671,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     // （2026/12/5 站長覺得資訊太雜，拿掉較早幾次的字）
     const latestFund = Math.max(...funds.map((f) => f.event.n));
     const labeledFunds = funds.filter((f) => f.event.n === latestFund);
+    const fundKey = (f: typeof funds[number]) => f.event.signal + f.event.n;
     // 試算溫度（2015/1/5–2021/3/26）：溫度區畫灰色實線，價格線上用灰色圈標出試算溫度會亮燈的日子（雙重確認多一圈）。
     // 2026/12/3 起從 2019/3 畫起（站長覺得線在 2020/3/19 突然出現很突兀）；2020/3/19 以前創作文都是 0 篇，線只反映畢業文、最高 50。
     // 12/5 起畫到回測起點（站長覺得 2015–2019/2 的溫度區整段空白、讀者沒東西看）：2019/3 以前的畢業文用備份網站的篇數，這段不會亮燈。
@@ -1703,18 +1713,27 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         ? [{ event, x: position(event.day), y: yT(fear) }] : [];
     });
     temperatureMarkers.forEach((mark) => LB.lampSvg(mk, mark.x, mark.y, 5, 'var(--lamp-blue)', 'on'));
-    drawChartLabels(svg, [
+    const placedLabels = drawChartLabels(svg, [
       ...lows.map(({ event, day, x, y, alternates }) => ({ x, y, day, text: dropLabel(event, LB.ix), priority: 0, manual: false, offsets: DROP_OFFSETS, alternates })),
       // 「國安基金」也交給 drawChartLabels 避開價格線與其他標籤：依序試菱形右邊、左邊、下方（day 加 0.5，免得跟同一天的大跌段標籤被當成重複）
       // 菱形半徑 7 加標籤留白 3，所以左右的標籤要離中心 12 以上才不會被當成重疊；右邊可以用到圖右側的留白（最近一次常貼著右緣）
       // 退場的標籤寬度不同，左右位置照字數估（每個字約 11px，同 lb-chart-label 的字級）
+      // 都放不下時（期間一長，最近一次貼著右緣、左邊又是前波高點，例如 2026/11 那次在近 3 年以上），改寫在菱形正上方、跟指數標題同一行：
+      // 那一行在繪圖區上面、價格線碰不到，所以這個標籤不受繪圖區的上界限制（top）。hold 是上一次用的位置，
+      // 縮放、拖動時整張圖一直重畫，字剛好卡在放得下與放不下之間也不會在旁邊與上方來回跳（2026/12/6 站長：放不下才補，切換不要怪）
       ...labeledFunds.map((f) => {
         const text = fundLabel(f), w = text === '國安基金' ? fundW : fundW / 4 * text.length;
         return { x: f.x + 12 + w / 2, y: FUND_Y + 4, day: f.day + 0.5, text, priority: f.event.signal === 'nsf' ? 1 : 2, manual: true, offsets: [0], right: W - 2,
-          alternates: [{ x: f.x - 12 - w / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }] };
+          top: -Infinity, hold: touchZooming || resized ? fundSlots.get(fundKey(f)) : undefined,
+          alternates: [{ x: f.x - 12 - w / 2, y: FUND_Y + 4 }, { x: f.x, y: FUND_Y + 20 }, { x: f.x, y: FUND_Y + 34 }, { x: f.x, y: TRACK_Y }] };
       }),
     ], [...signalMarkers, ...lows, ...funds.map((f) => ({ x: f.x, y: FUND_Y, radius: 7 })), ...legacy], { left: m.l, right: W - m.r, top: 20, bottom: priceH - 2 },
-    rows.map((row) => ({ x: x(row.t), y: y(row.price) })));
+    rows.map((row) => ({ x: x(row.t), y: y(row.price) })),
+    trackBox ? [{ left: trackBox.x - 4, top: trackBox.y - 2, right: trackBox.x + trackBox.width + 6, bottom: trackBox.y + trackBox.height + 2 }] : []);
+    labeledFunds.forEach((f) => {
+      const placed = placedLabels.find((label) => label.day === f.day + 0.5);
+      if (placed) fundSlots.set(fundKey(f), placed.slot); else fundSlots.delete(fundKey(f));
+    });
     // 燈號列：每列一個燈。這個燈第一次能亮燈以前（daily.json 的 since：PTT 的燈 2019/3、違約交割 2020/2、創作文 2020/3、雙重確認 2021/3）
     // 畫灰色虛線＝沒有資料，跟熄燈分開。2019/3 以前備份網站的畢業文達門檻的日子畫灰色（只當參考，不算進回測）
     const step = Math.max(1.5, dayWidth);
