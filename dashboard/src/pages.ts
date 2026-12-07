@@ -25,3 +25,33 @@ export function sectionHref(id: string): string {
   url.hash = id;
   return url.href;
 }
+
+export function registerTodayLayout() {
+  const today = document.getElementById('lb-today');
+  const links = today?.querySelector('.lb-reading-links');
+  const lampBacktest = today?.querySelector('[data-lamp-backtest]');
+  const notice = links?.querySelector('[data-report-notice]');
+  const linksHome = links?.parentElement;
+  const lampHome = lampBacktest?.parentElement;
+  const chart = document.getElementById('lb-thermo');
+  const matrix = document.getElementById('lb-lamps');
+  if (!links || !lampBacktest || !notice || !linksHome || !lampHome || !chart || !matrix) return;
+
+  // 跟首頁單欄的 CSS 斷點一致。移動原本的節點，讓鍵盤焦點順序也跟著畫面。
+  const singleColumn = matchMedia('(max-width: 960px)');
+  const place = (narrow: boolean) => {
+    const focused = document.activeElement;
+    if (narrow) {
+      lampHome.append(notice);
+      chart.after(links);
+      matrix.append(lampBacktest);
+    } else {
+      links.append(notice);
+      linksHome.append(links);
+      lampHome.append(lampBacktest);
+    }
+    if (focused instanceof HTMLElement && document.activeElement !== focused) focused.focus({ preventScroll: true });
+  };
+  if (singleColumn.matches) place(true);
+  singleColumn.addEventListener('change', (event) => place(event.matches));
+}

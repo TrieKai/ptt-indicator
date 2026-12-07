@@ -12,7 +12,7 @@ import { registerReportStatus } from './report-status.ts';
 import { registerBacktestTabs } from './backtest-tabs.ts';
 import { registerTableHeads } from './table-head.ts';
 import { registerTrend } from './trend.ts';
-import { pageUrl, sectionBase, sectionHref } from './pages.ts';
+import { pageUrl, registerTodayLayout, sectionBase, sectionHref } from './pages.ts';
 import { dualDrop, dualLoss, dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
 
 type MaybeNumber = number | null | undefined;
@@ -93,6 +93,7 @@ const strips: Record<Family, SignalLabels> = {
 const lampShort = Object.fromEntries([...strips.bottom, ...strips.top, ...strips.warn]) as Record<LampSignal, string>;
 
 export function registerDashboard(dash: Dashboard, charts: () => typeof import('./charts.ts')) {
+  registerTodayLayout();
   registerReadingComparison(dash.today);
   registerReportStatus(dash.today, dash.dataUrl);
   registerTrend(dash, charts);   // PTT 趨勢頁（trend/）

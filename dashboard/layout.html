@@ -101,10 +101,10 @@
 
   /* 今天 */
   .lb-today { background: var(--panel); border-bottom: 1px solid var(--rule); padding: 32px 0 28px; }
-  /* 桌機：左欄是溫度與雙重確認、下面接說明；右欄是燈號。手機依序：溫度 → 燈號 → 說明 */
+  /* 桌機：左欄放溫度、雙重確認與說明，右欄放燈號。單欄時由 pages.ts 把補充說明移到走勢圖後。 */
   .lb-today-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "reading fams" "links fams"; grid-template-rows: auto 1fr; gap: 0 56px; }
   .lb-reading { grid-area: reading; }
-  .lb-reading-links { grid-area: links; align-self: start; }
+  .lb-today-in > .lb-reading-links { grid-area: links; align-self: start; }
   .lb-reading h2, .lb-fam h3, .lb-fams-title { margin: 0; font-size: var(--fs-h3); font-weight: 700; }
   .lb-fams-title { margin-bottom: 8px; }
   .lb-fams-note { margin: 8px 0 0; max-width: 46em; }
@@ -572,7 +572,10 @@
     .lb-summary-row-detail a { display: inline-block; margin-top: 9px; }
   }
   @media (max-width: 960px) {
-    .lb-today-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "reading" "fams" "links"; grid-template-rows: none; row-gap: 20px; }
+    .lb-today-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "reading" "fams"; grid-template-rows: none; row-gap: 20px; }
+    .lb-today-in > .lb-reading-links { grid-area: auto; }
+    .lb-main > .lb-reading-links { margin-top: 0; }
+    .lb-fams > .lb-stamp-note { margin: 8px 0 0; font-size: var(--fs-cap); }
     .lb-reading-trend { display: inline-flex; align-items: center; }
     .lb-today-actions .lb-btn { min-height: 44px; }
   }
