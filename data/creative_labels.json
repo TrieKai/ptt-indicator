@@ -1,4 +1,96 @@
 {
+"M.1734964834.A.65E": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 918
+},
+"id": "M.1734964834.A.65E",
+"kind": "work",
+"labeled_at": "2026-12-07 15:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞改編，內容涉及股市與債券投資。",
+"status": "ok",
+"title": "[創作] 愛的主打歌",
+"tokens": 1244,
+"ts": 1734964834
+},
+"M.1738061922.A.0C3": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 175
+},
+"id": "M.1738061922.A.0C3",
+"kind": "work",
+"labeled_at": "2026-12-07 15:00",
+"market": false,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "標題標註創作，內文為自創歌詞及影片連結，內容與股市無關。",
+"status": "ok",
+"title": "[創作] 福莉蘿 (福利熊)",
+"tokens": 834,
+"ts": 1738061922
+},
+"M.1740408048.A.B3D": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"tinyurl.com",
+"www.facebook.com"
+],
+"img": 0,
+"own_len": 889
+},
+"id": "M.1740408048.A.B3D",
+"kind": "tool",
+"labeled_at": "2026-12-07 15:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製股票記帳程式更新及下載連結",
+"status": "ok",
+"title": "[創作]股票記帳程式 Ver2",
+"tokens": 1220,
+"ts": 1740408048
+},
+"M.1742645915.A.0E5": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"gist.github.com",
+"i.imgur.com",
+"mega.nz",
+"youtu.be"
+],
+"img": 5,
+"own_len": 1429
+},
+"id": "M.1742645915.A.0E5",
+"kind": "other",
+"labeled_at": "2026-12-07 15:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "內容為驗證股版傳說的數據分析與心理學解釋，屬分析類文章。",
+"status": "ok",
+"title": "[創作] 股版傳說驗證 - 文章爆大量",
+"tokens": 1321,
+"ts": 1742645915
+},
 "M.1743783568.A.231": {
 "confidence": 0.95,
 "counts": true,
