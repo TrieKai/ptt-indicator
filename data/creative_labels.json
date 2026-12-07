@@ -1,4 +1,93 @@
 {
+"M.1729675549.A.D63": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 185
+},
+"id": "M.1729675549.A.D63",
+"kind": "work",
+"labeled_at": "2026-12-07 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編兒歌歌詞諷刺美債市場，屬創作作品。",
+"status": "ok",
+"title": "[創作]泥娃娃",
+"tokens": 844,
+"ts": 1729675549
+},
+"M.1731452922.A.87D": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"youtu.be"
+],
+"img": 1,
+"own_len": 311
+},
+"id": "M.1731452922.A.87D",
+"kind": "work",
+"labeled_at": "2026-12-07 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞改編，內容涉及債券投資與市場波動。",
+"status": "ok",
+"title": "[創作] 梭了債券（說了再見）",
+"tokens": 925,
+"ts": 1731452922
+},
+"M.1733876865.A.14C": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 268
+},
+"id": "M.1733876865.A.14C",
+"kind": "other",
+"labeled_at": "2026-12-07 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "內容為選股實測結果紀錄與心得分享，屬分析類。",
+"status": "ok",
+"title": "[創作] 投資良率實測 X 股票落點分析結果分享",
+"tokens": 867,
+"ts": 1733876865
+},
+"M.1734009145.A.A2C": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 316
+},
+"id": "M.1734009145.A.A2C",
+"kind": "work",
+"labeled_at": "2026-12-07 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市出貨，屬創作作品",
+"status": "ok",
+"title": "[創作]快樂出貨日 (快樂鳥日子)",
+"tokens": 965,
+"ts": 1734009145
+},
 "M.1734964834.A.65E": {
 "confidence": 1.0,
 "counts": true,
@@ -519,5 +608,27 @@
 "title": "[創作] 一路靠北",
 "tokens": 845,
 "ts": 1796622662
+},
+"M.1796627263.A.2BB": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 219
+},
+"id": "M.1796627263.A.2BB",
+"kind": "work",
+"labeled_at": "2026-12-07 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及股市操作與心情。",
+"status": "ok",
+"title": "[創作] 一路靠北",
+"tokens": 845,
+"ts": 1796627263
 }
 }
