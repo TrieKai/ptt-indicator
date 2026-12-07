@@ -1,4 +1,95 @@
 {
+"M.1717775622.A.D8F": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"www.facebook.com",
+"www.kadokado.com.tw"
+],
+"img": 0,
+"own_len": 375
+},
+"id": "M.1717775622.A.D8F",
+"kind": "ad",
+"labeled_at": "2026-12-07 16:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者明確表示是來宣傳自己的金融小說，並附上購買連結與書評。",
+"status": "ok",
+"title": "[創作] 金融投資小說",
+"tokens": 952,
+"ts": 1717775622
+},
+"M.1722584525.A.657": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"imgur.com",
+"www.youtube.com"
+],
+"img": 1,
+"own_len": 261
+},
+"id": "M.1722584525.A.657",
+"kind": "work",
+"labeled_at": "2026-12-07 16:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者原創歌詞，內容諷刺股市下跌與投資人處境。",
+"status": "ok",
+"title": "[創作] 一千點以後",
+"tokens": 857,
+"ts": 1722584525
+},
+"M.1724402823.A.416": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 187
+},
+"id": "M.1724402823.A.416",
+"kind": "work",
+"labeled_at": "2026-12-07 16:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "標題標註創作，內文為諷刺股市的對話劇本。",
+"status": "ok",
+"title": "[創作] 辜惑仔4 戰吳不勝",
+"tokens": 843,
+"ts": 1724402823
+},
+"M.1726365499.A.C12": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"imgur.com",
+"youtu.be"
+],
+"img": 1,
+"own_len": 323
+},
+"id": "M.1726365499.A.C12",
+"kind": "work",
+"labeled_at": "2026-12-07 16:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者原創歌詞，內容涉及股市與投資心情。",
+"status": "ok",
+"title": "[創作] 股板影響我心田",
+"tokens": 919,
+"ts": 1726365499
+},
 "M.1729675549.A.D63": {
 "confidence": 1.0,
 "counts": true,
