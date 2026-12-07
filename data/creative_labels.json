@@ -1,4 +1,74 @@
 {
+"M.1669599773.A.C03": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"cmy.tw",
+"imgur.com",
+"www.youtube.com"
+],
+"img": 2,
+"own_len": 1578
+},
+"id": "M.1669599773.A.C03",
+"kind": "ad",
+"labeled_at": "2026-12-07 17:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "推廣口袋台股APP並抽獎，屬產品宣傳。",
+"status": "ok",
+"title": "[創作]口袋台股APP 提供意見並留言抽LINE POINTS",
+"tokens": 1478,
+"ts": 1669599773
+},
+"M.1673278895.A.5AE": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"jba1989.medium.com",
+"xn--yet293gkln.site"
+],
+"img": 0,
+"own_len": 542
+},
+"id": "M.1673278895.A.5AE",
+"kind": "tool",
+"labeled_at": "2026-12-07 17:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製的股票策略驗證網站工具",
+"status": "ok",
+"title": "[創作] 股票策略驗證網站-小韭菜",
+"tokens": 1052,
+"ts": 1673278895
+},
+"M.1681097001.A.3A8": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"chipk.page.link",
+"i.imgur.com"
+],
+"img": 8,
+"own_len": 1305
+},
+"id": "M.1681097001.A.3A8",
+"kind": "ad",
+"labeled_at": "2026-12-07 17:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "行銷團隊發文推廣APP，贈送權限並抽獎，屬廣告宣傳。",
+"status": "ok",
+"title": "[創作] 籌碼K線APP Q1季度使用回顧 送權限",
+"tokens": 1470,
+"ts": 1681097001
+},
 "M.1689263471.A.525": {
 "confidence": 1.0,
 "counts": false,
