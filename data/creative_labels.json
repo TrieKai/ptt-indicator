@@ -1,4 +1,70 @@
 {
+"M.1665969287.A.C97": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"cmy.tw",
+"imgur.com"
+],
+"img": 10,
+"own_len": 1546
+},
+"id": "M.1665969287.A.C97",
+"kind": "ad",
+"labeled_at": "2026-12-07 18:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "推廣口袋證券APP功能並抽獎送點數，屬廣告宣傳。",
+"status": "ok",
+"title": "[創作]口袋APP定期不定額功能 送LINE POINTS",
+"tokens": 1527,
+"ts": 1665969287
+},
+"M.1666246089.A.6E0": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 310
+},
+"id": "M.1666246089.A.6E0",
+"kind": "work",
+"labeled_at": "2026-12-07 18:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編《童趣》諷刺股市操作，屬創作作品。",
+"status": "ok",
+"title": "[創作]兒時記趣",
+"tokens": 987,
+"ts": 1666246089
+},
+"M.1667784537.A.474": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"imgur.com",
+"pse.is"
+],
+"img": 12,
+"own_len": 1546
+},
+"id": "M.1667784537.A.474",
+"kind": "ad",
+"labeled_at": "2026-12-07 18:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "CMONEY官方發文，推廣APP並舉辦抽獎活動，屬廣告宣傳。",
+"status": "ok",
+"title": "［創作］口袋台股APP選股判斷 留言抽LINE POINTS",
+"tokens": 1520,
+"ts": 1667784537
+},
 "M.1669599773.A.C03": {
 "confidence": 0.95,
 "counts": false,
