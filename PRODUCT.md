@@ -16,7 +16,7 @@ A public, non-commercial dashboard titled 「台股落底訊號回測」 (repo: 
 
 ## Positioning
 
-The crowd itself is the instrument. The thermometer counts capitulation in PTT 股票版 posts: 創作文 (song parodies and other creative works about the market, which pile up when it falls; since 2026-12-07 AI reads each post and drops tools, ads and commentary) and 畢業／虧損文 (posts announcing realized losses). Each count is compared with the past 250 trading days. The backtest is reported honestly: excess return against same-year days with similar prior 5-day moves, 「贏過配對」 rates, p-values, and how close each signal came to the true low.
+The crowd itself is the instrument. The thermometer counts capitulation in PTT 股票版 posts: 創作文 (song parodies and other creative works posted on the board, which pile up when the market falls; since 2026-12-07 AI reads each post and drops tools, ads and commentary) and 畢業／虧損文 (posts announcing realized losses). Each count is compared with the past 250 trading days. The backtest is reported honestly: excess return against same-year days with similar prior 5-day moves, 「贏過配對」 rates, p-values, and how close each signal came to the true low.
 
 ## Operating Context
 

@@ -17,7 +17,7 @@
 
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
   creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天收盤進場）
-            2026/12/7 起看內文（creative-v1）：跟股市有關的創作作品才算，自製程式、App、網站、廣告、教學、評論不算（creative_rules.py）
+            2026/12/7 起看內文（creative-v2）：創作作品才算（發在股票版就當成跟股市有關），自製程式、App、網站、廣告、教學、評論不算（creative_rules.py）
   loss      PTT 多方畢業／虧損文：〔心得〕原文，標題只排除空軍、債券（loss_rules.candidate），再由 AI 看內文與推文
             （loss-v5：作者做多後真的賠錢賣出、一個月內的虧損、有依據），5 日內 >= 2 篇（09:00 分界，隔天收盤進場；2026/12/4 起跟雙重確認同一個門檻 LOSS_N，之前是 3 篇）
   margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天收盤進場）
@@ -118,7 +118,7 @@ from loss_rules import classify as loss_classify              # 只留下鄉民�
 from loss_rules import CAT as loss_cat                        # 標題分類，半形 [ ] 與全形［］都認得
 from loss_rules import candidate as loss_candidate            # 送內文判斷的候選：標題只排除空軍、債券等確定不相干的
 from creative_rules import is_creative, select as creative_select
-# 創作文看內文判斷（2026/12/7 起，creative-v1）：跟股市有關的創作作品才算，看多、看空都算；自製程式、App、網站、廣告、教學、評論這類不是作品的不算。
+# 創作文看內文判斷（2026/12/7 起，creative-v2）：創作作品才算，看多、看空都算，發在股票版就當成跟股市有關（內容沒寫到股市、照貼別人的也算）；自製程式、App、網站、廣告、教學、評論這類不是作品的不算。
 # 歷史用參考標記 creative_labels_ref.json（Claude 判讀），之後的新文章用 creative_labels.json（Groq）；還沒判斷到的暫照標題計入（CJUDGE 記下判斷來源）
 creative_all = [p for p in orig if is_creative(p["title"])]
 creative_posts, CJUDGE = creative_select(creative_all, D)

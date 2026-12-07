@@ -60,7 +60,7 @@ def loss_posts():
 loss_d = daily(loss_posts())
 from creative_rules import is_creative, select as creative_select
 crea_all = [p for p in seen.values() if is_creative(p["title"])]   # 半形、全形括號都算
-crea_d = daily(creative_select(crea_all, D)[0])   # 跟儀表板同一套創作文：看內文判斷，跟股市有關的創作作品才算（creative_rules.py）
+crea_d = daily(creative_select(crea_all, D)[0])   # 跟儀表板同一套創作文：看內文判斷，創作作品才算（creative_rules.py）
 CREATIVE_SINCE = next(i for i in range(N) if daily(crea_all)[i])   # 跟儀表板一樣：〔創作〕第一次出現（2020/3/19）之後滿 250 個交易日才算創作文熱度
 start = days.index(next(d for d in days if d >= "2019-01-02"))   # PTT 的事件從 2019 年起找（PTT 文章 2019/3 起才有）
 POOL_START = days.index(next(d for d in days if d >= "2015-01-05"))   # 跌深配對的候選日跟網站一樣從回測起點 2015/1/5 起（2026/12/5 起，之前是 2019/1/2）
