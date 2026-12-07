@@ -53,6 +53,17 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 
 驗證標記不是密碼，放在 Variables 就好。之後移除這個變數，首頁就不會再有驗證標記，Search Console 也會失去驗證。
 
+### 瀏覽統計（Google Analytics 4）
+
+評估 ID 寫在 `scripts/build_site.py` 的 `GA_ID`（評估 ID 本來就會出現在網頁原始碼，不是密碼）。每頁 `<head>` 會在背景載入 GA4，頁尾寫明本站用 Google Analytics、會使用 cookie。
+
+- 只在網址的主機跟 `SITE_URL` 一樣時才送出，所以本機預覽和別人自己架的那份都不會算進來。自己架一份的話，把 `GA_ID` 換成自己的評估 ID，或設成空字串不統計。
+- 建置時設環境變數 `GA_MEASUREMENT_ID` 可以蓋過 `GA_ID`，設成空字串就不載入。
+- GA4 管理介面建議設定：
+  - 資料保留期限改成 14 個月（預設 2 個月，會影響「探索」報表）。
+  - 「產品連結」接上 Search Console，就能在 GA4 看到搜尋關鍵字。
+  - 回測頁的分段用網址的 `#` 切換。強化型評估的「依瀏覽記錄事件判斷網頁變更」開著時，每次切分段都會算一次瀏覽；只想算真正的瀏覽次數就關掉。
+
 ## 負責抓 PTT 的 Mac
 
 那台 Mac 只要在一般網路（家用或公司）上，每小時的 00 分與 30 分抓一次 PTT（約 20 秒、30 MB 記憶體），推上 GitHub 後由 GitHub 重算網站。需要 macOS 內建的 git 與 Python 3（沒有的話先執行 `xcode-select --install`）。推送用只限這個 repo 的 deploy key，不需要帳號密碼。

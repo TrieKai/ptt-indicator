@@ -41,6 +41,10 @@ GOATCOUNTER = os.environ.get("GOATCOUNTER", "")
 # Google Search Console 驗證（網址前置字元資源，用「HTML 標記」）：填標記 content 的值；空字串＝不加。
 # 排程從 repo 的 Actions 變數 GOOGLE_SITE_VERIFICATION 帶進來，見 docs/maintenance.md
 GSC_VERIFY = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
+# 瀏覽統計（Google Analytics 4，會用 cookie）：評估 ID 本來就會出現在網頁原始碼，直接寫在這裡；設成空字串＝不統計。
+# 只在網址的主機是 SITE_URL 的主機時才送出：本機預覽、別人自己架的那份都不會算進來
+GA_ID = os.environ.get("GA_MEASUREMENT_ID", "G-EL6Y7JFWG5")
+assert not GA_ID or re.fullmatch(r"G-[A-Z0-9]+", GA_ID), f"GA_MEASUREMENT_ID 格式不對：{GA_ID!r}"
 
 # ---------- 今日圖卡：連結預覽（og:image）----------
 def load(name):
@@ -276,10 +280,20 @@ def assemble(page_id, body):
         layout = layout.replace('<h1 class="lb-brand">', '<p class="lb-brand">', 1).replace("</h1>", "</p>", 1)
     return layout + f'\n<main class="lb" id="lb-root" data-page="{page_id}" tabindex="-1">\n' + body + "</main>\n"
 
-gc_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
-           if GOATCOUNTER else "")
-gc_note = "本站用 GoatCounter 統計瀏覽次數，不使用 cookie、不收集個人資料。<br>\n  " if GOATCOUNTER else ""
-foot = (FOOT.replace("  資料來源：", "  " + gc_note + "資料來源：", 1)
+stats_head = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
+              if GOATCOUNTER else "")
+# GA4：程式在背景載入（async），不擋第一個畫面
+ga_host = json.dumps(urlparse(SITE_URL).hostname)
+ga_head = (f"<script>(function(){{if(location.hostname!=={ga_host})return;window.dataLayer=window.dataLayer||[];"
+           f"window.gtag=function(){{dataLayer.push(arguments)}};gtag('js',new Date());gtag('config','{GA_ID}');"
+           f"var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id={GA_ID}';"
+           f"document.head.appendChild(s)}})()</script>\n" if GA_ID else "")
+stats_head += ga_head
+stats_note = "本站用 GoatCounter 統計瀏覽次數，不使用 cookie、不收集個人資料。<br>\n  " if GOATCOUNTER else ""
+if GA_ID:
+    stats_note += ('本站用 Google Analytics 統計瀏覽，會使用 cookie'
+                   '（<a href="https://policies.google.com/technologies/partner-sites?hl=zh-TW">Google 如何使用這些資料</a>）。<br>\n  ')
+foot = (FOOT.replace("  資料來源：", "  " + stats_note + "資料來源：", 1)
         .replace('<span id="site-updated">—</span>', f'<span id="site-updated">{e((generated or "—").replace("-", "/"))}</span>'))   # 頁尾日期跟全站一樣用斜線
 os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
 for page_id, path, name, desc in PAGES:
@@ -290,7 +304,7 @@ for page_id, path, name, desc in PAGES:
             .replace("%TITLE%", e(title)).replace("%DESC%", e(desc if sub else HOME_DESC)).replace("%SEO%", seo_tags(path))
             .replace("%OG%", og_tags(SITE_URL + path, title if sub else og_title, desc if sub else og_desc))
             .replace("%FONTS%", FONTS_ASYNC).replace("%DASHBOARD%", dashboard_version)
-            .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", gc_head + "</head>"))
+            .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", stats_head + "</head>"))
     out = Path(OUT, path, "index.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(relink(head + seed_today(assemble(page_id, body)) + foot, sub), encoding="utf-8")
@@ -301,7 +315,7 @@ BASE_PATH = urlparse(SITE_URL).path or "/"
 head404 = (HEAD.replace("%REDIRECT%", f'<base href="{e(BASE_PATH)}">\n<meta name="robots" content="noindex">\n')
            .replace("%TITLE%", e("找不到這個頁面｜台股落底訊號回測"))
            .replace("%DESC%", e("找不到這個網址。網站分成今天、回測、PTT 趨勢、PTT 文章、方法與來源五頁。"))
-           .replace("%SEO%", "").replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC))
+           .replace("%SEO%", "").replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC).replace("</head>", stats_head + "</head>"))
 for script in ('<script type="application/json" id="dashboard-today">%TODAY%</script>\n',
                '<script type="module" src="assets/dashboard.js?v=%DASHBOARD%"></script>\n'):
     assert head404.count(script) == 1, script
