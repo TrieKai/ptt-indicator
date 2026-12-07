@@ -1,4 +1,92 @@
 {
+"M.1663053367.A.F9C": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"t.me"
+],
+"img": 0,
+"own_len": 527
+},
+"id": "M.1663053367.A.F9C",
+"kind": "tool",
+"labeled_at": "2026-12-07 18:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自建 Telegram 頻道工具，用於轉發股市公開資訊。",
+"status": "ok",
+"title": "[創作] 公開資訊觀測站轉發訊息",
+"tokens": 993,
+"ts": 1663053367
+},
+"M.1663912821.A.CA9": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 510
+},
+"id": "M.1663912821.A.CA9",
+"kind": "work",
+"labeled_at": "2026-12-07 18:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及台股、個股及投資心態。",
+"status": "ok",
+"title": "[創作] 全部都給你",
+"tokens": 1034,
+"ts": 1663912821
+},
+"M.1663913277.A.ED7": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 221
+},
+"id": "M.1663913277.A.ED7",
+"kind": "work",
+"labeled_at": "2026-12-07 18:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及看盤、多空、被套等股市情境。",
+"status": "ok",
+"title": "[創作] 不哭了 BY2",
+"tokens": 849,
+"ts": 1663913277
+},
+"M.1664525384.A.560": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 479
+},
+"id": "M.1664525384.A.560",
+"kind": "work",
+"labeled_at": "2026-12-07 18:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市虧損，屬創作作品。",
+"status": "ok",
+"title": "[創作] 你是我的眼",
+"tokens": 1008,
+"ts": 1664525384
+},
 "M.1665969287.A.C97": {
 "confidence": 0.95,
 "counts": false,
