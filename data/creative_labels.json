@@ -1,4 +1,73 @@
 {
+"M.1645622098.A.B24": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 220
+},
+"id": "M.1645622098.A.B24",
+"kind": "work",
+"labeled_at": "2026-12-07 20:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及股市操作與心態。",
+"status": "ok",
+"title": "[創作] 值得",
+"tokens": 856,
+"ts": 1645622098
+},
+"M.1646839330.A.02D": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"imgur.com",
+"www.ptt.cc"
+],
+"img": 6,
+"own_len": 803
+},
+"id": "M.1646839330.A.02D",
+"kind": "other",
+"labeled_at": "2026-12-07 20:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "內容為金控股估值指標的計算方法與數據統計，屬分析工具分享。",
+"status": "ok",
+"title": "[創作] 2022金控合理價估算指標-TBBQQ(臺企指數)",
+"tokens": 1209,
+"ts": 1646839330
+},
+"M.1647852994.A.F81": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"apps.apple.com",
+"i.imgur.com",
+"reurl.cc"
+],
+"img": 4,
+"own_len": 1103
+},
+"id": "M.1647852994.A.F81",
+"kind": "ad",
+"labeled_at": "2026-12-07 20:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者自述為開發者，內文為選股App的功能介紹與下載連結，屬產品宣傳。",
+"status": "ok",
+"title": "[創作] 三竹智選股 選股app",
+"tokens": 1455,
+"ts": 1647852994
+},
 "M.1649916055.A.7C2": {
 "confidence": 0.9,
 "counts": true,
