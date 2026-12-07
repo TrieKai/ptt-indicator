@@ -1,4 +1,89 @@
 {
+"M.1743783568.A.231": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 450
+},
+"id": "M.1743783568.A.231",
+"kind": "work",
+"labeled_at": "2026-12-07 14:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以諷刺短文形式抒發對台股及關稅政策的情緒，屬創作。",
+"status": "ok",
+"title": "[創作] 台股劍魔",
+"tokens": 1034,
+"ts": 1743783568
+},
+"M.1743938563.A.84B": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 102
+},
+"id": "M.1743938563.A.84B",
+"kind": "work",
+"labeled_at": "2026-12-07 14:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以對話劇本形式諷刺關稅政策，屬創作。",
+"status": "ok",
+"title": "[創作] 降這麼多關稅送給誰?",
+"tokens": 787,
+"ts": 1743938563
+},
+"M.1744640392.A.ADA": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"mi000731.github.io"
+],
+"img": 0,
+"own_len": 143
+},
+"id": "M.1744640392.A.ADA",
+"kind": "tool",
+"labeled_at": "2026-12-07 14:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自己用AI做的股票模擬網頁遊戲工具",
+"status": "ok",
+"title": "[創作] 模擬股票小遊戲",
+"tokens": 791,
+"ts": 1744640392
+},
+"M.1744996811.A.107": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"imgur.com",
+"youtu.be"
+],
+"img": 1,
+"own_len": 625
+},
+"id": "M.1744996811.A.107",
+"kind": "work",
+"labeled_at": "2026-12-07 14:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺川普關稅與海權，屬創作且涉及經貿政策。",
+"status": "ok",
+"title": "[創作] 海王志 （青花瓷）",
+"tokens": 1200,
+"ts": 1744996811
+},
 "M.1745322635.A.6E4": {
 "confidence": 1.0,
 "counts": true,
@@ -9,18 +94,18 @@
 },
 "id": "M.1745322635.A.6E4",
 "kind": "work",
-"labeled_at": "2026-12-07 11:53",
+"labeled_at": "2026-12-07 14:30",
 "market": true,
 "model": "qwen/qwen3.8-27b",
-"prompt_version": "creative-v1",
-"reason": "作者原創的打油詩，內容諷刺晶片產業與關稅對股市影響。",
+"prompt_version": "creative-v2",
+"reason": "作者原創的順口溜，內容涉及晶片產業與關稅對股市影響。",
 "status": "ok",
 "title": "[創作] 扶積滅洋",
-"tokens": 929,
+"tokens": 858,
 "ts": 1745322635
 },
 "M.1760849856.A.F2B": {
-"confidence": 0.95,
+"confidence": 1.0,
 "counts": false,
 "hints": {
 "hosts": [
@@ -34,19 +119,19 @@
 },
 "id": "M.1760849856.A.F2B",
 "kind": "ad",
-"labeled_at": "2026-12-07 11:53",
+"labeled_at": "2026-12-07 14:30",
 "market": true,
 "model": "qwen/qwen3.8-27b",
-"prompt_version": "creative-v1",
-"reason": "推廣模擬交易遊戲平台並舉辦問卷抽獎活動",
+"prompt_version": "creative-v2",
+"reason": "推廣模擬交易遊戲平台並舉辦問卷抽獎活動。",
 "status": "ok",
 "title": "[創作] 體驗遊戲練習投資交易，填問卷就可以抽獎",
-"tokens": 1058,
+"tokens": 989,
 "ts": 1760849856
 },
 "M.1764004679.A.377": {
 "confidence": 0.95,
-"counts": false,
+"counts": true,
 "hints": {
 "hosts": [
 "i.imgur.com",
@@ -57,14 +142,14 @@
 },
 "id": "M.1764004679.A.377",
 "kind": "work",
-"labeled_at": "2026-12-07 11:53",
+"labeled_at": "2026-12-07 14:30",
 "market": false,
 "model": "qwen/qwen3.8-27b",
-"prompt_version": "creative-v1",
-"reason": "AI 生成音樂作品，主題為動漫與 AI 模型，無股市內容",
+"prompt_version": "creative-v2",
+"reason": "AI 生成音樂及歌詞，屬創作作品，內容與股市無關。",
 "status": "ok",
 "title": "[創作] 少女革命X奧谷聖杯戰爭(AI創作音樂）",
-"tokens": 1147,
+"tokens": 1077,
 "ts": 1764004679
 },
 "M.1767499645.A.5D3": {
@@ -79,14 +164,14 @@
 },
 "id": "M.1767499645.A.5D3",
 "kind": "tool",
-"labeled_at": "2026-12-07 11:53",
+"labeled_at": "2026-12-07 14:30",
 "market": true,
 "model": "qwen/qwen3.8-27b",
-"prompt_version": "creative-v1",
-"reason": "作者分享自製的股市資訊網站，屬工具分享。",
+"prompt_version": "creative-v2",
+"reason": "作者分享自己開發的股票資訊網站，屬工具分享。",
 "status": "ok",
 "title": "[創作] 韭市集(網站)",
-"tokens": 1340,
+"tokens": 1270,
 "ts": 1767499645
 },
 "M.1770293478.A.169": {
@@ -101,14 +186,14 @@
 },
 "id": "M.1770293478.A.169",
 "kind": "tool",
-"labeled_at": "2026-12-07 11:08",
+"labeled_at": "2026-12-07 14:30",
 "market": true,
 "model": "qwen/qwen3.8-27b",
-"prompt_version": "creative-v1",
-"reason": "作者分享自己開發的股市注意處置預測網站工具。",
+"prompt_version": "creative-v2",
+"reason": "作者分享自己開發的股票注意處置預測網站工具。",
 "status": "ok",
 "title": "[創作] 全AI撰寫的注意、處置預測網站",
-"tokens": 1055,
+"tokens": 985,
 "ts": 1770293478
 },
 "M.1772372344.A.843": {
