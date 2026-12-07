@@ -1,4 +1,90 @@
 {
+"M.1633500161.A.B6D": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 435
+},
+"id": "M.1633500161.A.B6D",
+"kind": "work",
+"labeled_at": "2026-12-07 20:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞改編，內容涉及股票投資與個股。",
+"status": "ok",
+"title": "[創作]航海王",
+"tokens": 997,
+"ts": 1633500161
+},
+"M.1633673256.A.712": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 178
+},
+"id": "M.1633673256.A.712",
+"kind": "work",
+"labeled_at": "2026-12-07 20:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及股市交易與投資心情。",
+"status": "ok",
+"title": "[創作] 童話",
+"tokens": 829,
+"ts": 1633673256
+},
+"M.1634909834.A.C38": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 222
+},
+"id": "M.1634909834.A.C38",
+"kind": "work",
+"labeled_at": "2026-12-07 20:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及股市術語與投資心情。",
+"status": "ok",
+"title": "[創作] 花香",
+"tokens": 867,
+"ts": 1634909834
+},
+"M.1639921055.A.1C0": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 584
+},
+"id": "M.1639921055.A.1C0",
+"kind": "work",
+"labeled_at": "2026-12-07 20:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺散戶與投顧關係，屬創作作品。",
+"status": "ok",
+"title": "[創作] 好心分手",
+"tokens": 1148,
+"ts": 1639921055
+},
 "M.1645622098.A.B24": {
 "confidence": 1.0,
 "counts": true,
