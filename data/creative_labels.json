@@ -1,4 +1,70 @@
 {
+"M.1620799214.A.F4E": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 494
+},
+"id": "M.1620799214.A.F4E",
+"kind": "work",
+"labeled_at": "2026-12-07 22:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市跟單賠錢，屬創作作品。",
+"status": "ok",
+"title": "[創作] 抬轎  (家後 by 江蕙)",
+"tokens": 1113,
+"ts": 1620799214
+},
+"M.1620972301.A.AA3": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 620
+},
+"id": "M.1620972301.A.AA3",
+"kind": "work",
+"labeled_at": "2026-12-07 22:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者改編歌詞，內容涉及股市操作與投資心態。",
+"status": "ok",
+"title": "[創作] 股市空行身染疫 (珂拉琪/蓮花空行身染愛",
+"tokens": 1205,
+"ts": 1620972301
+},
+"M.1621076385.A.852": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 635
+},
+"id": "M.1621076385.A.852",
+"kind": "work",
+"labeled_at": "2026-12-07 22:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編張學友歌詞，內容涉及股票套牢與斷頭，屬創作。",
+"status": "ok",
+"title": "[創作]  張學友 祝福",
+"tokens": 1172,
+"ts": 1621076385
+},
 "M.1622526099.A.182": {
 "confidence": 0.95,
 "counts": false,
@@ -1598,5 +1664,27 @@
 "title": "[創作] 做了一個網頁看股版的恐慌溫度",
 "tokens": 969,
 "ts": 1796633120
+},
+"M.1796651094.A.1AA": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 365
+},
+"id": "M.1796651094.A.1AA",
+"kind": "work",
+"labeled_at": "2026-12-07 22:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市操作，屬創作作品。",
+"status": "ok",
+"title": "[創作] 突然的出貨",
+"tokens": 970,
+"ts": 1796651094
 }
 }
