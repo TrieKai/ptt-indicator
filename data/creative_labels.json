@@ -1,4 +1,108 @@
 {
+"M.1599299672.A.E79": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 210
+},
+"id": "M.1599299672.A.E79",
+"kind": "work",
+"labeled_at": "2026-12-07 23:01",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌曲諷刺台股散戶與大師言論，屬創作。",
+"status": "ok",
+"title": "[創作] 台股 夜襲",
+"tokens": 879,
+"ts": 1599299672
+},
+"M.1605704545.A.C88": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 211
+},
+"id": "M.1605704545.A.C88",
+"kind": "work",
+"labeled_at": "2026-12-07 23:01",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以鬼滅之刃梗諷刺散戶追漲殺跌的創作短文",
+"status": "ok",
+"title": "[創作] 套柱",
+"tokens": 869,
+"ts": 1605704545
+},
+"M.1607322563.A.535": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"i.imgur.com"
+],
+"img": 1,
+"own_len": 1179
+},
+"id": "M.1607322563.A.535",
+"kind": "work",
+"labeled_at": "2026-12-07 23:01",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "ASCII 漫畫故事，內含台股行情數據",
+"status": "ok",
+"title": "[創作] 公園物語第24話",
+"tokens": 1278,
+"ts": 1607322563
+},
+"M.1610014296.A.884": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 450
+},
+"id": "M.1610014296.A.884",
+"kind": "work",
+"labeled_at": "2026-12-07 23:01",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及股市操作與看空心態。",
+"status": "ok",
+"title": "[創作] 來個蹦蹦",
+"tokens": 990,
+"ts": 1610014296
+},
+"M.1611331691.A.5DD": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 500
+},
+"id": "M.1611331691.A.5DD",
+"kind": "work",
+"labeled_at": "2026-12-07 23:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市投資經歷，屬創作作品。",
+"status": "ok",
+"title": "[創作] 韭菜我新取的名字",
+"tokens": 1053,
+"ts": 1611331691
+},
 "M.1611640974.A.273": {
 "confidence": 0.95,
 "counts": true,
