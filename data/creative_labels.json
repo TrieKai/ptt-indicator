@@ -1,4 +1,94 @@
 {
+"M.1611640974.A.273": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"i.imgur.com"
+],
+"img": 2,
+"own_len": 197
+},
+"id": "M.1611640974.A.273",
+"kind": "work",
+"labeled_at": "2026-12-07 22:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及賣股求榮，屬股市主題創作。",
+"status": "ok",
+"title": "[創作] 水手",
+"tokens": 831,
+"ts": 1611640974
+},
+"M.1611843093.A.271": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 452
+},
+"id": "M.1611843093.A.271",
+"kind": "work",
+"labeled_at": "2026-12-07 22:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市套牢，屬創作作品。",
+"status": "ok",
+"title": "[創作] Gee",
+"tokens": 1043,
+"ts": 1611843093
+},
+"M.1615965217.A.5B9": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"ec.ltn.com.tw",
+"i.imgur.com",
+"money.udn.com"
+],
+"img": 3,
+"own_len": 1542
+},
+"id": "M.1615965217.A.5B9",
+"kind": "work",
+"labeled_at": "2026-12-07 22:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以小說對話形式諷刺台積電籌碼與外資操作，屬股市題材創作。",
+"status": "ok",
+"title": "[創作］新世界秩序 ： 台積（二）",
+"tokens": 1464,
+"ts": 1615965217
+},
+"M.1617798114.A.782": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 231
+},
+"id": "M.1617798114.A.782",
+"kind": "work",
+"labeled_at": "2026-12-07 22:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股版經歷，屬創作作品",
+"status": "ok",
+"title": "[創作] 十年",
+"tokens": 857,
+"ts": 1617798114
+},
 "M.1620799214.A.F4E": {
 "confidence": 1.0,
 "counts": true,
