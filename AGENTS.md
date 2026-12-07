@@ -18,6 +18,7 @@
 |---|---|
 | `scripts/build_dashboard_data.py` | 所有訊號、門檻、回測與輸出 JSON 的定義（檔頭有完整說明） |
 | `scripts/update_data.py` | 增量抓資料並重算；`--only ptt` 只抓 PTT |
+| `scripts/creative_rules.py`、`scripts/analyze_creative_groq.py` | 創作文看內文判斷（2026/12/7 起）：哪些算（跟股市有關的創作作品）、Groq 判斷新文章；歷史的參考標記在 `data/creative_labels_ref.json`。畢業文的對應檔是 `loss_rules.py`、`analyze_loss_groq.py` |
 | `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出各頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、舊連結轉址 |
 | `scripts/collect_ptt.sh`、`scripts/setup_mac_collector.sh` | 抓 PTT 的 Mac 排程（launchd，每小時 00 分與 30 分） |
 | `.github/workflows/update.yml` | 市場資料排程、推到 main 後重算並部署 |
@@ -73,6 +74,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory site    # 預覽
 - `posts.json` 的 `event` 欄位有幾種格式：回測事件日期 `YYYY-MM-DD`、`latest`、`window-latest`、`window-YYYY-MM-DD`（恐慌溫度的 5 日文章），以及 `day-YYYY-MM-DD`（那天計入的畢業文，圖表點某一天時用）。`post_days.json` 的 `day-` 列在 2019/3 以前是備份網站的畢業文（試算溫度用的那批，連到 pttweb.cc），不放進 `posts.json`。
 - 走勢圖（`#lb-main-chart`，在 `#lb-thermo`）用 `nextElementSibling` 找「查看圖上事件」的 `<details>`：圖表後面一定要緊接著它。2026/11/29 起恐慌溫度與指數走勢合併成這一張，舊連結的 `#lb-chart-sec` 也導到這裡。
 - 2026/11/29 起網站分成四頁。舊的單頁連結（`/#lb-events?…`、`/#lb-posts`、`/#lb-notes` 等）由首頁 `<head>` 裡的小段程式轉到新頁面，參數照帶。
+- 創作文 2026/12/7 起只算讀過內文、跟股市有關的創作作品（`creative_rules.select()`，建置與研究腳本共用）。〔創作〕分類第一次出現的日子（`CREATIVE_SINCE`，2020/3/19）看的是全部〔創作〕原文；改成看算進的文章，溫度與雙重確認的起點會跟著動。
 - 回測頁沒顯示的分段是 `hidden`，裡面的圖量不到寬度：`runtime.ts` 會略過看不到的圖，切到那一段時再畫。
 - 改了 `card.ts` 的文字，記得字型預載的字集（`glyphs`）也要涵蓋新的字。
 - 網頁的 Google 字型設定檔是背景載入的（不擋第一個畫面）；`card.html` 截預覽圖要等字型，所以照舊直接載入。

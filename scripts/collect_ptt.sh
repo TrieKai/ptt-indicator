@@ -1,6 +1,6 @@
 #!/bin/bash
 # 負責抓 PTT 的電腦執行（Mac 由 launchd 在每小時 00 分、30 分呼叫）：
-# 抓 PTT 最新文章 → 併進 data/ptt_latest.json →（有 Groq 金鑰時）判斷新的畢業文候選內文 → 國安基金偵測 → commit → push。
+# 抓 PTT 最新文章 → 併進 data/ptt_latest.json →（有 Groq 金鑰時）判斷新的畢業文候選與創作文內文 → 國安基金偵測 → commit → push。
 # GitHub 收到後會自動重算並更新網站。PTT 會擋雲端主機，所以這一段要在一般網路（家用、公司）上的電腦跑。
 # Groq 金鑰放在 ~/.config/ptt-indicator/groq.env（GROQ_API_KEY=...，不進 repo）；沒有金鑰就只抓文章。
 main() {
@@ -24,6 +24,11 @@ main() {
     "$PY" -I scripts/analyze_loss_groq.py data --max "${ANALYZE_MAX:-10}" || echo "畢業文判斷這一輪沒完成，下一輪再試"
   fi
 
+  # 創作文內文判斷（scripts/analyze_creative_groq.py）：參考標記沒有的新〔創作〕原文，一輪最多 CREATIVE_MAX 篇；還沒判斷到的暫照標題計入
+  if [ "$HAS_KEY" = 1 ]; then
+    "$PY" -I scripts/analyze_creative_groq.py data --max "${CREATIVE_MAX:-10}" || echo "創作文判斷這一輪沒完成，下一輪再試"
+  fi
+
   # 國安基金偵測（scripts/nsf_watch.py）：每輪看財政部的國安基金新聞稿列表；有金鑰時另用 Groq 判斷 PTT 國安文章，一輪最多 NSF_MAX 篇。
   # 有新事件時 GitHub 會開 issue 通知（.github/workflows/nsf-notify.yml）
   if [ "$HAS_KEY" = 1 ]; then
@@ -33,7 +38,7 @@ main() {
   fi
 
   git add data/ptt_latest.json data/ptt_checked_at.txt
-  for f in data/loss_labels.json data/nsf_labels.json data/nsf_watch.json; do
+  for f in data/loss_labels.json data/creative_labels.json data/nsf_labels.json data/nsf_watch.json; do
     if [ -f "$f" ]; then git add "$f"; fi
   done
   if git diff --cached --quiet; then

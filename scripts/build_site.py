@@ -220,7 +220,7 @@ FOOT = """
 <footer class="site-foot">
   資料產生時間：<span id="site-updated">—</span>（台灣時間）。平日 13:50 起更新收盤指數，其他市場資料自 15:40 起陸續補上。PTT 最新發文時間見頁首。<br>
   <small class="lb-stamp-note" data-report-notice hidden></small>
-  資料來源：證交所、櫃買中心、期交所、FinMind、CBOE、PTT 股票版。畢業／虧損文另由 AI 讀內文和推文確認。程式自動計算，可能有誤；歷史統計不代表未來，<span class="lb-nobr">也不是投資建議。</span>
+  資料來源：證交所、櫃買中心、期交所、FinMind、CBOE、PTT 股票版。畢業／虧損文另由 AI 讀內文和推文確認，創作文另由 AI 讀內文確認。程式自動計算，可能有誤；歷史統計不代表未來，<span class="lb-nobr">也不是投資建議。</span>
 </footer>
 </body>
 </html>

@@ -17,6 +17,7 @@
 
 落底訊號（亮燈條件只用當時已知的資料；百分位都用「過去 250 個交易日」）：
   creative  PTT [創作] 原文（全形［創作］也算）當天 >= 5 篇且 >= 4 倍前 60 交易日平均（09:00 分界，隔天收盤進場）
+            2026/12/7 起看內文（creative-v1）：跟股市有關的創作作品才算，自製程式、App、網站、廣告、教學、評論不算（creative_rules.py）
   loss      PTT 多方畢業／虧損文：〔心得〕原文，標題只排除空軍、債券（loss_rules.candidate），再由 AI 看內文與推文
             （loss-v5：作者做多後真的賠錢賣出、一個月內的虧損、有依據），5 日內 >= 2 篇（09:00 分界，隔天收盤進場；2026/12/4 起跟雙重確認同一個門檻 LOSS_N，之前是 3 篇）
   margin    融資金額 5 日變化 <= 第 5 百分位（晚上公布 → 隔天收盤進場）
@@ -116,7 +117,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loss_rules import classify as loss_classify              # 只留下鄉民自己做多賠錢的文章（規則與排除原因見 loss_rules.py）
 from loss_rules import CAT as loss_cat                        # 標題分類，半形 [ ] 與全形［］都認得
 from loss_rules import candidate as loss_candidate            # 送內文判斷的候選：標題只排除空軍、債券等確定不相干的
-creative_posts = [p for p in orig if loss_cat(p["title"]) == "創作"]
+from creative_rules import is_creative, select as creative_select
+# 創作文看內文判斷（2026/12/7 起，creative-v1）：跟股市有關的創作作品才算，看多、看空都算；自製程式、App、網站、廣告、教學、評論這類不是作品的不算。
+# 歷史用參考標記 creative_labels_ref.json（Claude 判讀），之後的新文章用 creative_labels.json（Groq）；還沒判斷到的暫照標題計入（CJUDGE 記下判斷來源）
+creative_all = [p for p in orig if is_creative(p["title"])]
+creative_posts, CJUDGE = creative_select(creative_all, D)
 loss_posts = [p for p in orig if loss_classify(p["title"])[0]]
 # 畢業文看內文判斷：只算〔心得〕原文，作者本人做多後真的賠錢賣出、一個月內的虧損、有依據才算（2026/12/1 站長訂的 loss-v5，見 analyze_loss_groq.py 的 SYSTEM）。
 # 歷史（cutoff 之前）用參考標記 loss_labels_ref.json（2026/12/1 由 Claude 依 loss-v5 全部重判）；cutoff 之後的新文章用 loss_labels.json（Groq 判斷）；
@@ -156,7 +161,7 @@ def heat(series, i):
 # 〔創作〕分類在資料期間內第一次出現的交易日（2020/3/19）。之前的 0 篇是分類還沒有人用，不是「不恐慌」，
 # 拿來當基期的話，分類剛出現時只要 1 篇熱度就是 100。所以創作文熱度要等過去 250 個交易日都在這天之後才算（2021/3 起），
 # 在那之前沒有創作文熱度，也就沒有恐慌溫度與雙重確認。
-CREATIVE_SINCE = next(i for i in range(N) if cc[i])
+CREATIVE_SINCE = next(i for i in range(N) if bucket(creative_all)[i])   # 分類第一次有人用：看全部〔創作〕原文，不管有沒有算進創作文
 def cheat(i): return heat(c5c, i) if i - 250 >= CREATIVE_SINCE else None
 fear = [None if cheat(i) is None else (cheat(i) + heat(l5c, i)) / 2 * 100 for i in range(N)]
 
@@ -786,7 +791,8 @@ for r in status:
 def post_row(k, ev, p):
     return {"signal": k, "event": ev, "posted": dt.datetime.fromtimestamp(p["ts"], TZ).strftime("%Y-%m-%d %H:%M"),
             "title": p["title"], "url": post_url(p), "nrec": p.get("nrec", ""),
-            **({"judge": JUDGE.get(p["id"], "title")} if k == "loss" and JUDGE else {})}
+            **({"judge": JUDGES[k].get(p["id"], "title")} if JUDGES.get(k) else {})}
+JUDGES = {"loss": JUDGE, "creative": CJUDGE}
 posts = []
 post_windows = {}
 def add_temperature_window(key, i):

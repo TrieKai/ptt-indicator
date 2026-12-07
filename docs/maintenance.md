@@ -71,6 +71,14 @@ mkdir -p ~/.config/ptt-indicator && chmod 700 ~/.config/ptt-indicator && read -r
 
 另一台電腦若也裝過 `setup_mac_analyzer.sh` 的排程，請停掉，避免兩台同時判斷：`launchctl bootout gui/$(id -u)/com.ptt-indicator.analyze`
 
+### 創作文內文判斷（Groq）
+
+判斷規則與歷史標記見 README 的「創作文怎麼判斷」。跟畢業文用同一把 Groq 金鑰，也是 `collect_ptt.sh` 每輪抓完列表後執行：
+
+- 參考標記（`data/creative_labels_ref.json`）裡沒有的〔創作〕原文，交給 Groq 判斷，結果存在 `data/creative_labels.json`，跟 `ptt_latest.json` 一起推上 GitHub。只看作者自己寫的內文、不看推文，所以文章一出現就判斷一次，不用等那一天收齊再重判；AI 還沒判斷到的暫時照標題計入，網站文章列表會標出來。
+- 每輪最多 10 篇（`CREATIVE_MAX` 可調），新文章優先；額度用完或判斷失敗都不影響抓文章，下一輪再補。
+- `data/creative_overlap.json` 是 80 篇歷史對照樣本（參考標記算與不算的各 40 篇），排在新文章後面判斷，用來量 Groq 跟參考標記的一致率：`python3 -I scripts/analyze_creative_groq.py data --eval`。換模型試跑：`GROQ_MODEL=… python3 -I scripts/analyze_creative_groq.py data --overlap-only --out data/model_trials/creative_….json`。
+
 ### 國安基金偵測
 
 `scripts/nsf_watch.py` 每輪接在畢業文判斷後面執行，記下國安基金進場、退場的事件；有新事件時 GitHub Actions（`.github/workflows/nsf-notify.yml`）會開 issue 並指派給 repo 擁有者，GitHub 會寄通知。
@@ -119,9 +127,10 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 
 研究腳本：
 
-- 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文、半形與全形〔創作〕、創作文熱度 2021/3/29 起，事件規則也跟網站一樣（`window_sensitivity.events()`，2026/12/2 起）：恐慌溫度、雙重確認與它們的變化版傳 `every=True`，每次熄燈後再亮都算；畢業文、創作文等單項要距上一筆滿 10 個交易日。
+- 恐慌溫度單獨評估：先跑 `scripts/ptt_fear_greed.py data data/ptt_fear_greed.csv`，再跑 `scripts/eval_thermometer.py data`。這是最早的原型，仍用 13:30 分界、只看標題的畢業文，數字跟網站不同；網站的溫度與雙重確認以 `build_dashboard_data.py` 為準，下面幾支雙重確認的腳本（`window_sensitivity.py` 共用的定義）跟網站一致：09:00 分界、內文判斷的畢業文與創作文（半形與全形〔創作〕）、創作文熱度 2021/3/29 起，事件規則也跟網站一樣（`window_sensitivity.events()`，2026/12/2 起）：恐慌溫度、雙重確認與它們的變化版傳 `every=True`，每次熄燈後再亮都算；畢業文、創作文等單項要距上一筆滿 10 個交易日。
 - 雙重確認：拆解測試 `scripts/loss_vs_creative.py`；前後兩段與相鄰門檻 `scripts/dual_robustness.py`；天數與篇數敏感度 `scripts/window_sensitivity.py`、`scripts/threshold_sensitivity.py`；大盤跌幅條件 `scripts/dual_drawdown.py`。這幾支跟網站一樣隔天收盤進場，跑得出網站上的數字；PTT 的事件從 2019 年起找，跌深配對的候選日跟網站一樣從 2015/1/5 起（`window_sensitivity.POOL_START`）。
 - 畢業／虧損文：送內文判斷的候選是 `scripts/loss_rules.py` 的 `candidate()`（只排除空軍、債券、債券 ETF 代號與新聞等分類）；舊的嚴格規則 `classify()` 只用在內文還沒判斷到的新文章暫時計算。判斷規則（2026/12/1 站長訂定：真的賠錢賣出才算、沒賣不算、之前賺過不管、推文當輔助；12/2 補：沒寫方向的照其他條件判斷、玩笑文不算）寫在 `scripts/analyze_loss_groq.py` 的 `SYSTEM`（loss-v5）；推文只用到所屬那一天收齊（下一個交易日 09:00）為止（`ptt_content.bucket_close()`、`pushes_before()`）；Groq 先用當時的推文暫時判斷，過了那個時間再用收齊前的推文重判一次，以重判為準。結果在 `data/loss_labels_ref.json`（2026/11/26 以前，2026/12/1〔心得〕原文全部重判、12/2 複核）與 `data/loss_labels.json`（之後）；檔裡的 Re: 回文（`kind` = `reply`）另外判斷過，但網站不計入。
+- 創作文：〔創作〕原文（`scripts/creative_rules.py` 的 `is_creative()`，半形、全形括號都算）全部讀內文判斷，跟股市有關的創作作品才算（`counts()`）。判斷規則（2026/12/7 站長訂定：看多、看空的作品都算；自製程式、App、網站、廣告、教學、分析評論，以及跟股市無關的作品不算）寫在 `scripts/analyze_creative_groq.py` 的 `SYSTEM`（creative-v1），只看作者自己寫的內文（最多 1,200 字），不看推文。歷史的參考標記 `data/creative_labels_ref.json` 是 2026/12/7 由 Claude 照同一套規則、看跟 Groq 一樣的內容判讀的（兩組獨立判讀，算不算不一致的 13 篇再整合；每篇記著兩組的判斷 `a`、`b`，整合過的標 `adjudicated`）。整合時補了三條細則，也寫進 `SYSTEM`：只有介紹和連結、宣傳自己小說的算廣告；持股或排名的資料變化影片算資料整理；關稅、利率這類經貿政策算跟股市有關，沒寫到股市的政治、戰爭不算。兩組一致但不合這些細則的改判標 `adjusted`。內文是一次性讀的，不存進 repo。哪些算進創作文、還沒判斷到的怎麼辦，見 `creative_rules.select()`；`build_dashboard_data.py` 與研究腳本（`window_sensitivity.py`）都用它。〔創作〕分類第一次出現的日子（`CREATIVE_SINCE`，2020/3/19）看全部〔創作〕原文，不管有沒有算進創作文。
 - 2019/3 以前的畢業文（只當參考）：PTT 上的原文已被自動刪除，2026/12/4 從 PTT 備份網站 pttweb.cc 的股票版分頁讀出 2013/1–2019/3 的標題，照 `candidate()` 挑出 43 篇讀內文，由 Claude 照 loss-v5 獨立判讀兩次，意見不同的 2 篇再整合。結果只存判斷欄位（不存內文與作者）在 `data/ptt_pre2019_loss.json`，是一次性的整理，排程不會更新；`build_dashboard_data.py` 讀它產生 `history.json`、每日資料的 `l5_backup`（走勢圖燈號列的灰色畢業文）、2019/3 以前的試算溫度（`fear_ref`）與 `early` 參考事件。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
 - 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。

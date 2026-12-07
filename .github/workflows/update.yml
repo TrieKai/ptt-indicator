@@ -3,7 +3,7 @@
 name: 更新鄉民指標
 
 on:
-  push:                            # 負責抓 PTT 的電腦推上新文章或畢業文判斷結果，或改了網頁／重算程式 → 重算並更新網站
+  push:                            # 負責抓 PTT 的電腦推上新文章或畢業文、創作文判斷結果，或改了網頁／重算程式 → 重算並更新網站
     branches: [main]
     paths:
       - '.github/workflows/update.yml'
@@ -11,11 +11,14 @@ on:
       - 'data/ptt_checked_at.txt'
       - 'data/loss_labels.json'
       - 'data/loss_labels_ref.json'
+      - 'data/creative_labels.json'
+      - 'data/creative_labels_ref.json'
       - 'dashboard/**'
       - 'scripts/close_data_missing.sh'
       - 'scripts/build_site.py'
       - 'scripts/build_dashboard_data.py'
       - 'scripts/loss_rules.py'
+      - 'scripts/creative_rules.py'
       - 'scripts/build-dashboard.mjs'
       - 'scripts/validate-dashboard-data.mjs'
       - 'package.json'
