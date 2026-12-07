@@ -1,4 +1,72 @@
 {
+"M.1649916055.A.7C2": {
+"confidence": 0.9,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 250
+},
+"id": "M.1649916055.A.7C2",
+"kind": "work",
+"labeled_at": "2026-12-07 19:30",
+"market": false,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以歌詞形式諷刺人才外流，屬創作。",
+"status": "ok",
+"title": "[創作]鳳凰飛走了 進來一堆機",
+"tokens": 868,
+"ts": 1649916055
+},
+"M.1655117143.A.F49": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 570
+},
+"id": "M.1655117143.A.F49",
+"kind": "work",
+"labeled_at": "2026-12-07 19:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編周杰倫《七里香》歌詞，內容充滿股市術語與投資情境，屬創作作品。",
+"status": "ok",
+"title": "[創作] 七里香",
+"tokens": 1131,
+"ts": 1655117143
+},
+"M.1656161502.A.239": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"imgur.com",
+"www.stockwarden.com"
+],
+"img": 15,
+"own_len": 1471
+},
+"id": "M.1656161502.A.239",
+"kind": "ad",
+"labeled_at": "2026-12-07 19:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者自稱業配，推廣APP並提供體驗序號抽獎。",
+"status": "ok",
+"title": "[創作] 介紹好用的分點籌碼分析APP",
+"tokens": 1422,
+"ts": 1656161502
+},
 "M.1657271192.A.653": {
 "confidence": 0.95,
 "counts": true,
