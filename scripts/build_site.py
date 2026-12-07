@@ -5,7 +5,7 @@
 輸入: dashboard/layout.html（全部 CSS 與頁首）＋ dashboard/pages/*.html（各頁內容）
 輸出: site/index.html（今天）、site/backtest/、site/posts/、site/method/ 各一個 index.html、site/404.html、
       site/data/{daily,events,summary,status,posts,post_days,history,report}.json、版本化資料檔、
-      site/assets/、site/card.js、site/card.html、site/og/.target
+      site/assets/、site/card.js、site/card.html、site/og/.target、site/sitemap.xml
 """
 import sys, os, shutil, json, hashlib, html, re, subprocess
 from pathlib import Path
@@ -38,6 +38,9 @@ LEGACY_SECTIONS = {"lb-levels-sec": "backtest/", "lb-bottom": "backtest/", "lb-t
 SITE_URL = os.environ.get("SITE_URL", "https://triekai.github.io/ptt-indicator/")
 # 瀏覽人數統計（GoatCounter，不用 cookie）：填上站台代號（<code>.goatcounter.com 的 code）才會啟用；空字串＝不統計
 GOATCOUNTER = os.environ.get("GOATCOUNTER", "")
+# Google Search Console 驗證（網址前置字元資源，用「HTML 標記」）：填標記 content 的值；空字串＝不加。
+# 排程從 repo 的 Actions 變數 GOOGLE_SITE_VERIFICATION 帶進來，見 docs/maintenance.md
+GSC_VERIFY = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
 
 # ---------- 今日圖卡：連結預覽（og:image）----------
 def load(name):
@@ -200,7 +203,7 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 %REDIRECT%<title>%TITLE%</title>
 <meta name="description" content="%DESC%">
-%OG%<meta name="theme-color" content="#e8eaee" media="(prefers-color-scheme: light)">
+%SEO%%OG%<meta name="theme-color" content="#e8eaee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232456ad'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E">
 %FONTS%
@@ -227,6 +230,32 @@ FOOT = """
 """
 
 HOME_DESC = "查看 PTT 股票版鄉民恐慌溫度，畢業文、創作文與大盤跌幅是否同時達標，以及歷史回測。"
+
+# ---------- 搜尋引擎：canonical、結構化資料、sitemap ----------
+# 網站在 triekai.github.io 的子資料夾，主機根目錄不歸這個 repo 管，放不了 robots.txt；sitemap.xml 要到 Search Console 提交
+DAY = (generated or "")[:10]
+JSON_LD = json.dumps({"@context": "https://schema.org", "@graph": [
+    {"@type": "WebSite", "@id": SITE_URL + "#website", "name": "台股落底訊號回測", "alternateName": "PTT 鄉民恐慌溫度",
+     "url": SITE_URL, "inLanguage": "zh-Hant", "description": HOME_DESC},
+    # Google 資料集搜尋：只寫算得出來的事實，沒有授權條款與作者就不寫
+    {"@type": "Dataset", "name": "PTT 鄉民恐慌溫度與台股落底訊號回測資料", "url": SITE_URL, "inLanguage": "zh-Hant",
+     "description": "PTT 股票版畢業／虧損文與創作文的篇數換算成鄉民恐慌溫度（0–100），加上市場數據的落底分數、過熱分數與偏空警示，"
+                    "以及亮燈後加權指數與櫃買指數 5、20、60 個交易日的報酬回測。平日收盤後自動更新。",
+     "keywords": ["PTT", "股票版", "鄉民恐慌溫度", "畢業文", "創作文", "台股", "加權指數", "櫃買指數", "回測"],
+     "isAccessibleForFree": True, "temporalCoverage": f"{daily[0]['date']}/{daily[-1]['date']}",
+     "spatialCoverage": {"@type": "Place", "name": "台灣"}, **({"dateModified": DAY} if DAY else {}),
+     "distribution": [{"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": SITE_URL + f"data/{n}.json"}
+                      for n in ("daily", "events", "summary")]},
+]}, ensure_ascii=False, separators=(",", ":"))
+
+def seo_tags(path):
+    """每頁都有 canonical（?post= 等參數都算同一頁）；首頁另有 Search Console 驗證與結構化資料"""
+    tags = f'<link rel="canonical" href="{e(SITE_URL + path)}">\n'
+    if path == "":
+        if GSC_VERIFY:
+            tags += f'<meta name="google-site-verification" content="{e(GSC_VERIFY)}">\n'
+        tags += '<script type="application/ld+json">' + JSON_LD.replace("</", "<\\/") + "</script>\n"
+    return tags
 REDIRECT = ("<script>(function(){var p=" + json.dumps(LEGACY_SECTIONS, separators=(",", ":"))
             + "[location.hash.slice(1)];if(typeof p==='string')location.replace(p+location.search+location.hash)})()</script>\n")
 
@@ -256,9 +285,9 @@ os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
 for page_id, path, name, desc in PAGES:
     body = Path(SRC, "pages", f"{page_id}.html").read_text(encoding="utf-8")
     sub = page_id != "index"
-    title = f"{name}｜台股落底訊號回測" if sub else "台股落底訊號回測"
+    title = f"{name}｜台股落底訊號回測" if sub else "PTT 鄉民恐慌溫度｜台股落底訊號回測"   # 首頁：分頁與搜尋結果也看得到 PTT 的溫度
     head = (HEAD.replace("%REDIRECT%", "" if sub else REDIRECT)
-            .replace("%TITLE%", e(title)).replace("%DESC%", e(desc if sub else HOME_DESC))
+            .replace("%TITLE%", e(title)).replace("%DESC%", e(desc if sub else HOME_DESC)).replace("%SEO%", seo_tags(path))
             .replace("%OG%", og_tags(SITE_URL + path, title if sub else og_title, desc if sub else og_desc))
             .replace("%FONTS%", FONTS_ASYNC).replace("%DASHBOARD%", dashboard_version)
             .replace("%TODAY%", today_json.replace("</", "<\\/")).replace("</head>", gc_head + "</head>"))
@@ -272,7 +301,7 @@ BASE_PATH = urlparse(SITE_URL).path or "/"
 head404 = (HEAD.replace("%REDIRECT%", f'<base href="{e(BASE_PATH)}">\n<meta name="robots" content="noindex">\n')
            .replace("%TITLE%", e("找不到這個頁面｜台股落底訊號回測"))
            .replace("%DESC%", e("找不到這個網址。網站分成今天、回測、PTT 趨勢、PTT 文章、方法與來源五頁。"))
-           .replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC))
+           .replace("%SEO%", "").replace("%OG%", "").replace("%FONTS%", FONTS_ASYNC))
 for script in ('<script type="application/json" id="dashboard-today">%TODAY%</script>\n',
                '<script type="module" src="assets/dashboard.js?v=%DASHBOARD%"></script>\n'):
     assert head404.count(script) == 1, script
@@ -290,5 +319,10 @@ open(os.path.join(OUT, "og", ".target"), "w").write(OG_NAME)
 for n, path in data_files.items():
     shutil.copyfile(path, Path(OUT, "data", f"{n}.json"))
     Path(OUT, "data", f"{n}.{data_versions[n]}.json").write_bytes(versioned_data[n])
+# 方法頁的內容不跟著每天的資料變，不寫 lastmod
+urls = "".join(f"  <url><loc>{e(SITE_URL + path)}</loc>" + (f"<lastmod>{DAY}</lastmod>" if DAY and page_id != "method" else "") + "</url>\n"
+               for page_id, path, *_ in PAGES)
+Path(OUT, "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                    f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 print("site written:", OUT, sum(os.path.getsize(os.path.join(OUT, "data", f"{n}.json")) for n in NAMES) // 1024, "KB data")

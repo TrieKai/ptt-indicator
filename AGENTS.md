@@ -19,7 +19,7 @@
 | `scripts/build_dashboard_data.py` | 所有訊號、門檻、回測與輸出 JSON 的定義（檔頭有完整說明） |
 | `scripts/update_data.py` | 增量抓資料並重算；`--only ptt` 只抓 PTT |
 | `scripts/creative_rules.py`、`scripts/analyze_creative_groq.py` | 創作文看內文判斷（2026/12/7 起）：哪些算（〔創作〕分類裡的創作作品，工具、廣告、評論不算）、Groq 判斷新文章；歷史的參考標記在 `data/creative_labels_ref.json`。畢業文的對應檔是 `loss_rules.py`、`analyze_loss_groq.py` |
-| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出各頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、舊連結轉址 |
+| `scripts/build_site.py` | 驗證 JSON → `npm run build` → 組出各頁輸出到 `site/`，並產生各頁的 meta 與 og 文字、canonical、首頁的結構化資料（WebSite、Dataset）、`sitemap.xml`、舊連結轉址 |
 | `scripts/collect_ptt.sh`、`scripts/setup_mac_collector.sh` | 抓 PTT 的 Mac 排程（launchd，每小時 00 分與 30 分） |
 | `.github/workflows/update.yml` | 市場資料排程、推到 main 後重算並部署 |
 | `dashboard/layout.html` | 全部 CSS 與頁首（各頁共用的導覽與資料時間） |

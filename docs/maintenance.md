@@ -41,6 +41,18 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 - 平日 13:50 先抓加權、櫃買收盤指數，15:40 完整更新。若排程延遲，平日 PTT 推送在 13:50 到 15:35 前會檢查並補抓缺少的收盤指數，15:35 到 19:00 前則會檢查並補抓其他盤後資料。
 - 「存回資料」步驟若出現權限錯誤：Settings → Actions → General → Workflow permissions 改成 Read and write。
 
+### 讓 Google 收錄（Search Console）
+
+網站在 `你的帳號.github.io` 的子資料夾，主機根目錄不歸這個 repo 管，放不了 `robots.txt`，所以 `sitemap.xml` 要自己到 Search Console 提交。每頁都有 canonical，首頁有結構化資料（WebSite、Dataset），這些建置時會自動產生。
+
+1. 到 [Google Search Console](https://search.google.com/search-console) 新增資源，選「網址前置字元」，填網站網址（結尾要有 `/`）。
+2. 驗證方式選「HTML 標記」，複製標記裡 `content="…"` 的值。
+3. repo 的 Settings → Secrets and variables → Actions → Variables，新增 `GOOGLE_SITE_VERIFICATION`，值貼上剛才那串。
+4. 等下一次網站更新部署（或到 Actions 分頁 →「更新鄉民指標」→ Run workflow，範圍選 all），部署完回 Search Console 按驗證。
+5. 驗證後到「Sitemap」提交 `sitemap.xml`。
+
+驗證標記不是密碼，放在 Variables 就好。之後移除這個變數，首頁就不會再有驗證標記，Search Console 也會失去驗證。
+
 ## 負責抓 PTT 的 Mac
 
 那台 Mac 只要在一般網路（家用或公司）上，每小時的 00 分與 30 分抓一次 PTT（約 20 秒、30 MB 記憶體），推上 GitHub 後由 GitHub 重算網站。需要 macOS 內建的 git 與 Python 3（沒有的話先執行 `xcode-select --install`）。推送用只限這個 repo 的 deploy key，不需要帳號密碼。
