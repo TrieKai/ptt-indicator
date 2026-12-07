@@ -1,4 +1,95 @@
 {
+"M.1657271192.A.653": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"bit.ly"
+],
+"img": 0,
+"own_len": 959
+},
+"id": "M.1657271192.A.653",
+"kind": "work",
+"labeled_at": "2026-12-07 19:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "原創歌詞，內容涉及龐氏騙局與割韭菜，屬股市諷刺創作。",
+"status": "ok",
+"title": "[創作] Run firm run!",
+"tokens": 985,
+"ts": 1657271192
+},
+"M.1657527587.A.858": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"m.youtube.com"
+],
+"img": 0,
+"own_len": 509
+},
+"id": "M.1657527587.A.858",
+"kind": "work",
+"labeled_at": "2026-12-07 19:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞創作，內容涉及台股跌與投資心情。",
+"status": "ok",
+"title": "[創作] 跌噢",
+"tokens": 1074,
+"ts": 1657527587
+},
+"M.1657612509.A.6C7": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"hyperurl.co",
+"i.imgur.com"
+],
+"img": 2,
+"own_len": 631
+},
+"id": "M.1657612509.A.6C7",
+"kind": "ad",
+"labeled_at": "2026-12-07 19:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "開發人員推廣自家APP功能並提供下載連結，屬產品宣傳。",
+"status": "ok",
+"title": "[創作] 群益GOODi APP",
+"tokens": 1118,
+"ts": 1657612509
+},
+"M.1662628166.A.106": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"imgur.com",
+"usstock.page.link"
+],
+"img": 8,
+"own_len": 1490
+},
+"id": "M.1662628166.A.106",
+"kind": "ad",
+"labeled_at": "2026-12-07 19:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "推廣美股APP並舉辦抽獎活動，屬廣告宣傳。",
+"status": "ok",
+"title": "[創作]美股K線 專屬台灣人的即時看盤軟體",
+"tokens": 1415,
+"ts": 1662628166
+},
 "M.1663053367.A.F9C": {
 "confidence": 0.95,
 "counts": false,
