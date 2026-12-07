@@ -1,4 +1,94 @@
 {
+"M.1745322635.A.6E4": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 173
+},
+"id": "M.1745322635.A.6E4",
+"kind": "work",
+"labeled_at": "2026-12-07 11:53",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v1",
+"reason": "作者原創的打油詩，內容諷刺晶片產業與關稅對股市影響。",
+"status": "ok",
+"title": "[創作] 扶積滅洋",
+"tokens": 929,
+"ts": 1745322635
+},
+"M.1760849856.A.F2B": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"forms.gle",
+"reurl.cc",
+"www.ptt.cc",
+"youtu.be"
+],
+"img": 0,
+"own_len": 466
+},
+"id": "M.1760849856.A.F2B",
+"kind": "ad",
+"labeled_at": "2026-12-07 11:53",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v1",
+"reason": "推廣模擬交易遊戲平台並舉辦問卷抽獎活動",
+"status": "ok",
+"title": "[創作] 體驗遊戲練習投資交易，填問卷就可以抽獎",
+"tokens": 1058,
+"ts": 1760849856
+},
+"M.1764004679.A.377": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"suno.com"
+],
+"img": 1,
+"own_len": 656
+},
+"id": "M.1764004679.A.377",
+"kind": "work",
+"labeled_at": "2026-12-07 11:53",
+"market": false,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v1",
+"reason": "AI 生成音樂作品，主題為動漫與 AI 模型，無股市內容",
+"status": "ok",
+"title": "[創作] 少女革命X奧谷聖杯戰爭(AI創作音樂）",
+"tokens": 1147,
+"ts": 1764004679
+},
+"M.1767499645.A.5D3": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"www.joemarketai.com"
+],
+"img": 0,
+"own_len": 890
+},
+"id": "M.1767499645.A.5D3",
+"kind": "tool",
+"labeled_at": "2026-12-07 11:53",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v1",
+"reason": "作者分享自製的股市資訊網站，屬工具分享。",
+"status": "ok",
+"title": "[創作] 韭市集(網站)",
+"tokens": 1340,
+"ts": 1767499645
+},
 "M.1770293478.A.169": {
 "confidence": 1.0,
 "counts": false,
