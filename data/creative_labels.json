@@ -1,4 +1,114 @@
 {
+"M.1626847207.A.98D": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 876
+},
+"id": "M.1626847207.A.98D",
+"kind": "work",
+"labeled_at": "2026-12-07 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞諷刺股市套牢與航運股，屬創作作品。",
+"status": "ok",
+"title": "[創作]水手怕水",
+"tokens": 1281,
+"ts": 1626847207
+},
+"M.1627279992.A.3FD": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 191
+},
+"id": "M.1627279992.A.3FD",
+"kind": "work",
+"labeled_at": "2026-12-07 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及看盤、漲停、K線等股市元素。",
+"status": "ok",
+"title": "[創作]好韭不見",
+"tokens": 843,
+"ts": 1627279992
+},
+"M.1627716672.A.C6A": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 289
+},
+"id": "M.1627716672.A.C6A",
+"kind": "work",
+"labeled_at": "2026-12-07 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺股市韭菜，屬創作作品",
+"status": "ok",
+"title": "[創作]浪花一朵朵（韭菜一朵朵）",
+"tokens": 892,
+"ts": 1627716672
+},
+"M.1628238396.A.622": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 470
+},
+"id": "M.1628238396.A.622",
+"kind": "work",
+"labeled_at": "2026-12-07 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞融入股市術語，屬創作作品",
+"status": "ok",
+"title": "[創作] 真的傻",
+"tokens": 1030,
+"ts": 1628238396
+},
+"M.1633068073.A.1EA": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 404
+},
+"id": "M.1633068073.A.1EA",
+"kind": "work",
+"labeled_at": "2026-12-07 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及航運股投資經歷。",
+"status": "ok",
+"title": "[創作] 後來",
+"tokens": 983,
+"ts": 1633068073
+},
 "M.1633500161.A.B6D": {
 "confidence": 1.0,
 "counts": true,
