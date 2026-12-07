@@ -1880,5 +1880,28 @@
 "title": "[創作] 突然的出貨",
 "tokens": 970,
 "ts": 1796651094
+},
+"M.1796668405.A.CD7": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"github.com",
+"i.meee.com.tw"
+],
+"img": 1,
+"own_len": 422
+},
+"id": "M.1796668405.A.CD7",
+"kind": "tool",
+"labeled_at": "2026-12-08 03:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製的PTT股板彈幕App及下載連結",
+"status": "ok",
+"title": "[創作] Android PTT股板彈幕 App",
+"tokens": 933,
+"ts": 1796668405
 }
 }
