@@ -1,4 +1,71 @@
 {
+"M.1622526099.A.182": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com"
+],
+"img": 7,
+"own_len": 617
+},
+"id": "M.1622526099.A.182",
+"kind": "tool",
+"labeled_at": "2026-12-07 21:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者分享自己開發的遊戲工具，雖有創作標籤但屬工具分享",
+"status": "ok",
+"title": "[創作] 以股票為題材開發一個hgame",
+"tokens": 1065,
+"ts": 1622526099
+},
+"M.1623391106.A.88E": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"imgur.com"
+],
+"img": 1,
+"own_len": 194
+},
+"id": "M.1623391106.A.88E",
+"kind": "other",
+"labeled_at": "2026-12-07 21:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "發起曬持股活動的討論串，非創作作品。",
+"status": "ok",
+"title": "[創作] 端午到來 大家來曬一下持股",
+"tokens": 833,
+"ts": 1623391106
+},
+"M.1624197171.A.60E": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"supr.link"
+],
+"img": 6,
+"own_len": 1113
+},
+"id": "M.1624197171.A.60E",
+"kind": "ad",
+"labeled_at": "2026-12-07 21:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "推廣自製高股息存股APP，含下載連結與功能介紹。",
+"status": "ok",
+"title": "[創作］高股息存股-基本面/成長潛力股查詢工具",
+"tokens": 1386,
+"ts": 1624197171
+},
 "M.1626847207.A.98D": {
 "confidence": 1.0,
 "counts": true,
