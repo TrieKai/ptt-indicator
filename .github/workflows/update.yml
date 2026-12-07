@@ -27,7 +27,7 @@ on:
   schedule:
     # PTT 會擋 GitHub 的主機（2026/11/26 實測 HTTP 403），所以 PTT 要從可連線的電腦更新後推上來
     # GitHub 的排程在尖峰時段可能延遲或被跳過（2026/11/26、11/27 的 15:40 都沒跑），所以平日收盤後多排幾次備援；
-    # 平日的 PTT 推送也能補抓：13:50 起補指數，15:35–19:00 補完整資料（scripts/close_data_missing.sh）。
+    # 平日的 PTT 推送也能補抓：13:50 起補指數，15:35–19:00 前檢查盤後資料，22:00 起補融資。
     # 更新只補缺的資料，重複跑沒有影響；沒有新資料時不會 commit。
     - cron: '50 5 * * 1-5'         # 台灣 13:50（平日）：先更新加權、櫃買收盤指數
     - cron: '40 7 * * 1-5'         # 台灣 15:40（平日）：完整更新，指數、P/C、三大法人
@@ -96,10 +96,14 @@ jobs:
           fi
 
           case "$MODE" in
-            indices)
-              if ! python3 -I scripts/update_data.py data dashboard/data --only taiex,tpex --no-build; then
+            indices|margin)
+              sources=taiex,tpex
+              if [ "$MODE" = "margin" ]; then
+                sources=margin
+              fi
+              if ! python3 -I scripts/update_data.py data dashboard/data --only "$sources" --no-build; then
                 [ "$EVENT" = "push" ] || exit 1
-                echo "指數抓取失敗，使用已有的收盤資料發布 PTT 更新"
+                echo "$sources 抓取失敗，使用已有的資料發布 PTT 更新"
               fi
               python3 -I scripts/build_dashboard_data.py data dashboard/data > /dev/null
               ;;

@@ -463,7 +463,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
   const sourceDate = (r: StatusRow) => r.source_asof || r.asof;
   const displayDate = (date: string | null | undefined) => date ? LB.date(LB.parse(date)) : '—';
   const signalThreshold = (r: StatusRow, sig: StatusSignal) => r.rule === '=' ? '條件同時成立' : r.threshold == null ? '—' : r.rule + ' ' + UNIT[sig](r.threshold);
-  // 最新交易日還沒有這個訊號的數值：成交金額約 18:00 後才定稿（外資大賣、外資大買、量能爆量要等它），融資、違約晚上 22:10 才更新，VIX 要等隔天 08:50
+  // 最新交易日可能還缺數值：成交金額約 18:00 後才定稿（外資、量能要等它），融資與違約在晚間更新，VIX 要等隔天 08:50
   const awaitingData = (r: StatusRow | null | undefined, dl: DailyRow | null) => !!r && !!dl && r.asof < dl.date;
   // 燈號要跟分數對得上：近 5 個交易日亮過的訊號都算進分數，最新一天的數值還沒到也一樣畫成圈中有點（同 card.ts 的 lamp）
   const lampState = (sig: LampSignal, dl: DailyRow | null): LampState => {

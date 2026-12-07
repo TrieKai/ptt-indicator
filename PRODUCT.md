@@ -21,7 +21,7 @@ The crowd itself is the instrument. The thermometer counts capitulation in PTT è
 ## Operating Context
 
 - PTT posts are fetched at :00 and :30 every hour by a Mac on an ordinary home network. PTT blocks cloud hosts.
-- GitHub Actions updates the closing TAIEX and TPEx indices from 13:50 on weekdays. Full market updates start at 15:40 on weekdays and run again at 22:10 daily, Taiwan time.
+- GitHub Actions updates the closing TAIEX and TPEx indices from 13:50 on weekdays. Full market updates are scheduled from 15:40 on weekdays and again at 22:10 daily, Taiwan time. From 22:00 on weekdays, PTT pushes also fetch missing margin balances for a day with a TAIEX close.
 - The site is static, on GitHub Pages: https://triekai.github.io/ptt-indicator/
 - A PTT day runs from 09:00 on a trading day to 09:00 on the next trading day, so posts after the close, overnight and over weekends or holidays count toward the earlier trading day. Posts after 09:00 of a day that has no closing data yet are shown as pending.
 

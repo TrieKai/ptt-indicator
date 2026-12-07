@@ -39,6 +39,7 @@ python3 -m http.server 8000 --directory site                 # 預覽 http://loc
 - 公開 repo 裡的程式與資料（PTT 標題與連結、整理後的市場數據）任何人都看得到；FinMind 原始檔不會上傳（見 `.gitignore`）。
 - GitHub 忙碌時排程會延遲，偶爾會被跳過；公開 repo 連續 60 天沒有活動，排程會被自動停用，到 Actions 分頁重新啟用即可。
 - 平日 13:50 先抓加權、櫃買收盤指數，15:40 完整更新。若排程延遲，平日 PTT 推送在 13:50 到 15:35 前會檢查並補抓缺少的收盤指數，15:35 到 19:00 前則會檢查並補抓其他盤後資料。
+- 每天 22:10 排定完整更新。平日 22:00 起，每次 PTT 推送也會檢查當日資料。若已有加權收盤、融資金額還缺，就單獨補抓融資。抓取失敗時仍會發布 PTT 更新，後續推送會再次檢查。
 - 「存回資料」步驟若出現權限錯誤：Settings → Actions → General → Workflow permissions 改成 Read and write。
 
 ### 讓 Google 收錄（Search Console）
