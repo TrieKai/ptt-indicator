@@ -1,4 +1,72 @@
 {
+"M.1703492944.A.EE1": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"www.istock.tw",
+"www.youtube.com"
+],
+"img": 12,
+"own_len": 2225
+},
+"id": "M.1703492944.A.EE1",
+"kind": "tool",
+"labeled_at": "2026-12-07 16:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "作者分享自己開發的股票資訊整合網站，屬工具分享。",
+"status": "ok",
+"title": "[創作]免費的股票、可轉債資訊整合型網站(代PO)",
+"tokens": 1359,
+"ts": 1703492944
+},
+"M.1710763397.A.8E2": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 497
+},
+"id": "M.1710763397.A.8E2",
+"kind": "work",
+"labeled_at": "2026-12-07 16:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "自創歌詞，內容涉及台積、當沖等股市話題。",
+"status": "ok",
+"title": "[創作] 不如(韭菜之歌)",
+"tokens": 1022,
+"ts": 1710763397
+},
+"M.1717742201.A.DCE": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"www.istock.tw"
+],
+"img": 0,
+"own_len": 1164
+},
+"id": "M.1717742201.A.DCE",
+"kind": "tool",
+"labeled_at": "2026-12-07 16:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "介紹自製台股覆盤網站功能及連結",
+"status": "ok",
+"title": "[創作]免費的台股時光機網站，覆盤檢討好用(代PO",
+"tokens": 1462,
+"ts": 1717742201
+},
 "M.1717775622.A.D8F": {
 "confidence": 1.0,
 "counts": false,
