@@ -7,6 +7,7 @@ import type { ArticleKind } from './chart-link.ts';
 import { pageUrl } from './pages.ts';
 import { drawChartLabels } from './chart-labels.ts';
 import { registerChartTouch } from './chart-touch.ts';
+import { highlightUpdate } from './motion.ts';
 import { dualLoss, shortDay } from './signals.ts';
 import type { ChartWindow } from './chart-touch.ts';
 
@@ -224,8 +225,9 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     chartBox.addEventListener('pointerdown', () => { lastZoom = 0; });
     registerChartTouch(chartBox, () => chartWindow, (start, end) => setZoom([Math.round(start), Math.round(end)]), () => { lastZoom = Date.now(); });
   }
-  const showDay = (row: TrendRow | undefined) => {
+  const showDay = (row: TrendRow | undefined, highlight = false) => {
     if (!daySummary || !dayReading || !dayArticles) return;
+    highlightUpdate(dayReading, highlight && row != null);
     if (dayHint) dayHint.hidden = !!row;
     dayReading.hidden = !row;
     // 首頁走勢圖的文章從 2019/3 起：備份網站的日子改在這裡列出那 5 日的文章
@@ -549,10 +551,12 @@ export function registerTrend(dash: Dashboard, charts: () => Charts) {
     };
     const select = (slot: number, kind: ArticleKind | null = null) => {
       activeSlot = slot;
-      selectedDay = rows[slot].date;
+      const row = rows[slot];
+      const changed = selectedDay !== row.date;
+      selectedDay = row.date;
       selectedKind = kind;
       hide();
-      showDay(rows[slot]);
+      showDay(row, changed);
     };
     const show = (px: number) => {
       const slot = slotAt(px);

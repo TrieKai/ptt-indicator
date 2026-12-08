@@ -2,6 +2,7 @@ import { validDate } from './data.ts';
 import type { DailyRow, Today } from './data.ts';
 import { taiwanTime } from './report-status.ts';
 import { shortDay } from './signals.ts';
+import { highlightUpdate } from './motion.ts';
 
 const storageKey = 'ptt-indicator:comparison:v1';
 // 2026/12/1 以前還比偏空警示（warnings）；舊記錄裡的這個欄位直接略過
@@ -61,6 +62,7 @@ export function registerReadingComparison(today: Today | undefined) {
   const pending = panel.querySelector<HTMLElement>('[data-comparison-pending]');
   const table = panel.querySelector('table');
   const tbody = table?.tBodies[0];
+  const baseColumn = table?.querySelector('[data-comparison-base-column]');
   const save = panel.querySelector<HTMLButtonElement>('[data-comparison-save]');
   const clear = panel.querySelector<HTMLButtonElement>('[data-comparison-clear]');
   const message = panel.querySelector<HTMLElement>('[data-comparison-message]');
@@ -82,7 +84,7 @@ export function registerReadingComparison(today: Today | undefined) {
   const savedIsNewer = () => stored != null && (stored.date > current.date ||
     (stored.date === current.date && stored.generatedAt != null && generatedAt != null && stored.generatedAt > generatedAt));
   const announce = (text: string) => { message.hidden = false; message.textContent = text; };
-  const render = () => {
+  const render = (highlight = false) => {
     const stale = savedIsNewer();
     const unchanged = savedCurrent();
     const savedBase = !stale && (compareToSaved || !previous) ? stored : null;
@@ -109,6 +111,7 @@ export function registerReadingComparison(today: Today | undefined) {
       : !base && !stale ? '暫無上個交易日的讀值。' : '';
     date.hidden = !date.textContent;
     table.hidden = !base;
+    if (baseColumn) highlightUpdate(baseColumn, highlight && base != null);
     tbody.replaceChildren();
     if (base) {
       for (const [name, from, to, delta] of [
@@ -131,7 +134,13 @@ export function registerReadingComparison(today: Today | undefined) {
     save.setAttribute('aria-disabled', String(unchanged || stale));
   };
 
-  source.addEventListener('change', () => { compareToSaved = source.value === 'saved'; message.hidden = true; render(); });
+  source.addEventListener('change', () => {
+    const useSaved = source.value === 'saved';
+    const changed = useSaved !== compareToSaved;
+    compareToSaved = useSaved;
+    message.hidden = true;
+    render(changed);
+  });
   save.addEventListener('click', () => {
     stored = savedReading();
     if (savedCurrent() || savedIsNewer()) { render(); return; }

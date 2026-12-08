@@ -14,6 +14,7 @@ import { registerTableHeads } from './table-head.ts';
 import { registerTrend } from './trend.ts';
 import { pageUrl, registerTodayLayout, sectionBase, sectionHref } from './pages.ts';
 import { dualDrop, dualLoss, dualStatus, FAM, plainLabel, shortDay, temperatureLevels as T_LEVELS } from './signals.ts';
+import { highlightUpdate } from './motion.ts';
 
 type MaybeNumber = number | null | undefined;
 type Zoom = [Date, Date] | null;
@@ -507,7 +508,10 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-describedby', 'lb-ltip');
       const c = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       const x = Math.max(8, Math.min(c.left + c.width / 2 - w / 2, window.innerWidth - w - 8));
-      let y = c.bottom + 6; if (y + h > window.innerHeight - 8) y = Math.max(8, c.top - h - 6);
+      const below = c.bottom + 6;
+      const above = below + h > window.innerHeight - 8;
+      const y = above ? Math.max(8, c.top - h - 6) : below;
+      tip.style.setProperty('--lb-ltip-enter-y', above ? '4px' : '-4px');
       tip.style.left = x + 'px'; tip.style.top = y + 'px';
     };
     document.addEventListener('click', (e) => { if (e.target instanceof Node && owner && tip && !owner.contains(e.target) && !tip.contains(e.target)) close(); });
@@ -1081,8 +1085,9 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     return '近 5 日創作文 ' + row.c5 + ' 篇・畢業文 ' + row.l5 + ' 篇';
   };
 
-  const showChartDay = (row: DailyRow | null, market: Market, more: (() => void) | null) => {
+  const showChartDay = (row: DailyRow | null, market: Market, more: (() => void) | null, highlight = false) => {
     if (!chartStatus || !chartReading || !chartMore) return;
+    highlightUpdate(chartStatus, highlight && row != null);
     if (chartHint) chartHint.hidden = !!row;
     chartReading.hidden = !row;
     chartMore.hidden = !row;
@@ -1123,19 +1128,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       summary.focus({ preventScroll: true });
       summary.scrollIntoView({ block: 'start' });
     };
-    // 查交易日的區塊可以獨立開合。縮放到另一段時保留選取，回到原期間會再次標出。
-    const syncPick = () => {
-      const row = rows[selected], picked = row.date === dayPick[key];
-      showPick(picked ? row.date : null);
-      showChartDay(picked ? row : null, market, openDetails);
-    };
     const clearShare = () => {
       shareInput.hidden = true;
       shareStatus.textContent = '';
     };
-    const select = (position: number, remember = true) => {
+    const select = (position: number, { remember = true, highlightReading = false } = {}) => {
       selected = position;
       const row = rows[selected];
+      const highlight = highlightReading && row.date !== dayPick[key];
       input.value = row.date;
       displayedDay[key] = row.date;
       if (remember) dayPick[key] = row.date;
@@ -1176,11 +1176,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       for (const note of notes.filter(Boolean)) {
         const text = document.createElement('p'); text.className = 'lb-cap'; text.textContent = note; reading.append(text);
       }
-      syncPick();
+      // 縮放到另一段時保留選取，回到原期間會再次標出。只有直接在圖上換日期才提示讀值更新。
+      const picked = row.date === dayPick[key];
+      showPick(picked ? row.date : null);
+      showChartDay(picked ? row : null, market, openDetails, highlight);
       dash.draw('day-posts');
     };
     const outsideRange = selected < 0;
-    if (outsideRange) select(rows.length - 1, false);
+    if (outsideRange) select(rows.length - 1, { remember: false });
     else select(selected);
     if (requestedDay && outsideRange) {
       const date = displayDate(requestedDay);
@@ -1391,7 +1394,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
     events.forEach((event) => select.add(new Option(displayDate(event.date) + ' ' + chartEventName(event, index), chartEventKey(event))));
     if (selected && events.some((event) => chartEventKey(event) === selected)) select.value = selected;
     const info = document.createElement('div'); info.className = 'lb-chart-event'; info.setAttribute('aria-live', 'polite');
-    const render = () => {
+    const render = (highlight = false) => {
       const event = events[select.selectedIndex];
       const evidence = eventEvidence(event);
       const title = document.createElement('b'); title.textContent = chartEventName(event, index);
@@ -1404,6 +1407,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       info.replaceChildren(title, ...summary.map((line) => {
         const p = document.createElement('p'); p.className = 'lb-cap'; p.append(...keepLineEnd(line)); return p;
       }));
+      if (highlight) highlightUpdate(title);
       if (evidence) info.append(evidence);
       const actions = document.createElement('div'); actions.className = 'lb-bar lb-chart-event-actions';
       if (hasDay(event.date)) {
@@ -1428,14 +1432,14 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       });
       actions.append(link);
     };
-    select.addEventListener('change', render);
+    select.addEventListener('change', () => render(true));
     body.append(select, info);
     render();
     if (restoreFocus) select.focus({ preventScroll: true });
     return (event: ChartEvent) => {
       select.value = chartEventKey(event);
-      render();
       if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
+      render(true);
       heading?.focus({ preventScroll: true });
       disclosure.scrollIntoView({ block: 'nearest' });
     };
@@ -1836,7 +1840,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
       event.preventDefault();
       hideHover();
       const next = dayPicker.selected() + (event.key === 'ArrowLeft' ? -1 : 1);
-      dayPicker.select(Math.max(0, Math.min(lastRow, next)));
+      dayPicker.select(Math.max(0, Math.min(lastRow, next)), { highlightReading: true });
     };
     // 刻度旁與底部日期軸都能起拖；查日期與提示框仍由繪圖區接收。
     const interaction = svg.append('g').attr('fill', 'transparent').style('cursor', 'crosshair')
@@ -1892,7 +1896,7 @@ export function registerDashboard(dash: Dashboard, charts: () => typeof import('
         if (Date.now() - lastZoom < 400) return;
         const [px, py] = d3.pointer(evt);
         const event = markerAt(px, py, evt.pointerType === 'touch');
-        dayPicker.select((event && idxOf.get(event.date)) ?? indexAt(px));
+        dayPicker.select((event && idxOf.get(event.date)) ?? indexAt(px), { highlightReading: !event });
         if (event) { hideHover(); showEvent?.(event); }
       })
       .on('pointermove', function (evt: PointerEvent) {
