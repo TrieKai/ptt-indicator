@@ -1903,5 +1903,28 @@
 "title": "[創作] Android PTT股板彈幕 App",
 "tokens": 933,
 "ts": 1796668405
+},
+"M.1796694740.A.2D0": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"https://ptt-voice.gogoqaz.workers.dev",
+"reurl.cc"
+],
+"img": 0,
+"own_len": 156
+},
+"id": "M.1796694740.A.2D0",
+"kind": "tool",
+"labeled_at": "2026-12-08 10:00",
+"market": false,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製的語音播放網頁工具連結",
+"status": "ok",
+"title": "[創作] 閒聊語音版",
+"tokens": 806,
+"ts": 1796694740
 }
 }
