@@ -1926,5 +1926,25 @@
 "title": "[創作] 閒聊語音版",
 "tokens": 806,
 "ts": 1796694740
+},
+"M.1796712323.A.A5D": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 329
+},
+"id": "M.1796712323.A.A5D",
+"kind": "work",
+"labeled_at": "2026-12-08 15:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容結合股市與科技股梗",
+"status": "ok",
+"title": "[創作] 矽島之戀",
+"tokens": 924,
+"ts": 1796712323
 }
 }
