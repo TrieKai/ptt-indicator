@@ -200,6 +200,13 @@ CARD_HTML = f"""<!doctype html>
 </html>
 """
 
+# 正式站與主機根首頁共用搜尋結果的圖示，自架版保留內建圖示。
+FAVICON = (
+    "https://triekai.github.io/favicon.png"
+    if urlparse(SITE_URL).hostname == "triekai.github.io"
+    else "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232456ad'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E"
+)
+
 HEAD = """<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -209,7 +216,7 @@ HEAD = """<!doctype html>
 <meta name="description" content="%DESC%">
 %SEO%%OG%<meta name="theme-color" content="#e8eaee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1113" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232456ad'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="%FAVICON%">
 %FONTS%
 <style>
   /* 版面與配色都在 dashboard/layout.html 裡；這裡只放載入前的底色，避免閃白 */
@@ -221,7 +228,7 @@ HEAD = """<!doctype html>
 <script type="module" src="assets/dashboard.js?v=%DASHBOARD%"></script>
 </head>
 <body>
-"""
+""".replace("%FAVICON%", e(FAVICON))
 
 FOOT = """
 <footer class="site-foot">
