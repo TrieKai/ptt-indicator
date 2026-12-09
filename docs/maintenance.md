@@ -147,7 +147,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 - 三大法人：FinMind `TaiwanStockTotalInstitutionalInvestors`。收盤後才公布，只用隔天收盤進場；自營商受權證、ETF 避險影響大，未納入。
 - 違約交割：證交所「違約公告專區」<https://www.twse.com.tw/zh/announcement/bfigtu.html>，申報日期 = 成交日後第 2 個營業日，金額單位為元；用成交日的成交金額正規化。
 - 外資臺股期貨：期交所下載只提供近 3 年（`fetch_taifex.py fut 2017 2026 data/taifex_fut.csv` 用來核對），完整歷史用 FinMind `TaiwanFuturesInstitutionalInvestors`（data_id=TX）存成 `data/futures_foreign.csv`。
-- 臺指 VIX 歷史要到期交所 E-Data Shop 付費申購，網站只提供近 3 個月，所以沒有放進回測。
+- 臺指 VIX 歷史要到期交所 E-Data Shop 付費申購，網站只提供近 3 個月。2026/12/8 改用臺指選擇權每日結算價照 CBOE 公式自己算近似值研究過（見下方研究腳本），沒有放進網站。
 
 研究腳本：
 
@@ -158,6 +158,7 @@ python3 -I scripts/build_dashboard_data.py data dashboard/data                  
 - 2019/3 以前的畢業文（只當參考）：PTT 上的原文已被自動刪除，2026/12/4 從 PTT 備份網站 pttweb.cc 的股票版分頁讀出 2013/1–2019/3 的標題，照 `candidate()` 挑出 43 篇讀內文，由 Claude 照 loss-v5 獨立判讀兩次，意見不同的 2 篇再整合。結果只存判斷欄位（不存內文與作者）在 `data/ptt_pre2019_loss.json`，是一次性的整理，排程不會更新；`build_dashboard_data.py` 讀它產生 `history.json`、每日資料的 `l5_backup`（走勢圖燈號列的灰色畢業文）、2019/3 以前的試算溫度（`fear_ref`）與 `early` 參考事件。
 - 外資期貨與匯率：`python3 -I scripts/analyze_futures_fx.py data`（需要 `data/tx_total_oi.csv`、`data/usdtwd.csv`）。
 - 過熱研究（PTT 樂觀文、借錢文與發文時的大盤位置、看空文變少、背離、內文判斷）：`python3 -I scripts/overheat_research.py data`（仍用研究當時的隔天開盤進場，結論沒有重跑）。資料在 `data/overheat/`（站內搜尋的標題、753 篇候選文的內文判斷），判斷標準是腳本裡的 `RUBRIC`；補判斷新文章依序跑 `content` → 用 `prompt` 的標準判斷 → `merge`（見腳本檔頭）。結論：沒有一類能抓到高點；借錢文依發文時的大盤位置拆開、每段行情只算一次，也跟一般交易日差不多。網站不採用。
+- 台指 VIX 與小台散戶多空比（2026/12/8）：先 `python3 -I scripts/twvix_retail_research.py data fetch` 把資料抓到 `logs/twvix_retail/`（FinMind 約 190 個請求），再跑 `python3 -I scripts/twvix_retail_research.py data test`。台指 VIX 用臺指選擇權每日結算價照 CBOE 公式自己算，跟期交所公布的近 3 個月核對；回測直接執行 `build_dashboard_data.py`，用它的 `pct_rule`、`summarize`，數字跟網站上的燈號可以直接比。判定標準是看結果前寫在腳本檔頭的。結論：台指 VIX 偏高、偏低，散戶很空、很多 4 個都沒過，加進落底分數也沒有明顯變好。網站不採用。同一支腳本最後用同樣五項再看一次 `build_dashboard_data.py` 一直有算、沒放進分數的 EXTRA 燈號（P/C 未平倉比、台幣急貶急升、外資期貨多單）與現有的 7 個落底燈號，方法頁「測過、沒有採用的指標」的數字就是這裡來的；PTT 樂觀文與借錢文的數字來自上一項的 `overheat_research.py`。
 - 事件說明的順序：人工註記（`build_dashboard_data.py` 的 NOTES）→ 當時 PTT 標題最常出現的主題（THEMES）。
 - 國安基金決議進場日在 `build_dashboard_data.py` 的 `NSF`（決議日、第幾次、說明），退場日在 `NSF_EXIT`（第幾次 → 決議日、說明），出處都寫在註解。走勢圖頂端畫成實心（進場）、空心（退場）菱形，中間連一條細線；回測頁落底訊號分段最後的表格列出每次之後的報酬。再進場時在 `NSF` 加一列，退場時在 `NSF_EXIT` 加一筆；決議日不是交易日會標在下一個交易日。`scripts/nsf_watch.py` 開的 issue 就是提醒要加這兩處。
 

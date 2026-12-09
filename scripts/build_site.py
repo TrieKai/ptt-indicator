@@ -30,7 +30,7 @@ PAGES = [
     ("posts", "posts/", "PTT 文章",
      "PTT 股票版計入鄉民恐慌溫度的創作文、畢業／虧損文，以及過熱文，附發文時間與推文數。"),
     ("method", "method/", "方法與來源",
-     "台股落底訊號回測的訊號定義、門檻、資料來源與限制。"),
+     "台股落底訊號回測的訊號定義、門檻、資料來源、測過但沒有採用的指標，以及限制。"),
 ]
 # 舊的單頁連結（例如 /#lb-events?signal=…）在首頁就轉到新頁面；對照同 dashboard/src/pages.ts 的 sectionPages
 LEGACY_SECTIONS = {"lb-levels-sec": "backtest/", "lb-bottom": "backtest/", "lb-top": "backtest/", "lb-warn": "backtest/",
