@@ -1966,5 +1966,27 @@
 "title": "[創作] 凡爾賽套房",
 "tokens": 1432,
 "ts": 1796735888
+},
+"M.1796800641.A.D5E": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 311
+},
+"id": "M.1796800641.A.D5E",
+"kind": "work",
+"labeled_at": "2026-12-09 15:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "內容為改編歌詞，主題涉及個股與盤勢，屬創作作品。",
+"status": "ok",
+"title": "[創作] 轉賣太平洋",
+"tokens": 926,
+"ts": 1796800641
 }
 }
