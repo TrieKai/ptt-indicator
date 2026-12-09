@@ -1988,5 +1988,27 @@
 "title": "[創作] 轉賣太平洋",
 "tokens": 926,
 "ts": 1796800641
+},
+"M.1796817947.A.884": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"www.youtube.com"
+],
+"img": 0,
+"own_len": 1373
+},
+"id": "M.1796817947.A.884",
+"kind": "work",
+"labeled_at": "2026-12-09 20:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及套牢、放空等股市用語。",
+"status": "ok",
+"title": "[創作] 巴巴巴(Bar Bar Bar)",
+"tokens": 1235,
+"ts": 1796817947
 }
 }
