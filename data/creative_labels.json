@@ -2010,5 +2010,28 @@
 "title": "[創作] 巴巴巴(Bar Bar Bar)",
 "tokens": 1235,
 "ts": 1796817947
+},
+"M.1796870517.A.AA3": {
+"confidence": 1.0,
+"counts": false,
+"hints": {
+"hosts": [
+"i.imgur.com",
+"ptt-leekpark.tail297138.ts.net"
+],
+"img": 1,
+"own_len": 233
+},
+"id": "M.1796870517.A.AA3",
+"kind": "tool",
+"labeled_at": "2026-12-10 11:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製的盤中閒聊網站工具",
+"status": "ok",
+"title": "[創作] 做了一個鄉民韭菜公園網站",
+"tokens": 853,
+"ts": 1796870517
 }
 }
