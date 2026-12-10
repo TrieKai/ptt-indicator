@@ -2033,5 +2033,28 @@
 "title": "[創作] 做了一個鄉民韭菜公園網站",
 "tokens": 853,
 "ts": 1796870517
+},
+"M.1796908437.A.C3F": {
+"confidence": 0.95,
+"counts": false,
+"hints": {
+"hosts": [
+"dokonpark.vercel.app",
+"i.urusai.cc"
+],
+"img": 1,
+"own_len": 179
+},
+"id": "M.1796908437.A.C3F",
+"kind": "tool",
+"labeled_at": "2026-12-10 21:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "分享自製網頁工具，含AI判斷多空功能",
+"status": "ok",
+"title": "[創作] 蛙蛙公園",
+"tokens": 810,
+"ts": 1796908437
 }
 }
