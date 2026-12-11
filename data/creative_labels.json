@@ -2056,5 +2056,25 @@
 "title": "[創作] 蛙蛙公園",
 "tokens": 810,
 "ts": 1796908437
+},
+"M.1796976667.A.4CC": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 32
+},
+"id": "M.1796976667.A.4CC",
+"kind": "work",
+"labeled_at": "2026-12-11 16:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編杜牧詩詞，內容涉及大跌、韭菜、利多等股市用語。",
+"status": "ok",
+"title": "[創作] 杜牧-清明",
+"tokens": 736,
+"ts": 1796976667
 }
 }
