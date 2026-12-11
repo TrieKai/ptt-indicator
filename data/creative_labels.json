@@ -2076,5 +2076,27 @@
 "title": "[創作] 杜牧-清明",
 "tokens": 736,
 "ts": 1796976667
+},
+"M.1796982540.A.3D3": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 421
+},
+"id": "M.1796982540.A.3D3",
+"kind": "work",
+"labeled_at": "2026-12-11 18:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞諷刺NV與台股，屬創作且涉及股市。",
+"status": "ok",
+"title": "[創作] 綠色 陳雪凝",
+"tokens": 1009,
+"ts": 1796982540
 }
 }
