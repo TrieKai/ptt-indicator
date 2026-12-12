@@ -2098,5 +2098,27 @@
 "title": "[創作] 綠色 陳雪凝",
 "tokens": 1009,
 "ts": 1796982540
+},
+"M.1796987015.A.957": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"i.imgur.com"
+],
+"img": 1,
+"own_len": 86
+},
+"id": "M.1796987015.A.957",
+"kind": "work",
+"labeled_at": "2026-12-12 11:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以諧謔短文形式創作，內容涉及股市大跌與個股（戚家）",
+"status": "ok",
+"title": "[創作] 今天大跌那家人最受傷?",
+"tokens": 768,
+"ts": 1796987015
 }
 }
