@@ -2120,5 +2120,25 @@
 "title": "[創作] 今天大跌那家人最受傷?",
 "tokens": 768,
 "ts": 1796987015
+},
+"M.1797409560.A.1E3": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [],
+"img": 0,
+"own_len": 1265
+},
+"id": "M.1797409560.A.1E3",
+"kind": "work",
+"labeled_at": "2026-12-16 16:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "以諷刺新聞形式創作，內容涉及輝達晶片管制與股市相關議題。",
+"status": "ok",
+"title": "[創作] 傳中國軍方使用 Excel 編列軍費",
+"tokens": 1498,
+"ts": 1797409560
 }
 }
