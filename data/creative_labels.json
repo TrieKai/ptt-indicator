@@ -2162,5 +2162,27 @@
 "title": "[創作] 爸你回來了",
 "tokens": 1172,
 "ts": 1797488803
+},
+"M.1797506742.A.1B4": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 385
+},
+"id": "M.1797506742.A.1B4",
+"kind": "work",
+"labeled_at": "2026-12-17 19:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編歌詞，內容涉及股票虧損與交易術語。",
+"status": "ok",
+"title": "[創作]半碼半碼",
+"tokens": 964,
+"ts": 1797506742
 }
 }
