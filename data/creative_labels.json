@@ -2140,5 +2140,27 @@
 "title": "[創作] 傳中國軍方使用 Excel 編列軍費",
 "tokens": 1498,
 "ts": 1797409560
+},
+"M.1797488803.A.116": {
+"confidence": 0.95,
+"counts": true,
+"hints": {
+"hosts": [
+"reurl.cc"
+],
+"img": 0,
+"own_len": 640
+},
+"id": "M.1797488803.A.116",
+"kind": "work",
+"labeled_at": "2026-12-17 14:30",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "改編周杰倫歌詞諷刺黃仁勳及股市，屬創作。",
+"status": "ok",
+"title": "[創作] 爸你回來了",
+"tokens": 1172,
+"ts": 1797488803
 }
 }
