@@ -2251,5 +2251,27 @@
 "title": "[創作] 不要再叫我All In",
 "tokens": 1071,
 "ts": 1798009376
+},
+"M.1798030130.A.8D3": {
+"confidence": 1.0,
+"counts": true,
+"hints": {
+"hosts": [
+"youtu.be"
+],
+"img": 0,
+"own_len": 728
+},
+"id": "M.1798030130.A.8D3",
+"kind": "work",
+"labeled_at": "2026-12-23 21:00",
+"market": true,
+"model": "qwen/qwen3.8-27b",
+"prompt_version": "creative-v2",
+"reason": "原創歌詞作品，內容直接描寫股市大跌與投資心情。",
+"status": "ok",
+"title": "[創作] 收盤之後—",
+"tokens": 1192,
+"ts": 1798030130
 }
 }
