@@ -2959,40 +2959,13 @@
 "ts": 1795586984
 },
 "M.1798703507.A.E88": {
-"amount": "",
-"comments": {
-"boo": 0,
-"n": 10,
-"push": 6
-},
-"confidence": 0.95,
-"counts": false,
-"evidence": "none",
-"exited": "yes",
-"final": false,
-"hints": {
-"first": true,
-"hosts": [
-"ec.ltn.com.tw",
-"imgur.com"
-],
-"img": 1,
-"nums": [],
-"own_len": 949,
-"short_links": 0
-},
 "id": "M.1798703507.A.E88",
 "kind": "orig",
-"labeled_at": "2026-12-31 17:30",
-"loss_recent": false,
+"labeled_at": "2027-01-01 09:00",
 "model": "qwen/qwen3.8-27b",
-"own_loss": false,
 "prompt_version": "loss-v5",
-"reason": "作者明確表示股價收益為正，是獲利了結而非賠錢賣出。",
-"side": "long",
-"status": "ok",
+"status": "deleted",
 "title": "[心得] (畢業)搭上順風車的30個月",
-"tokens": 1888,
 "ts": 1798703507
 }
 }
